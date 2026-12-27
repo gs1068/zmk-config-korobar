@@ -1,0 +1,29 @@
+description: |
+  状態の LED（src/status_led.c）。 つまみの縁の RGB の LED の色で、レイヤーとドラッグロックと電池を示す
+  （korobar の policy.operation「キーマップ」: 玉スクロール 青・精密 緑・設定 紫・ドラッグロック 橙・
+  電池が少ない 赤の点滅）。 LED は pwm-leds の装置で、子の順に 赤・緑・青。
+  点く向き（陰極共通か陽極共通か）は pwm-leds の pwms の極性（PWM_POLARITY_NORMAL / INVERTED）で決める。
+
+compatible: "korobar,status-led"
+
+properties:
+  leds:
+    type: phandle
+    required: true
+    description: 赤・緑・青の 3 つを子に持つ pwm-leds
+  brightness:
+    type: int
+    default: 30
+    description: 明るさ（0〜100 %）。 抵抗の値が決まっていないので仮（未確認）
+  scroll-layer:
+    type: int
+    default: -1
+    description: 玉スクロールのレイヤー（青）。 -1 で使わない
+  precision-layer:
+    type: int
+    default: -1
+    description: 精密モードのレイヤー（緑）。 -1 で使わない
+  settings-layer:
+    type: int
+    default: -1
+    description: 設定のレイヤー（紫）。 -1 で使わない

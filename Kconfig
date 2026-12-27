@@ -20,3 +20,12 @@ config KOROBAR_BEHAVIOR_DRAG_LOCK
 	bool "左クリックの長押しで押したままにするドラッグロック"
 	default y
 	depends on DT_HAS_KOROBAR_BEHAVIOR_DRAG_LOCK_ENABLED
+
+config KOROBAR_STATUS_LED
+	bool "つまみの縁の RGB の LED でレイヤー・ドラッグロック・電池を示す"
+	default y
+	depends on DT_HAS_KOROBAR_STATUS_LED_ENABLED
+	depends on ZMK_BATTERY_REPORTING
+	select PWM
+	select LED
+	select LED_PWM

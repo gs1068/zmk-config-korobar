@@ -71,3 +71,10 @@
     };
 
 };
+
+/* LED の色に出すレイヤー（config/korobar.keymap の SCROLL・PREC・SET） */
+&status_led {
+    scroll-layer = <1>;
+    precision-layer = <2>;
+    settings-layer = <3>;
+};

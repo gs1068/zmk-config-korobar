@@ -6,10 +6,11 @@
  *   D2〜D5       スイッチ 10 個のチャーリープレックスの線 1〜4
  *   D6 / D7      センサー MOT / NCS
  *   D8 / D9      センサー SCK / SDIO（3 線 SPI）
- *   D10・NFC1・NFC2  LED 赤・緑・青（まだ使わない）
+ *   D10・NFC1・NFC2  LED 赤・緑・青（P1.15・P0.09・P0.10。 pwm0 の 3 つの出力）
  */
 
 #include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <zephyr/dt-bindings/pwm/pwm.h>
 #include <dt-bindings/zmk/matrix_transform.h>
 #include <input/processors.dtsi>
 #include <physical_layouts.dtsi>
@@ -27,6 +28,21 @@
             ;
     };
 
+    /* つまみの縁の RGB の LED。 子の順に 赤・緑・青（src/status_led.c が順で使う）。
+       陰極共通（ピンを上げると点く）とみて PWM_POLARITY_NORMAL。 陽極共通なら 3 つとも
+       PWM_POLARITY_INVERTED にする（LED の部品が決まっていない・未確認） */
+    korobar_leds: korobar_leds {
+        compatible = "pwm-leds";
+        led_red { pwms = <&pwm0 0 PWM_MSEC(1) PWM_POLARITY_NORMAL>; };
+        led_green { pwms = <&pwm0 1 PWM_MSEC(1) PWM_POLARITY_NORMAL>; };
+        led_blue { pwms = <&pwm0 2 PWM_MSEC(1) PWM_POLARITY_NORMAL>; };
+    };
+
+    status_led: status_led {
+        compatible = "korobar,status-led";
+        leds = <&korobar_leds>;
+    };
+
     zip_accel: zip_accel {
         compatible = "korobar,input-processor-accel";
         #input-processor-cells = <0>;
@@ -38,12 +54,35 @@
     };
 };
 
+/* XIAO の板の pwm-leds（pwm0 の出力 0）は使わない。 pwm0 は KOROBAR の LED に回す */
+&{/pwmleds} { status = "disabled"; };
+
+/* NFC1・NFC2（P0.09・P0.10）を GPIO にする。 初めの起動で UICR に書かれる */
+&uicr { nfct-pins-as-gpios; };
+
 /* D8〜D10 を掴む spi2 と、D4・D5 を掴む i2c1 は使わない */
 &xiao_spi { status = "disabled"; };
 &xiao_i2c { status = "disabled"; };
 
 /* SDIO は入出力兼用の 3 線 SPI。 MOSI と MISO に同じピン（D9 = P1.14）を指す。 SCK は D8 = P1.13 */
 &pinctrl {
+    pwm0_default: pwm0_default {
+        group1 {
+            psels = <NRF_PSEL(PWM_OUT0, 1, 15)>,
+                    <NRF_PSEL(PWM_OUT1, 0, 9)>,
+                    <NRF_PSEL(PWM_OUT2, 0, 10)>;
+            /delete-property/ nordic,invert;    /* XIAO の板の LED 用の反転を外す。 点く向きは pwms の極性で決める */
+        };
+    };
+    pwm0_sleep: pwm0_sleep {
+        group1 {
+            psels = <NRF_PSEL(PWM_OUT0, 1, 15)>,
+                    <NRF_PSEL(PWM_OUT1, 0, 9)>,
+                    <NRF_PSEL(PWM_OUT2, 0, 10)>;
+            /delete-property/ nordic,invert;
+            low-power-enable;
+        };
+    };
     spi0_default: spi0_default {
         group1 {
             psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
