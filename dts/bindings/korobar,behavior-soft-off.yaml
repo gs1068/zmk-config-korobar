@@ -1,0 +1,16 @@
+description: |
+  切る（src/behavior_soft_off.c）。 hold-time-ms より長く押して離すと、wait-release の位置のスイッチが
+  離れるのを待ってから ZMK の soft off で寝る（src/sleep.c）。
+
+compatible: "korobar,behavior-soft-off"
+
+include: zero_param.yaml
+
+properties:
+  hold-time-ms:
+    type: int
+    default: 1000
+  wait-release:
+    type: array
+    default: []
+    description: 寝る前に離れるのを待つスイッチの位置（korobar,kscan-filter の positions の順）。 起こし手のスイッチ

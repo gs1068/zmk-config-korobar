@@ -21,6 +21,14 @@ config EC11
 config INPUT_THREAD_STACK_SIZE
 	default 2048
 
+# 電源のスイッチが無いので、切るのも寝るのも ZMK の soft off にして、左右クリックだけで起こす（src/sleep.c）
+config ZMK_PM_SOFT_OFF
+	default y
+
+# 起こし手の gpio-keys は起こす線を示すだけ。 入力の装置にすると、チャーリープレックスの線を取り合う
+config INPUT_GPIO_KEYS
+	default n
+
 # キーボードの周辺にもなる（src/split_link.c）。 HID とキーボードで広告のセットと識別を 1 つずつ分ける
 config KOROBAR_LINK
 	default y
@@ -61,6 +69,14 @@ config PAW3222
 
 config INPUT_GPIO_QDEC
 	default y
+
+# 電源のスイッチが無いので、切るのも寝るのも ZMK の soft off にして、左右クリックだけで起こす（src/sleep.c）
+config ZMK_PM_SOFT_OFF
+	default y
+
+# 起こし手の gpio-keys は起こす線を示すだけ。 入力の装置にすると、チャーリープレックスの線を取り合う
+config INPUT_GPIO_KEYS
+	default n
 
 config INPUT_THREAD_STACK_SIZE
 	default 2048

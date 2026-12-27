@@ -1,0 +1,11 @@
+description: |
+  寝る手順（src/sleep.c）。 操作が無くて寝るときも ZMK の soft off に回し、zmk,soft-off-wakeup-sources の
+  起こし手だけで起きるようにする。 suspend-first の装置を先に止める（SPI より先にセンサーを止める）。
+
+compatible: "korobar,sleep"
+
+properties:
+  suspend-first:
+    type: phandles
+    required: true
+    description: 寝る前に、ほかの装置より先に止める装置

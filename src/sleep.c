@@ -1,0 +1,57 @@
+/*
+ * 寝る手順を 1 つにする（dts/bindings/korobar,sleep.yaml）。
+ *
+ * KOROBAR には電源のスイッチが無い。 切る（&korobar_off）も、操作が無くて寝る（CONFIG_ZMK_IDLE_SLEEP_TIMEOUT）も、
+ * ZMK の soft off（zmk_pm_soft_off）で System OFF にし、zmk,soft-off-wakeup-sources の起こし手
+ * （korobar.dtsi の click_waker・上面の左右クリック）だけで起きる。
+ *
+ *   ・ZMK の寝る（activity.c）は起こし手を用意しないので、寝る前の知らせ（ZMK_ACTIVITY_SLEEP）で soft off に回す
+ *   ・zmk_pm_soft_off は装置を初期化の順に止めるので、SPI がセンサーより先に止まり、センサーに Power down を
+ *     書けない。 suspend-first の装置（センサー）を先に止める。 止めると MOT のピンも外れ、玉では起きない
+ *
+ * 無線（HID とキーボード向けの知らせ）は System OFF で止まる。 起きると最初から立ち上がる。
+ */
+#define DT_DRV_COMPAT korobar_sleep
+
+#include <zephyr/device.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/pm/device.h>
+
+#include <zmk/event_manager.h>
+#include <zmk/events/activity_state_changed.h>
+#include <zmk/pm.h>
+
+#include "korobar.h"
+
+LOG_MODULE_REGISTER(korobar_sleep, CONFIG_ZMK_LOG_LEVEL);
+
+BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) == 1, "korobar,sleep は 1 個だけ");
+
+#define DEV_AND_COMMA(node, prop, idx) DEVICE_DT_GET(DT_PHANDLE_BY_IDX(node, prop, idx)),
+
+static const struct device *const suspend_first[] = {
+    DT_FOREACH_PROP_ELEM(DT_DRV_INST(0), suspend_first, DEV_AND_COMMA)};
+
+int korobar_sleep_now(void) {
+    LOG_INF("寝る");
+    for (size_t i = 0; i < ARRAY_SIZE(suspend_first); i++) {
+        int err = pm_device_action_run(suspend_first[i], PM_DEVICE_ACTION_SUSPEND);
+        if (err < 0 && err != -EALREADY) {
+            LOG_WRN("%s を止められない (%d)", suspend_first[i]->name, err);
+        }
+    }
+    return zmk_pm_soft_off();
+}
+
+static int on_activity(const zmk_event_t *eh) {
+    const struct zmk_activity_state_changed *ev = as_zmk_activity_state_changed(eh);
+    if (ev != NULL && ev->state == ZMK_ACTIVITY_SLEEP) {
+        /* 戻ってくるのは soft off に失敗したときだけ。 そのときは ZMK の寝る手順が続く */
+        korobar_sleep_now();
+    }
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(korobar_sleep, on_activity);
+ZMK_SUBSCRIPTION(korobar_sleep, zmk_activity_state_changed);

@@ -121,6 +121,8 @@ static void on_inner(const struct device *dev, uint32_t row, uint32_t column, bo
     LOG_WRN("positions に無い (%d, %d)", row, column);
 }
 
+bool korobar_kscan_pressed(uint8_t pos) { return pos < N && keys[pos].pressed; }
+
 static int filter_config(const struct device *dev, kscan_callback_t callback) {
     out = callback;
     return kscan_config(inner, on_inner);

@@ -100,3 +100,13 @@ config KOROBAR_INPUT_MERGE
 	default y
 	depends on DT_HAS_KOROBAR_INPUT_MERGE_ENABLED
 	select INPUT
+
+config KOROBAR_SLEEP
+	bool "寝るのを ZMK の soft off にまとめる（起こし手だけで起きる）"
+	default y
+	depends on DT_HAS_KOROBAR_SLEEP_ENABLED && ZMK_PM_SOFT_OFF
+
+config KOROBAR_BEHAVIOR_SOFT_OFF
+	bool "左右クリックが離れるのを待ってから切る behavior"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_SOFT_OFF_ENABLED && KOROBAR_SLEEP

@@ -80,11 +80,20 @@
 
     combos {
         compatible = "zmk,combos";
-        /* 左右クリックの同時押し = 中クリック */
+        /* 左右クリックの同時押し = 中クリック（設定の層では切る） */
         middle {
             timeout-ms = <50>;
+            layers = <BASE SCROLL PREC>;
             key-positions = <0 1>;
             bindings = <&mkp MCLK>;
+        };
+        /* 設定の層で左右クリックを同時に 1 秒より長く押して離す = 切る（電源のスイッチの代わり）。
+           左右クリックの片方で起きる。 側面のボタンと玉では起きない */
+        off {
+            timeout-ms = <50>;
+            key-positions = <0 1>;
+            layers = <SET>;
+            bindings = <&korobar_off>;
         };
         /* 奥の側面 2 つの同時押し = 設定 */
         settings {
