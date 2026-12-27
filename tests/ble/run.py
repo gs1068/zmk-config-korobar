@@ -2,8 +2,8 @@
 
 ケースの devices に並べた順に機器の番号（d_00, d_01, …）を振る:
   keyboard_off  14 秒目に KOROBAR を単体に戻すキーボード（離れたときの戻り）
-  korobar   tests/ble/korobar の単体のファーム（模擬のボタンと玉）
-  keyboard  tests/ble/keyboard の ZMK キーボード（snippet: korobar で KOROBAR を受ける）
+  korobar   tests/ble/korobar の KOROBAR（模擬のボタンと玉）。 DYA Studio に対応した ZMK の fork で組む
+  keyboard  tests/ble/keyboard の ZMK キーボード（ZMK 本家・snippet: korobar で KOROBAR を受ける）
   host ...  ZMK のテストのパソコン役（zmk/app/tests/ble/central）。 後ろは引数
 コンテナ（task test）の中で動かす。
 """
@@ -20,33 +20,38 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MODULE = HERE.parents[1]
 ZMK_APP = Path(os.environ.get("ZMK_APP", "/ws/zmk/app"))
+"""ZMK 本家（キーボード・パソコン役）。"""
+ZMK_FORK_APP = Path(os.environ.get("ZMK_FORK_APP", "/ws-fork/zmk/app"))
+"""DYA Studio に対応した ZMK の fork（KOROBAR）。 west はこの中で呼ぶと fork のワークスペースを使う。"""
 BSIM_OUT = Path(os.environ["BSIM_OUT_PATH"])
 BUILD = Path(os.environ.get("TEST_BUILD_DIR", "/ws/build/tests-korobar"))
 SIM_LENGTH_US = 30_000_000
 TIME = re.compile(r"^d_(\d+): @(\d\d):(\d\d):(\d\d)\.(\d{6})")
 
 FIRMWARES = {
-    "keyboard_off": ["-S", "korobar"],
-    "korobar": [],
-    "keyboard": ["-S", "korobar"],
+    "keyboard_off": (ZMK_APP, ["-S", "korobar"]),
+    "korobar": (ZMK_FORK_APP, []),
+    "keyboard": (ZMK_APP, ["-S", "korobar"]),
 }
 
 
-def west(args: list[str], log: Path) -> None:
+def west(args: list[str], log: Path, app: Path = ZMK_APP) -> None:
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("w") as out:
-        r = subprocess.run(args, stdout=out, stderr=subprocess.STDOUT, cwd=ZMK_APP, check=False)
+        r = subprocess.run(args, stdout=out, stderr=subprocess.STDOUT, cwd=app, check=False)
     if r.returncode != 0:
         sys.exit(f"FAILED: ビルドできない（{log}）")
 
 
 def build_firmware(role: str) -> Path:
     out = BUILD / role
+    app, extra = FIRMWARES[role]
     west(
         ["west", "build", "-p", "always", "-d", str(out), "-b", "nrf52_bsim//zmk_test_mock",
-         *FIRMWARES[role], str(ZMK_APP), "--",
+         *extra, str(app), "--",
          f"-DZMK_CONFIG={HERE / role}", f"-DZMK_EXTRA_MODULES={MODULE}"],
         BUILD / f"build-{role}.log",
+        app,
     )  # fmt: skip
     return out / "zephyr" / "zmk.exe"
 

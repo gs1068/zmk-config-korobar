@@ -1,0 +1,7 @@
+description: |
+  KOROBAR から届いたキーを、キーボードの HID のキーとして押す（src/input_processor_hid_forward.c）。
+  dts/korobar/central.dtsi の KOROBAR の聞き手に置く。
+
+compatible: "korobar,input-processor-hid-forward"
+
+include: ip_zero_param.yaml

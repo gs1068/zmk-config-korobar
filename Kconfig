@@ -3,12 +3,6 @@ config KOROBAR_INPUT_PROCESSOR_ACCEL
 	default y
 	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_ACCEL_ENABLED
 
-config KOROBAR_KSCAN_INPUT
-	bool "キースキャンの押す・離すを入力の事象にする（連携のとき）"
-	default y
-	depends on DT_HAS_KOROBAR_KSCAN_INPUT_ENABLED
-	select INPUT
-
 # 玉のセンサー（src/paw3222.c・sekigon-gonnoc/zmk-driver-paw3222 の写しに Y の分解能を足したもの）。
 menuconfig PAW3222
 	bool "PAW3222 mouse optical sensor"
@@ -71,22 +65,9 @@ config KOROBAR_LINK_PRIORITY
 	int "キーボードへ送るスレッドの優先度"
 	default 5
 
-config KOROBAR_KSCAN_SPLIT
-	bool "ボタンの道（キーボードか手元か）"
+config KOROBAR_HID_FORWARD
+	bool "つながっている間、HID の報告をキーボードへ回す（リンカの --wrap）"
 	default y
-	depends on DT_HAS_KOROBAR_KSCAN_SPLIT_ENABLED
-	select KSCAN
-
-config KOROBAR_INPUT_SPLIT_ROUTER
-	bool "玉の道（キーボードか手元か）"
-	default y
-	depends on DT_HAS_KOROBAR_INPUT_SPLIT_ROUTER_ENABLED
-
-config KOROBAR_SENSOR_SPLIT
-	bool "つまみの道（キーボードか手元か）"
-	default y
-	depends on DT_HAS_KOROBAR_SENSOR_SPLIT_ENABLED
-	select SENSOR
 
 endif
 
@@ -94,12 +75,6 @@ config KOROBAR_BEHAVIOR_LINK
 	bool "キーボードとつなぎ直す・やめる behavior"
 	default y
 	depends on DT_HAS_KOROBAR_BEHAVIOR_LINK_ENABLED
-
-config KOROBAR_INPUT_MERGE
-	bool "いくつかの入力の装置を 1 つにまとめる（連携の周辺）"
-	default y
-	depends on DT_HAS_KOROBAR_INPUT_MERGE_ENABLED
-	select INPUT
 
 config KOROBAR_SLEEP
 	bool "寝るのを ZMK の soft off にまとめる（起こし手だけで起きる）"
@@ -110,3 +85,13 @@ config KOROBAR_BEHAVIOR_SOFT_OFF
 	bool "左右クリックが離れるのを待ってから切る behavior"
 	default y
 	depends on DT_HAS_KOROBAR_BEHAVIOR_SOFT_OFF_ENABLED && KOROBAR_SLEEP
+
+config KOROBAR_BEHAVIOR_FOLLOW_LAYER
+	bool "キーボードの層に合わせる behavior（&korobar_klayer）"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_FOLLOW_LAYER_ENABLED
+
+config KOROBAR_INPUT_PROCESSOR_HID_FORWARD
+	bool "KOROBAR から届いたキーをキーボードの HID のキーにする（キーボードの側）"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_HID_FORWARD_ENABLED

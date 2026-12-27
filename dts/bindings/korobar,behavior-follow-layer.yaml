@@ -1,0 +1,13 @@
+description: |
+  キーボードの層に合わせる（src/behavior_follow_layer.c）。 &korobar_klayer <層>。 キーボードの
+  src/layer_sync.c が押し、KOROBAR の同じ番号の層（1〜max-layer）を効かせる。
+
+compatible: "korobar,behavior-follow-layer"
+
+include: one_param.yaml
+
+properties:
+  max-layer:
+    type: int
+    default: 4
+    description: 合わせる KOROBAR の層の番号の上限。 KOROBAR の自分の層はこれより上に置く

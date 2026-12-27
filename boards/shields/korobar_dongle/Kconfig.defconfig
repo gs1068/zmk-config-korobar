@@ -1,4 +1,4 @@
-# USB の受信機（もう 1 枚の XIAO を PC に挿す）。 korobar_peripheral.uf2 を書いた KOROBAR を
+# USB の受信機（もう 1 枚の XIAO を PC に挿す）。 KOROBAR（korobar.uf2）を
 # 分割の中央として受け、PC へは USB で出す。 キーは持たない。
 if SHIELD_KOROBAR_DONGLE
 

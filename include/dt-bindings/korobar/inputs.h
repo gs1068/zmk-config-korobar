@@ -1,25 +1,26 @@
 /*
- * 連携のとき、KOROBAR がキーボードへ送る入力の番号。
- * 周辺（KOROBAR）と中央（使い手のキーボード）で同じ値を使う。
+ * 連携のとき、KOROBAR がキーボードへ送る入力の事象の約束事。
+ * KOROBAR（src/hid_forward.c・src/split_link.c）とキーボード（src/input_processor_hid_forward.c）で同じ値を使う。
+ *
+ *   マウスのボタン  INPUT_EV_KEY  INPUT_BTN_0 + n         1 押す・0 離す
+ *   移動・スクロール INPUT_EV_REL  REL_X・REL_Y・REL_WHEEL・REL_HWHEEL
+ *   キー           INPUT_EV_KEY  KOROBAR_CODE_KEYBOARD | 用途（0x00〜0xFF・修飾キー 0xE0〜0xE7 を含む）
+ *                                KOROBAR_CODE_CONSUMER | 用途（0x000〜0xFFF）
+ *   いる印         INPUT_EV_KEY  KOROBAR_CODE_PRESENT     つながっている間 1。 離れると ZMK が 0 を出す
  */
 #pragma once
 
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 
 /* input-split の reg。 使い手のキーボードの他の input-split と重ならない大きめの番号にする。
-   玉・ボタン・つまみを 1 つの reg（GATT の特性 1 つ）にまとめて送る。 ZMK の中央は周辺の入力の特性の
-   CCC を Read By Type で探すので、1 つの周辺に特性が 2 つ以上あると 2 つ目の CCC を CPF と読み違え、
-   1 つ目しか購読しない（BabbleSim で確かめた） */
+   全部を 1 つの reg（GATT の特性 1 つ）で送る。 ZMK の中央は周辺の入力の特性の CCC を Read By Type で
+   探すので、1 つの周辺に特性が 2 つ以上あると 2 つ目の CCC を CPF と読み違え、1 つ目しか購読しない
+   （BabbleSim で確かめた） */
 #define KOROBAR_SPLIT_INPUT 20
 
-/* ボタンの入力の番号。 左右クリックと戻る／進むは ZMK がそのままマウスのボタンとして扱う */
-#define KOROBAR_LEFT INPUT_BTN_0
-#define KOROBAR_RIGHT INPUT_BTN_1
-#define KOROBAR_BACK INPUT_BTN_3
-#define KOROBAR_FORWARD INPUT_BTN_4
-#define KOROBAR_NEAR_L INPUT_BTN_5
-#define KOROBAR_NEAR_R INPUT_BTN_6
-#define KOROBAR_FAR_L INPUT_BTN_7
-#define KOROBAR_FAR_R INPUT_BTN_8
-#define KOROBAR_FAR_BACK INPUT_BTN_9
-#define KOROBAR_FAR_FORWARD INPUT_BTN_A
+/* キーの番号の範囲。 Linux の入力の番号（〜0x2FF）と重ならない上の方を使う。 KEY の事象にするのは、
+   KOROBAR が離れたとき ZMK の input-split が押したままの KEY を離すから */
+#define KOROBAR_CODE_KEYBOARD 0xE000
+#define KOROBAR_CODE_CONSUMER 0xC000
+#define KOROBAR_CODE_PAGE_MASK 0xF000
+#define KOROBAR_CODE_PRESENT 0xFFF0

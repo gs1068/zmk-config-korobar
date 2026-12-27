@@ -42,43 +42,8 @@ config BT_EXT_ADV_MAX_ADV_SET
 config BT_ID_MAX
 	default 2
 
-endif
-
-if SHIELD_KOROBAR_PERIPHERAL
-
-config ZMK_KEYBOARD_NAME
-	default "KOROBAR"
-
-config ZMK_SPLIT
+# DYA Studio（USB と Bluetooth）で KOROBAR の設定を変える。 ロックは config/korobar.conf で切る
+config ZMK_STUDIO
 	default y
-
-config ZMK_SPLIT_ROLE_CENTRAL
-	default n
-
-config ZMK_POINTING
-	default y
-
-config SPI
-	default y
-
-config INPUT
-	default y
-
-config PAW3222
-	default y
-
-config INPUT_GPIO_QDEC
-	default y
-
-# 電源のスイッチが無いので、切るのも寝るのも ZMK の soft off にして、左右クリックだけで起こす（src/sleep.c）
-config ZMK_PM_SOFT_OFF
-	default y
-
-# 起こし手の gpio-keys は起こす線を示すだけ。 入力の装置にすると、チャーリープレックスの線を取り合う
-config INPUT_GPIO_KEYS
-	default n
-
-config INPUT_THREAD_STACK_SIZE
-	default 2048
 
 endif

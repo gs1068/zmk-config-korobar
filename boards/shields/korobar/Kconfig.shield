@@ -1,5 +1,2 @@
 config SHIELD_KOROBAR
 	def_bool $(shields_list_contains,korobar)
-
-config SHIELD_KOROBAR_PERIPHERAL
-	def_bool $(shields_list_contains,korobar_peripheral)

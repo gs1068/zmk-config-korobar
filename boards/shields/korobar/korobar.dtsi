@@ -1,5 +1,5 @@
 /*
- * KOROBAR の部品のうち、単体と連携で共通のもの（センサーと SPI）。
+ * KOROBAR の部品（スイッチ・LED・センサー・SPI・寝る・起きる）。 korobar.overlay が読む。
  * ピンは korobar リポジトリの src/kbd/domain/spec/v1/pins.py。
  *
  *   D0 / D1      つまみ A / B（EC05E1220401）
@@ -15,22 +15,17 @@
 #include <input/processors.dtsi>
 #include <physical_layouts.dtsi>
 #include <dt-bindings/korobar/orient.h>
-#include <dt-bindings/korobar/inputs.h>
 
 /* キー位置 0〜9 のスイッチの (出す線, 読む線)。 左クリック・右クリック・手前の側面 左/右・奥の側面 左/右・
    手前の丸 戻る/進む・奥の丸 戻る/進む */
-#define KOROBAR_KEY_RCS \
-    RC(2,1) RC(0,1) \
-    RC(3,1) RC(3,2) RC(2,3) RC(3,0) \
-    RC(1,0) RC(1,2) RC(0,2) RC(0,3)
+/* matrix_transform.h の RC と同じ。 keys.h（modifiers.h）が RC を右 Ctrl の修飾に置き換えるので、自分の名前で持つ */
+#define KOROBAR_RC(row, col) (((row) << 8) + (col))
 
-/* キーボードへ送るときの、行 × 列（4 × 4）の各位置の入力の番号。 RC(出す線, 読む線)。 0 はスイッチが無い位置。
-   KOROBAR_KEY_RCS の位置 0〜9 と同じスイッチを指す（連携の周辺と単体のキーボードへの道で使う） */
-#define KOROBAR_BUTTON_CODES \
-    0                  KOROBAR_RIGHT      KOROBAR_FAR_BACK   KOROBAR_FAR_FORWARD \
-    KOROBAR_BACK       0                  KOROBAR_FORWARD    0                   \
-    0                  KOROBAR_LEFT       0                  KOROBAR_FAR_L       \
-    KOROBAR_FAR_R      KOROBAR_NEAR_L     KOROBAR_NEAR_R     0
+#define KOROBAR_KEY_RCS \
+    KOROBAR_RC(2,1) KOROBAR_RC(0,1) \
+    KOROBAR_RC(3,1) KOROBAR_RC(3,2) KOROBAR_RC(2,3) KOROBAR_RC(3,0) \
+    KOROBAR_RC(1,0) KOROBAR_RC(1,2) KOROBAR_RC(0,2) KOROBAR_RC(0,3)
+
 
 / {
     /* スイッチ 10 個。 線どうしの向きつきの組 1 つにスイッチ 1 つ（RC(出す線, 読む線)） */
@@ -104,7 +99,7 @@
     };
 
     /* スイッチを包み、置き方で役割を入れ替え、側面の押されっぱなしを無視する（src/kscan_filter.c）。
-       ZMK（単体）と korobar,kscan-input（連携）はこれを読む */
+       ZMK はこれを読む */
     kscan_filter: kscan_filter {
         compatible = "korobar,kscan-filter";
         kscan = <&charlieplex>;
@@ -127,12 +122,19 @@
         #binding-cells = <1>;
     };
 
-    /* キーボードとのつながり（include/dt-bindings/korobar/link.h）。 単体のファームで効く
-       （連携の周辺のファームでは何もしない。 config/korobar.keymap を共にするので置く）。
-       キーボードからも押せるよう、dts/korobar/central.dtsi と同じノードの名前（8 文字以内）にする */
+    /* キーボードとのつながり（include/dt-bindings/korobar/link.h）。 キーボードからも押せるよう、
+       dts/korobar/central.dtsi と同じノードの名前（8 文字以内）にする */
     korobar_link: kbr_link {
         compatible = "korobar,behavior-link";
         #binding-cells = <1>;
+    };
+
+    /* キーボードの層に合わせる（キーボードの src/layer_sync.c から届く）。 KOROBAR の層 1〜4 を
+       キーボードの層 1〜4 に合わせて効かせる。 KOROBAR の自分の層（玉スクロール・精密・設定）は 5〜7 */
+    korobar_klayer: kbr_klay {
+        compatible = "korobar,behavior-follow-layer";
+        #binding-cells = <1>;
+        max-layer = <4>;
     };
 
     /* 置き方に合わせて玉の向きを回す */

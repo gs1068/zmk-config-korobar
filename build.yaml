@@ -1,14 +1,12 @@
 ---
 # GitHub Actions（.github/workflows/build.yml）で組む組み合わせ。 手元では task build。
+# config/west.yml の ZMK（DYA Studio に対応した fork）で組む。
 include:
-  # 単体の Bluetooth のトラックボール
+  # KOROBAR（単体のトラックボール・キーボードの周辺にも自動でなる）。 USB からも DYA Studio につなぐ
   - board: xiao_ble//zmk
     shield: korobar
-    artifact-name: korobar_standalone
-  # 連携: 使い手の ZMK キーボード（または受信機）の周辺
-  - board: xiao_ble//zmk
-    shield: korobar_peripheral
-    artifact-name: korobar_peripheral
+    snippet: studio-rpc-usb-uart
+    artifact-name: korobar
   # USB の受信機（もう 1 枚の XIAO）
   - board: xiao_ble//zmk
     shield: korobar_dongle

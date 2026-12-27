@@ -1,18 +1,20 @@
 version: "3"
 
-# ZMK 本家（config/west.yml）を Docker のボリュームに用意して組む。
+# Docker のボリュームに ZMK を 2 つ用意して組む。
+#   FORK_VOLUME      KOROBAR のファーム。 DYA Studio に対応した ZMK の fork（config/west.yml）
+#   UPSTREAM_VOLUME  キーボードの側（snippet・examples・受信機・tests/ble のキーボード）。 ZMK 本家
 vars:
   IMAGE: zmkfirmware/zmk-dev-arm:4.1
-  VOLUME: zmk-upstream-ws
+  FORK_VOLUME: zmk-korobar-fork-ws
+  UPSTREAM_VOLUME: zmk-upstream-ws
 
 tasks:
   build:
-    desc: 単体・連携（周辺）・USB の受信機のファームを build/ に出す
+    desc: KOROBAR（fork）と USB の受信機（本家）のファームを build/ に出す
     cmds:
+      # USB からも DYA Studio につなぐ（studio-rpc-usb-uart）
       - task: one
-        vars: {SHIELD: korobar, OUT: korobar_standalone}
-      - task: one
-        vars: {SHIELD: korobar_peripheral, OUT: korobar_peripheral}
+        vars: {SHIELD: korobar, OUT: korobar, VOLUME: "{{.FORK_VOLUME}}", SNIPPET: studio-rpc-usb-uart}
       - task: one
         vars: {SHIELD: korobar_dongle, OUT: korobar_dongle}
 
@@ -28,15 +30,12 @@ tasks:
         vars: {SHIELD: corne_left, BOARD: nice_nano//zmk, CONFIG: examples/corne_snippet, OUT: example_corne_snippet, SNIPPET: korobar}
       - task: one
         vars: {SHIELD: reviung41, BOARD: nice_nano//zmk, CONFIG: examples/unibody_snippet, OUT: example_reviung41_snippet, SNIPPET: korobar}
-      # snippet のまま、キーマップの #define で KOROBAR の割り当てと層ごとの玉を変える
-      - task: one
-        vars: {SHIELD: corne_left, BOARD: nice_nano//zmk, CONFIG: examples/corne_snippet_custom, OUT: example_corne_snippet_custom, SNIPPET: korobar}
 
   test:
     desc: BabbleSim で単体のファーム・キーボード・パソコンを繋いでログを照合する（tests/ble。 x86 のコンテナで動かす）
     cmds:
       - >-
-        docker run --rm --platform linux/amd64 -v {{.VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}} bash -euc '
+        docker run --rm --platform linux/amd64 -v {{.UPSTREAM_VOLUME}}:/ws -v {{.FORK_VOLUME}}:/ws-fork -v {{.ROOT_DIR}}:/src {{.IMAGE}} bash -euc '
         cd /ws && west zephyr-export > /dev/null &&
         export BSIM_OUT_PATH=/ws/tools/bsim BSIM_COMPONENTS_PATH=/ws/tools/bsim/components &&
         python3 /src/tests/ble/run.py {{.CLI_ARGS}}'
@@ -51,16 +50,25 @@ tasks:
     desc: BabbleSim を Docker のボリュームの /ws/tools/bsim に用意する（初回だけ。 時間がかかる）
     cmds:
       - >-
-        docker run --rm --platform linux/amd64 -v {{.VOLUME}}:/ws {{.IMAGE}} bash -euc '
+        docker run --rm --platform linux/amd64 -v {{.UPSTREAM_VOLUME}}:/ws {{.IMAGE}} bash -euc '
         cd /ws && west config manifest.group-filter -- +babblesim && west update > /ws/bsim-update.log &&
         cd /ws/tools/bsim && make everything -j8 > /ws/bsim-make.log'
+
+  setup:fork:
+    desc: KOROBAR のファーム用の ZMK の fork（config/west.yml）を Docker のボリュームに用意する（初回と west.yml を変えたとき）
+    cmds:
+      - >-
+        docker run --rm -v {{.FORK_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}} bash -euc '
+        mkdir -p /ws/manifest && cp /src/config/west.yml /ws/manifest/west.yml &&
+        cd /ws && (test -d .west || west init -l manifest) &&
+        west config manifest.group-filter -- +babblesim && west update > /ws/update.log'
 
   one:
     internal: true
     cmds:
       - mkdir -p build
       - >-
-        docker run --rm -v {{.VOLUME}}:/ws -v {{.ROOT_DIR}}:/src -v {{.ROOT_DIR}}/build:/out {{.IMAGE}} bash -euc '
+        docker run --rm -v {{.VOLUME | default .UPSTREAM_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src -v {{.ROOT_DIR}}/build:/out {{.IMAGE}} bash -euc '
         cd /ws && west zephyr-export > /dev/null &&
         west build -p -s zmk/app -d /ws/build/{{.OUT}} -b {{.BOARD | default "xiao_ble//zmk"}} {{if .SNIPPET}}-S {{.SNIPPET}}{{end}}
         -- -DZMK_CONFIG=/src/{{.CONFIG | default "config"}} -DSHIELD={{.SHIELD}} -DZMK_EXTRA_MODULES=/src > /out/{{.OUT}}.log 2>&1;

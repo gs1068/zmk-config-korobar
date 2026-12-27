@@ -5,9 +5,17 @@
  *             2 / 3 手前の側面 左 / 右     4 / 5 奥の側面 左（長押しで押して話す） / 右
  *             6 / 7 手前の丸 戻る / 進む   8 / 9 奥の丸 戻る / 進む
  *   つまみ: 縦スクロール（精密モードでは Ctrl＋ホイールでズーム）
+ *
+ * ファームの出荷時の値。 買い手は DYA Studio（USB か Bluetooth）で変え、KOROBAR の中に残る（README）。
+ * 単体でもキーボードとつながっていても、このキーマップで解決する。
+ *
+ *   層 0       基本
+ *   層 1〜4    キーボードの層 1〜4 に合わせて効く（つながっている間・出荷時は全部 &trans）
+ *   層 5〜7    KOROBAR の自分の層（玉スクロール・精密・設定）。 合わせた層の上に重なる
  */
 
 #include <behaviors.dtsi>
+#include <behaviors/runtime-sensor-rotate.dtsi>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/pointing.h>
@@ -25,9 +33,9 @@
 /* #define PTT_KEY LG(H) */
 
 #define BASE 0
-#define SCROLL 1
-#define PREC 2
-#define SET 3
+#define SCROLL 5
+#define PREC 6
+#define SET 7
 
 / {
     behaviors {
@@ -48,10 +56,12 @@
             tap-ms = <20>;
             bindings = <&macro_press &kp LCTRL>, <&macro_tap &msc SCRL_DOWN>, <&macro_release &kp LCTRL>;
         };
+        /* つまみ（DYA Studio で層ごとに変えられる） */
         zoom: zoom {
-            compatible = "zmk,behavior-sensor-rotate";
+            compatible = "zmk,behavior-runtime-sensor-rotate";
             #sensor-binding-cells = <0>;
-            bindings = <&zoom_out>, <&zoom_in>;
+            cw-binding = <&zoom_out>;
+            ccw-binding = <&zoom_in>;
         };
 
         /* 押して話す。 tapping-term より長く押すと hold（PTT_KEY を押し続ける）。 相手のキーで
@@ -71,9 +81,10 @@
         };
 
         wheel: wheel {
-            compatible = "zmk,behavior-sensor-rotate";
+            compatible = "zmk,behavior-runtime-sensor-rotate";
             #sensor-binding-cells = <0>;
-            bindings = <&msc SCRL_DOWN>, <&msc SCRL_UP>;
+            cw-binding = <&msc SCRL_DOWN>;
+            ccw-binding = <&msc SCRL_UP>;
             tap-ms = <20>;
         };
     };
@@ -83,7 +94,7 @@
         /* 左右クリックの同時押し = 中クリック（設定の層では切る） */
         middle {
             timeout-ms = <50>;
-            layers = <BASE SCROLL PREC>;
+            layers = <BASE 1 2 3 4 SCROLL PREC>;
             key-positions = <0 1>;
             bindings = <&mkp MCLK>;
         };
@@ -117,6 +128,50 @@
                 &drag  &mkp RCLK
                 &tog SCROLL  &tog PREC  &ptt PTT_KEY LC(C)  &kp LC(V)
                 &mkp MB4  &mkp MB5  &kp LC(Z)  &kp LC(Y)
+            >;
+            sensor-bindings = <&wheel>;
+        };
+
+        /* キーボードの層 1 に合わせて効く（つながっている間） */
+        keyboard_1 {
+            display-name = "KB1";
+            bindings = <
+                &trans &trans
+                &trans &trans &trans &trans
+                &trans &trans &trans &trans
+            >;
+            sensor-bindings = <&wheel>;
+        };
+
+        /* キーボードの層 2 に合わせて効く（つながっている間） */
+        keyboard_2 {
+            display-name = "KB2";
+            bindings = <
+                &trans &trans
+                &trans &trans &trans &trans
+                &trans &trans &trans &trans
+            >;
+            sensor-bindings = <&wheel>;
+        };
+
+        /* キーボードの層 3 に合わせて効く（つながっている間） */
+        keyboard_3 {
+            display-name = "KB3";
+            bindings = <
+                &trans &trans
+                &trans &trans &trans &trans
+                &trans &trans &trans &trans
+            >;
+            sensor-bindings = <&wheel>;
+        };
+
+        /* キーボードの層 4 に合わせて効く（つながっている間） */
+        keyboard_4 {
+            display-name = "KB4";
+            bindings = <
+                &trans &trans
+                &trans &trans &trans &trans
+                &trans &trans &trans &trans
             >;
             sensor-bindings = <&wheel>;
         };

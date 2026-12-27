@@ -1,12 +1,12 @@
 /*
  * 単体のファームを、使い手の ZMK キーボード（分割の中央）の周辺にもする。
  *
- * ZMK の分割の周辺と同じ GATT のサービス（zmk/app/src/split/bluetooth/service.c と同じ UUID・並び）を出し、
+ * ZMK 本家の分割の周辺と同じ GATT のサービス（app/src/split/bluetooth/service.c と同じ UUID・並び）を出し、
  * HID の知らせ（ZMK の ble.c・識別 0）とは別の広告のセットと別の識別（識別 1）で知らせる。
- * キーボードは KOROBAR を分割の周辺と見てつなぎ、玉・ボタン・つまみを入力の事象（input-split の
- * reg 20）で受ける。 キーボードがつながって入力の事象を受け始めたら、ボタン・玉・つまみの道
- * （src/kscan_split.c・input_split_router.c・sensor_split.c）がキーボードへ回し、手元の HID は止まる。
- * 離れたら手元の HID に戻る。
+ * キーボードは KOROBAR を分割の周辺と見てつなぎ、入力の事象（input-split の reg 20）を受ける。
+ * キーボードが入力の事象を受け始めたら、KOROBAR は自分のキーマップで解決した HID の報告を
+ * パソコンへ送らずキーボードへ回す（src/hid_forward.c）。 離れたら手元の HID に戻る。
+ * キーボードの層は behavior の実行で届き、同じ番号の KOROBAR の層を効かせる（src/behavior_follow_layer.c）。
  *
  * 識別を分ける理由: ZMK の ble.c は周辺の役の接続をどれもパソコン（接続先）とみなし、
  *   ・接続先が埋まっていると組を断る（pairing_accept）→ この接続だけ認証のコールバックを差し替える
@@ -15,7 +15,8 @@
  * 識別 0 の接続先（BT_SEL・BT_CLR）とキーボードの組が混ざらない。
  *
  * 送るのは入力の事象だけ。 キーの位置（position state）は空のまま、センサーの値は出さない。
- * 置き方（&korobar_orient）はキーボードから behavior の実行（run behavior）で届く。
+ * 置き方（&korobar_orient）・つながり（&korobar_link）・層（&korobar_klayer）はキーボードから
+ * behavior の実行（run behavior）で届く。
  */
 #include <zephyr/kernel.h>
 #include <zephyr/bluetooth/bluetooth.h>
@@ -30,9 +31,43 @@
 #include <drivers/behavior.h>
 #include <zmk/behavior.h>
 #include <zmk/ble.h>
-#include <zmk/endpoints.h>
-#include <zmk/split/bluetooth/uuid.h>
-#include <zmk/split/bluetooth/service.h>
+#include <zephyr/input/input.h>
+
+/*
+ * ZMK 本家の分割の周辺の約束事（app/include/zmk/split/bluetooth/uuid.h・service.h）の写し。
+ * KOROBAR は DYA Studio に対応した ZMK の fork で組み、キーボードは本家の ZMK で組む。 fork の見出しを
+ * 読むと fork の変更が混ざるので、本家の値をここに持つ（変えるときは本家の版を見て合わせる）。
+ */
+#define KOROBAR_SPLIT_UUID(num) BT_UUID_128_ENCODE(num, 0x0096, 0x7107, 0xc967, 0xc5cfb1c2482a)
+#define ZMK_SPLIT_BT_SERVICE_UUID KOROBAR_SPLIT_UUID(0x00000000)
+#define ZMK_SPLIT_BT_CHAR_POSITION_STATE_UUID KOROBAR_SPLIT_UUID(0x00000001)
+#define ZMK_SPLIT_BT_CHAR_RUN_BEHAVIOR_UUID KOROBAR_SPLIT_UUID(0x00000002)
+#define ZMK_SPLIT_BT_SELECT_PHYS_LAYOUT_UUID KOROBAR_SPLIT_UUID(0x00000005)
+#define ZMK_SPLIT_BT_INPUT_EVENT_UUID KOROBAR_SPLIT_UUID(0x00000006)
+#define KOROBAR_UUID_NUM_OF_DIGITALS BT_UUID_DECLARE_16(0x2909)
+
+struct zmk_split_run_behavior_data {
+    uint8_t position;
+    uint8_t source;
+    uint8_t state;
+    uint32_t param1;
+    uint32_t param2;
+} __packed;
+
+struct zmk_split_run_behavior_payload {
+    struct zmk_split_run_behavior_data data;
+    char behavior_dev[9];
+} __packed;
+
+struct zmk_split_input_event_payload {
+    uint8_t type;
+    uint16_t code;
+    uint32_t value;
+    uint8_t sync;
+} __packed;
+
+BUILD_ASSERT(sizeof(struct zmk_split_run_behavior_payload) == 20, "本家の run behavior と同じ大きさ");
+BUILD_ASSERT(sizeof(struct zmk_split_input_event_payload) == 8, "本家の入力の事象と同じ大きさ");
 
 #include <dt-bindings/korobar/inputs.h>
 
@@ -180,7 +215,7 @@ BT_GATT_SERVICE_DEFINE(
     BT_GATT_CHARACTERISTIC(BT_UUID_DECLARE_128(ZMK_SPLIT_BT_CHAR_RUN_BEHAVIOR_UUID),
                            BT_GATT_CHRC_WRITE_WITHOUT_RESP, BT_GATT_PERM_WRITE_ENCRYPT, NULL,
                            write_run_behavior, &run_payload),
-    BT_GATT_DESCRIPTOR(BT_UUID_NUM_OF_DIGITALS, BT_GATT_PERM_READ, read_num_of_positions, NULL,
+    BT_GATT_DESCRIPTOR(KOROBAR_UUID_NUM_OF_DIGITALS, BT_GATT_PERM_READ, read_num_of_positions, NULL,
                        &num_of_positions),
     INPUT_CHAR(KOROBAR_SPLIT_INPUT),
     BT_GATT_CHARACTERISTIC(BT_UUID_DECLARE_128(ZMK_SPLIT_BT_SELECT_PHYS_LAYOUT_UUID),
@@ -264,6 +299,10 @@ int korobar_link_report(uint8_t reg, uint8_t type, uint16_t code, int32_t value,
 }
 
 /* キーボードがつながり、暗号化され、入力の事象を購読したら真 */
+/* 部品が無いとき（Kconfig で切ったとき）の代わり */
+__weak void korobar_hid_forward_reset(void) {}
+__weak void korobar_follow_layer_reset(void) {}
+
 static void update_active_cb(struct k_work *work) {
     bool now = false;
     struct bt_conn *conn = link_conn_get();
@@ -280,10 +319,14 @@ static void update_active_cb(struct k_work *work) {
         return;
     }
     LOG_INF("キーボードと%s", now ? "つながった。 入力をキーボードへ回す" : "離れた。 手元の HID に戻す");
+    /* 手元で押したままのボタン・キーをパソコンへ離し、キーボードへ送った記録を空にする */
+    korobar_hid_forward_reset();
     if (now) {
-        /* 手元で押したままのボタン・キーをパソコンへ離しておく */
-        zmk_endpoint_clear_reports();
-        zmk_endpoint_send_mouse_report();
+        /* いる印（押したまま）。 キーボードはこれを見て今の層を送り直す。 離れると ZMK の input-split が
+           離すので、キーボードは KOROBAR がいなくなったと分かる */
+        korobar_link_report(KOROBAR_SPLIT_INPUT, INPUT_EV_KEY, KOROBAR_CODE_PRESENT, 1, true);
+    } else {
+        korobar_follow_layer_reset();
     }
 }
 

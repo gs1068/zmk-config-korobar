@@ -1,5 +1,5 @@
 /*
- * KOROBAR の USB の受信機。 もう 1 枚の XIAO を PC に挿し、korobar_peripheral.uf2 を書いた KOROBAR を
+ * KOROBAR の USB の受信機。 もう 1 枚の XIAO を PC に挿し、KOROBAR（korobar.uf2）を
  * 分割の中央として Bluetooth で受けて、PC へは USB で出す。 受け方は dts/korobar/central.dtsi
  * （キーマップ config/korobar_dongle.keymap で読む）。 自分のキーは持たない。
  */

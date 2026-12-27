@@ -1,26 +1,29 @@
 /*
- * BabbleSim の KOROBAR（単体のファーム）。 部品の代わりに模擬を置き、道（kscan-split・input-split-router）と
- * キーボードとのつながり（src/split_link.c）は実物と同じものを使う。
+ * BabbleSim の KOROBAR（DYA Studio に対応した ZMK の fork で組む）。 部品の代わりに模擬を置き、
+ * キーボードとのつながり（src/split_link.c）と HID の報告の回し方（src/hid_forward.c）は実物と同じものを使う。
  *
- *   ボタン: kscan-mock の (0,0) = 左クリック。 12 秒目に押して 0.2 秒で離す。 (1,1) は何もしない
- *           （kscan-mock は事象の後に、その事象の時間だけ待つ。 6 秒目の (1,1) は 12 秒目まで待つためのもの）
- *   玉:     input-mock。 8 秒目から 2 秒ごとに (40, 20) を 10 回（キーボードの置き方の切り替えの前後で向きが変わる）
+ *   ボタン: kscan-mock。 (0,0) = 左クリック・(0,1) = Ctrl+C（層 1 では Ctrl+V）・(1,1) は何もしない
+ *           12 秒目に左クリック、13.2 秒目と 17.4 秒目に (0,1)。 kscan-mock は事象の後にその事象の時間だけ待つ
+ *           （6 秒目の (1,1) は 12 秒目まで待つためのもの）
+ *   玉:     input-mock。 8 秒目から 2 秒ごとに (40, 20) を 16 回
+ *   層:     1 はキーボードの層 1 に合わせて効く（&korobar_klayer）
  */
 #include <behaviors.dtsi>
+#include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/pointing.h>
 #include <dt-bindings/zmk/kscan_mock.h>
 #include <dt-bindings/zmk/matrix_transform.h>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
-#include <dt-bindings/korobar/inputs.h>
 #include <dt-bindings/korobar/link.h>
 
 &kscan {
-    events = <ZMK_MOCK_PRESS(1,1,6000) ZMK_MOCK_PRESS(0,0,200) ZMK_MOCK_RELEASE(0,0,1000)>;
+    events = <ZMK_MOCK_PRESS(1,1,6000) ZMK_MOCK_PRESS(0,0,200) ZMK_MOCK_RELEASE(0,0,1000)
+              ZMK_MOCK_PRESS(0,1,200) ZMK_MOCK_RELEASE(0,1,4000)
+              ZMK_MOCK_PRESS(0,1,200) ZMK_MOCK_RELEASE(0,1,1000)>;
 };
 
 / {
     chosen {
-        zmk,kscan = &buttons_link;
         zmk,matrix-transform = &transform;
     };
 
@@ -29,14 +32,6 @@
         rows = <2>;
         columns = <2>;
         map = <RC(0,0) RC(0,1) RC(1,0) RC(1,1)>;
-    };
-
-    buttons_link: buttons_link {
-        compatible = "korobar,kscan-split";
-        kscan = <&kscan>;
-        columns = <2>;
-        codes = <KOROBAR_LEFT KOROBAR_RIGHT KOROBAR_NEAR_L 0>;
-        split-reg = <KOROBAR_SPLIT_INPUT>;
     };
 
     mock_ball: mock_ball {
@@ -54,6 +49,12 @@
             , <INPUT_EV_REL INPUT_REL_X 40 0>, <INPUT_EV_REL INPUT_REL_Y 20 1>
             , <INPUT_EV_REL INPUT_REL_X 40 0>, <INPUT_EV_REL INPUT_REL_Y 20 1>
             , <INPUT_EV_REL INPUT_REL_X 40 0>, <INPUT_EV_REL INPUT_REL_Y 20 1>
+            , <INPUT_EV_REL INPUT_REL_X 40 0>, <INPUT_EV_REL INPUT_REL_Y 20 1>
+            , <INPUT_EV_REL INPUT_REL_X 40 0>, <INPUT_EV_REL INPUT_REL_Y 20 1>
+            , <INPUT_EV_REL INPUT_REL_X 40 0>, <INPUT_EV_REL INPUT_REL_Y 20 1>
+            , <INPUT_EV_REL INPUT_REL_X 40 0>, <INPUT_EV_REL INPUT_REL_Y 20 1>
+            , <INPUT_EV_REL INPUT_REL_X 40 0>, <INPUT_EV_REL INPUT_REL_Y 20 1>
+            , <INPUT_EV_REL INPUT_REL_X 40 0>, <INPUT_EV_REL INPUT_REL_Y 20 1>
             ;
     };
 
@@ -62,16 +63,10 @@
         #input-processor-cells = <0>;
     };
 
-    ball_link: ball_link {
-        compatible = "korobar,input-split-router";
-        device = <&mock_ball>;
-        input-processors = <&ball_orient>;
-        split-reg = <KOROBAR_SPLIT_INPUT>;
-    };
-
     ball_listener: ball_listener {
         compatible = "zmk,input-listener";
-        device = <&ball_link>;
+        device = <&mock_ball>;
+        input-processors = <&ball_orient>;
     };
 
     korobar_orient: kbr_ori {
@@ -84,10 +79,19 @@
         #binding-cells = <1>;
     };
 
+    korobar_klayer: kbr_klay {
+        compatible = "korobar,behavior-follow-layer";
+        #binding-cells = <1>;
+        max-layer = <4>;
+    };
+
     keymap {
         compatible = "zmk,keymap";
         default_layer {
-            bindings = <&mkp LCLK &mkp RCLK &korobar_link KOROBAR_LINK_PAIR &none>;
+            bindings = <&mkp LCLK &kp LC(C) &korobar_link KOROBAR_LINK_PAIR &none>;
+        };
+        keyboard_1 {
+            bindings = <&trans &kp LC(V) &trans &trans>;
         };
     };
 };

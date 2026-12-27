@@ -28,6 +28,15 @@ bool korobar_link_active(void);
    つながっていなければ -ENOTCONN（呼ぶ側は手元の HID に回す） */
 int korobar_link_report(uint8_t reg, uint8_t type, uint16_t code, int32_t value, bool sync);
 
+/* つながった・離れたとき、手元の HID の状態と送った記録を消す（src/hid_forward.c） */
+void korobar_hid_forward_reset(void);
+
+/* キーボードから離れたとき、合わせた層を外す（src/behavior_follow_layer.c） */
+void korobar_follow_layer_reset(void);
+
+/* キーボードの側: KOROBAR がいる・いなくなった（src/layer_sync.c） */
+void korobar_layer_sync_present(bool now);
+
 /* &korobar_link（src/behavior_link.c）から呼ぶ */
 void korobar_link_pair(void);
 void korobar_link_off(void);
