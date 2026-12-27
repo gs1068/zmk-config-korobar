@@ -1,8 +1,17 @@
 ---
-# 単体のトラックボール。 連携（使い手の ZMK 分割キーボードの一部になる）はこれから足す。
+# GitHub Actions（.github/workflows/build.yml）で組む組み合わせ。 手元では task build。
 include:
+  # 単体の Bluetooth のトラックボール
   - board: xiao_ble//zmk
     shield: korobar
     artifact-name: korobar_standalone
+  # 連携: 使い手の ZMK キーボード（または受信機）の周辺
+  - board: xiao_ble//zmk
+    shield: korobar_peripheral
+    artifact-name: korobar_peripheral
+  # USB の受信機（もう 1 枚の XIAO）
+  - board: xiao_ble//zmk
+    shield: korobar_dongle
+    artifact-name: korobar_dongle
   - board: xiao_ble//zmk
     shield: settings_reset

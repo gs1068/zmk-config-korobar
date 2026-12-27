@@ -1,0 +1,6 @@
+# ZMK 本家の組み方（build.yaml の組み合わせを全部組み、UF2 を成果物にする）。
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  build:
+    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@main
