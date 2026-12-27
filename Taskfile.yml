@@ -1,9 +1,9 @@
 version: "3"
 
-# aun44 と同じ ZMK の版（config/west.yml）なので、Docker のボリュームを共有して取り直しを省く。
+# ZMK 本家（config/west.yml）を Docker のボリュームに用意して組む。
 vars:
   IMAGE: zmkfirmware/zmk-dev-arm:4.1
-  VOLUME: zmk-aun44-ws4
+  VOLUME: zmk-upstream-ws
 
 tasks:
   build:
