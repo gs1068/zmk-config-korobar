@@ -45,4 +45,14 @@ CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS=2
 
 例は `examples/corne/`（ZMK の Corne の出荷時のキーマップに 1 行、`.conf` に 2 行）。
 
+分割していない ZMK の無線キーボードでも受けられる。 `.conf` で分割の中央の役を有効にする
+（例は `examples/unibody/`・REVIUNG41）:
+
+```
+CONFIG_ZMK_POINTING=y
+CONFIG_ZMK_SPLIT=y
+CONFIG_ZMK_SPLIT_ROLE_CENTRAL=y
+CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS=1
+```
+
 PAW3222 のドライバ（`src/paw3222.c`）は sekigon-gonnoc/zmk-driver-paw3222 の写しに Y の分解能を足したもの（Apache-2.0・`LICENSES/Apache-2.0.txt`）。
