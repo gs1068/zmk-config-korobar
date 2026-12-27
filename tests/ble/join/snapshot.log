@@ -1,0 +1,32 @@
+korobar: キーボードがつながった
+korobar: キーボードと組んだ
+korobar: キーボードを接続先 0 から外した
+korobar: キーボードとつながった。 入力をキーボードへ回す
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 6/3
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 6/3
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 6/3
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 6/3
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 6/3
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+keyboard zmk_hid_mouse_button_press: Button 0 count 1
+keyboard zmk_hid_mouse_button_press: Mouse buttons set to 0x01
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+keyboard zmk_hid_mouse_button_release: Button 0 count: 0
+keyboard zmk_hid_mouse_button_release: Button 0 released
+keyboard zmk_hid_mouse_button_release: Mouse buttons set to 0x00
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 6/3
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 6/3
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+korobar: 置き方 1
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 6/3
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to -6/-3
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to -6/-3
+keyboard zmk_hid_mouse_movement_set: Mouse movement set to 0/0

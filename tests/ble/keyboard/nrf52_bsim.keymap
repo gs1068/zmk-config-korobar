@@ -1,0 +1,21 @@
+/*
+ * BabbleSim の使い手のキーボード。 snippet: korobar で KOROBAR を受ける（&korobar_orient は snippet が足す）。
+ * 15 秒目に (0,0) を押して置き方を横置き左手にする（KOROBAR へ behavior の実行で届き、玉が 180° 回る）。
+ */
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/kscan_mock.h>
+#include <dt-bindings/korobar/orient.h>
+
+&kscan {
+    events = <ZMK_MOCK_PRESS(0,0,15000) ZMK_MOCK_RELEASE(0,0,1000)>;
+};
+
+/ {
+    keymap {
+        compatible = "zmk,keymap";
+        default_layer {
+            bindings = <&korobar_orient KOROBAR_ORIENT_LEFT &kp B &kp C &kp D>;
+        };
+    };
+};
