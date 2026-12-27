@@ -40,7 +40,8 @@ CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS=2
 側面のボタンの割り当ては変えられる:
 
 ```c
-&korobar_buttons { bindings = <&kp LC(X)>, <&kp LC(A)>, <&kp LC(C)>, <&kp LC(V)>, <&kp LC(Z)>, <&kp LC(Y)>; };
+&korobar_buttons { bindings = <&kp LC(X)>, <&kp LC(A)>, <&kp LC(V)>, <&kp LC(Z)>, <&kp LC(Y)>; };
+&korobar_ptt { bindings = <&korobar_ptt_ht F18 LC(C)>; };   // 奥の側面 左: 長押しで押して話す・短く押してコピー
 ```
 
 例は `examples/corne/`（ZMK の Corne の出荷時のキーマップに 1 行、`.conf` に 2 行）。

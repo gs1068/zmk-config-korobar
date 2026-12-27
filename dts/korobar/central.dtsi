@@ -44,13 +44,34 @@
         smooth = <2>;
     };
 
-    /* 側面の 4 つと奥の丸（出荷時: コピー・貼り付け・元に戻す・やり直し・切り取り・全選択） */
+    /* 押して話す（音声入力）。 奥の側面 左を長押しする間 F18 を押し続け、短く押すとコピー。
+       F18 は音声入力のアプリ（superwhisper など）の「押している間だけ聞く」に割り当てる。 変えるには
+           &korobar_ptt { bindings = <&korobar_ptt_ht F19 LC(C)>; };
+       ボタンを入力の事象から behavior にする仕組みで hold-tap を動かす。 動くことは組めた所までで、
+       実機では未確認 */
+    korobar_ptt_ht: korobar_ptt_ht {
+        compatible = "zmk,behavior-hold-tap";
+        #binding-cells = <2>;
+        flavor = "tap-preferred";
+        tapping-term-ms = <300>;
+        bindings = <&kp>, <&kp>;
+    };
+
+    /* hold-tap はキーの位置で押す・離すを対にするので、ほかのボタンと別の位置になるよう分ける */
+    korobar_ptt: korobar_ptt {
+        compatible = "zmk,input-processor-behaviors";
+        #input-processor-cells = <0>;
+        codes = <KOROBAR_FAR_L>;
+        bindings = <&korobar_ptt_ht F18 LC(C)>;
+    };
+
+    /* 側面の残りと奥の丸（出荷時: 切り取り・全選択・貼り付け・元に戻す・やり直し） */
     korobar_buttons: korobar_buttons {
         compatible = "zmk,input-processor-behaviors";
         #input-processor-cells = <0>;
-        codes = <KOROBAR_NEAR_L KOROBAR_NEAR_R KOROBAR_FAR_L KOROBAR_FAR_R
+        codes = <KOROBAR_NEAR_L KOROBAR_NEAR_R KOROBAR_FAR_R
                  KOROBAR_FAR_BACK KOROBAR_FAR_FORWARD>;
-        bindings = <&kp LC(X)>, <&kp LC(A)>, <&kp LC(C)>, <&kp LC(V)>,
+        bindings = <&kp LC(X)>, <&kp LC(A)>, <&kp LC(V)>,
                    <&kp LC(Z)>, <&kp LC(Y)>;
     };
 
@@ -63,7 +84,7 @@
     korobar_buttons_listener: korobar_buttons_listener {
         compatible = "zmk,input-listener";
         device = <&korobar_buttons_in>;
-        input-processors = <&korobar_buttons>;
+        input-processors = <&korobar_ptt &korobar_buttons>;
     };
 
     korobar_knob_listener: korobar_knob_listener {
