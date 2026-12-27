@@ -17,12 +17,17 @@ tasks:
         vars: {SHIELD: korobar_dongle, OUT: korobar_dongle}
 
   examples:
-    desc: 連携の例（examples/ の Corne・REVIUNG41 のキーボードの側）が組めるか確かめる
+    desc: 連携の例（examples/ の Corne・REVIUNG41 のキーボードの側・snippet だけの例も）が組めるか確かめる
     cmds:
       - task: one
         vars: {SHIELD: corne_left, BOARD: nice_nano//zmk, CONFIG: examples/corne, OUT: example_corne_left}
       - task: one
         vars: {SHIELD: reviung41, BOARD: nice_nano//zmk, CONFIG: examples/unibody, OUT: example_reviung41}
+      # キーマップと .conf を書き換えず、snippet だけで受ける（ZMK の出荷時のキーマップのまま）
+      - task: one
+        vars: {SHIELD: corne_left, BOARD: nice_nano//zmk, CONFIG: examples/corne_snippet, OUT: example_corne_snippet, SNIPPET: korobar}
+      - task: one
+        vars: {SHIELD: reviung41, BOARD: nice_nano//zmk, CONFIG: examples/unibody_snippet, OUT: example_reviung41_snippet, SNIPPET: korobar}
 
   one:
     internal: true
@@ -31,6 +36,6 @@ tasks:
       - >-
         docker run --rm -v {{.VOLUME}}:/ws -v {{.ROOT_DIR}}:/src -v {{.ROOT_DIR}}/build:/out {{.IMAGE}} bash -euc '
         cd /ws && west zephyr-export > /dev/null &&
-        west build -p -s zmk/app -d /ws/build/{{.SHIELD}} -b {{.BOARD | default "xiao_ble//zmk"}}
-        -- -DZMK_CONFIG=/src/{{.CONFIG | default "config"}} -DSHIELD={{.SHIELD}} -DZMK_EXTRA_MODULES=/src > /out/{{.SHIELD}}.log 2>&1;
-        s=$?; cp /ws/build/{{.SHIELD}}/zephyr/zmk.uf2 /out/{{.OUT}}.uf2 2>/dev/null || true; exit $s'
+        west build -p -s zmk/app -d /ws/build/{{.OUT}} -b {{.BOARD | default "xiao_ble//zmk"}} {{if .SNIPPET}}-S {{.SNIPPET}}{{end}}
+        -- -DZMK_CONFIG=/src/{{.CONFIG | default "config"}} -DSHIELD={{.SHIELD}} -DZMK_EXTRA_MODULES=/src > /out/{{.OUT}}.log 2>&1;
+        s=$?; cp /ws/build/{{.OUT}}/zephyr/zmk.uf2 /out/{{.OUT}}.uf2 2>/dev/null || true; exit $s'

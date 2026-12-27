@@ -48,16 +48,31 @@ F18 を押し続ける（短く押すとコピー）。 キーは `config/koroba
 
 ## 連携: 自分の ZMK 分割キーボードに KOROBAR を足す
 
-KOROBAR に `korobar_peripheral.uf2` を書き、キーボードの zmk-config に 4 行足して組み直す。
-キーの配置は変えない（玉・ボタン・つまみは入力の事象として届く）。
+KOROBAR に `korobar_peripheral.uf2` を書き、キーボードの zmk-config に 2 行足して組み直す。
+キーマップと `.conf` は書き換えない。 キーの配置も変えない（玉・ボタン・つまみは入力の事象として届く）。
+分割していない ZMK の無線キーボードも同じ 2 行で受けられる。
 
-`config/west.yml`:
+`config/west.yml`（モジュールを足す）:
 
 ```yaml
     - name: zmk-config-korobar
       remote: <この リポジトリの置き場>
       revision: main
 ```
+
+`build.yaml`（中央になる側の行に snippet を足す。 分割なら左など中央の半分だけ）:
+
+```yaml
+  - board: nice_nano//zmk
+    shield: corne_left
+    snippet: korobar
+```
+
+例は `examples/corne_snippet/`・`examples/unibody_snippet/`（ZMK の出荷時のキーマップのまま）。
+
+### 割り当てを変えたいとき（任意）
+
+snippet の代わりに、キーマップと `.conf` に直接書いてもよい:
 
 キーマップ（`#include <behaviors.dtsi>` の後）:
 

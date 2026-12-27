@@ -1,0 +1,6 @@
+# 使い手のキーボード（中央）の build.yaml に「snippet: korobar」を足すだけで KOROBAR を受ける。
+# キーマップと .conf は書き換えない。
+name: korobar
+append:
+  EXTRA_DTC_OVERLAY_FILE: korobar.overlay
+  EXTRA_CONF_FILE: korobar.conf
