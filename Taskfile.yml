@@ -7,12 +7,14 @@ vars:
 
 tasks:
   build:
-    desc: 単体と連携（周辺）のファームを build/ に出す
+    desc: 単体・連携（周辺）・USB の受信機のファームを build/ に出す
     cmds:
       - task: one
         vars: {SHIELD: korobar, OUT: korobar_standalone}
       - task: one
         vars: {SHIELD: korobar_peripheral, OUT: korobar_peripheral}
+      - task: one
+        vars: {SHIELD: korobar_dongle, OUT: korobar_dongle}
 
   examples:
     desc: 連携の例（examples/ の Corne・REVIUNG41 のキーボードの側）が組めるか確かめる

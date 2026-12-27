@@ -1,0 +1,4 @@
+# KOROBAR の USB の受信機。 korobar/ と別のディレクトリにするのは、ZMK が同じディレクトリのシールドに
+# korobar.keymap・korobar.conf を先に当てるため
+config SHIELD_KOROBAR_DONGLE
+	def_bool $(shields_list_contains,korobar_dongle)

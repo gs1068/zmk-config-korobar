@@ -1,0 +1,21 @@
+# USB の受信機（もう 1 枚の XIAO を PC に挿す）。 korobar_peripheral.uf2 を書いた KOROBAR を
+# 分割の中央として受け、PC へは USB で出す。 キーは持たない。
+if SHIELD_KOROBAR_DONGLE
+
+config ZMK_KEYBOARD_NAME
+	default "KOROBAR Dongle"
+
+config ZMK_SPLIT
+	default y
+
+config ZMK_SPLIT_ROLE_CENTRAL
+	default y
+
+# KOROBAR の 1 つ。 ZMK のキーボードの左右も同じ受信機につなぐなら、その数だけ上げる
+config ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS
+	default 1
+
+config ZMK_POINTING
+	default y
+
+endif
