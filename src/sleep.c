@@ -10,10 +10,16 @@
  *     書けない。 suspend-first の装置（センサー）を先に止める。 止めると MOT のピンも外れ、玉では起きない
  *
  * 無線（HID とキーボード向けの知らせ）は System OFF で止まる。 起きると最初から立ち上がる。
+ * LED（陽極共通）は zmk_pm_soft_off が PWM を止め、ピンを眠りの状態（高インピーダンス・プルなし）にして消える
+ * （korobar.dtsi の pwm0_sleep）。
+ * 電池の電圧の分圧（XIAO の P0.14・VBAT_ENABLE）は、測る間だけ下げて分圧をつなぐ。 測っている途中で寝ると
+ * つないだままになるので、寝る前に放して（オープンドレインの非アクティブ）分圧を切る。 System OFF でもピンの
+ * 設定は残る。
  */
 #define DT_DRV_COMPAT korobar_sleep
 
 #include <zephyr/device.h>
+#include <zephyr/drivers/gpio.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/pm/device.h>
@@ -33,8 +39,18 @@ BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) == 1, "korobar,sleep は 1 �
 static const struct device *const suspend_first[] = {
     DT_FOREACH_PROP_ELEM(DT_DRV_INST(0), suspend_first, DEV_AND_COMMA)};
 
+#define BATTERY DT_CHOSEN(zmk_battery)
+#if DT_NODE_EXISTS(BATTERY) && DT_NODE_HAS_PROP(BATTERY, power_gpios)
+static const struct gpio_dt_spec battery_power = GPIO_DT_SPEC_GET(BATTERY, power_gpios);
+#endif
+
 int korobar_sleep_now(void) {
     LOG_INF("寝る");
+#if DT_NODE_EXISTS(BATTERY) && DT_NODE_HAS_PROP(BATTERY, power_gpios)
+    if (gpio_pin_configure_dt(&battery_power, GPIO_OUTPUT_INACTIVE) < 0) {
+        LOG_WRN("電池の電圧の分圧を切れない");
+    }
+#endif
     for (size_t i = 0; i < ARRAY_SIZE(suspend_first); i++) {
         int err = pm_device_action_run(suspend_first[i], PM_DEVICE_ACTION_SUSPEND);
         if (err < 0 && err != -EALREADY) {

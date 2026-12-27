@@ -36,8 +36,8 @@ GitHub に push すると `.github/workflows/build.yml`（ZMK 本家の build-us
 縦置きは両側とも手前の役割で、玉を時計回りに 90° 回す（立てる向きは未決）。
 
 LED（D10・NFC1・NFC2）は PWM で混色する。 電池が 10 % を切ると 10 秒ごとに赤を短く点ける。 入力が止まって休むと消す。
-陰極共通とみて点く向きを決めた。 陽極共通なら `boards/shields/korobar/korobar.dtsi` の `korobar_leds` の極性を
-`PWM_POLARITY_INVERTED` にする。 LED の部品・抵抗が決まっていないので、色と明るさは未確認。
+LED は陽極共通（korobar の回路）なので、極性は `PWM_POLARITY_INVERTED`（ピンを下げると点く）。 寝る前は PWM を
+止めてピンを高インピーダンスにし、点きっぱなしにしない。 LED の部品・抵抗が決まっていないので、色と明るさは未確認。
 
 ### 切る・寝る・起きる（電源のスイッチは無い）
 
