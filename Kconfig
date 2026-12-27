@@ -29,3 +29,8 @@ config KOROBAR_STATUS_LED
 	select PWM
 	select LED
 	select LED_PWM
+
+config KOROBAR_INPUT_PROCESSOR_AXIS_SNAP
+	bool "玉スクロールの軸を 1 つに固定する入力プロセッサ"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_AXIS_SNAP_ENABLED

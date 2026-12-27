@@ -53,17 +53,26 @@
         triggers-per-rotation = <24>;
     };
 
+    scroll_snap: scroll_snap {
+        compatible = "korobar,input-processor-axis-snap";
+        #input-processor-cells = <0>;
+    };
+
     trackball_listener: trackball_listener {
         compatible = "zmk,input-listener";
         device = <&trackball>;
         input-processors = <&zip_accel>;
 
+        /* 玉スクロール。 軸を縦に寄せて 1 つに固定し、48 カウントで 1 ノッチ送る。
+           玉の面で約 1.0 mm に 1 ノッチ（1216 CPI ÷ 48 ≒ 25 ノッチ／インチ・計算）。 ふつうのホイール
+           （24 ノッチ／周・径 20 mm で約 2.6 mm に 1 ノッチ・推測）の 2.5 倍ほど速い。 長い送りは玉で
+           受けるので速めにした（korobar の policy.operation「長い送り」）。 速さは実機で詰める（未確認） */
         scroll {
             layers = <1>;
-            input-processors = <&zip_xy_to_scroll_mapper &zip_scroll_scaler 1 16>;
-            process-next;
+            input-processors = <&scroll_snap &zip_xy_to_scroll_mapper &zip_scroll_scaler 1 48>;
         };
 
+        /* 精密モード: 加速を切って 1/3 */
         precision {
             layers = <2>;
             input-processors = <&zip_xy_scaler 1 3>;

@@ -1,0 +1,22 @@
+description: |
+  玉スクロールの軸を 1 つに固定する（src/input_processor_axis_snap.c）。 動き出しの数カウントで
+  縦か横かを決め、玉が idle-ms 止まるまでその軸だけ通す。 横に決めるのは横の動きが縦の
+  horizontal-ratio / 100 倍を超えたときだけ（縦に寄せる）。 X / Y のまま（スクロールに変える前）に掛ける。
+
+compatible: "korobar,input-processor-axis-snap"
+
+include: ip_zero_param.yaml
+
+properties:
+  threshold:
+    type: int
+    default: 8
+    description: 軸を決めるまでに溜める動き（X と Y の絶対値の和・カウント）。 決めるまでは捨てる
+  horizontal-ratio:
+    type: int
+    default: 200
+    description: 横に決める比（横 > 縦 × この値 / 100）
+  idle-ms:
+    type: int
+    default: 300
+    description: この時間動きが無ければ、軸を決め直す

@@ -4,7 +4,7 @@
  *   キー位置: 0 左クリック（長押しで離すとドラッグロック）  1 右クリック
  *             2 / 3 手前の側面 左 / 右     4 / 5 奥の側面 左（長押しで押して話す） / 右
  *             6 / 7 手前の丸 戻る / 進む   8 / 9 奥の丸 戻る / 進む
- *   つまみ: 縦スクロール
+ *   つまみ: 縦スクロール（精密モードでは Ctrl＋ホイールでズーム）
  */
 
 #include <behaviors.dtsi>
@@ -30,6 +30,28 @@
 / {
     behaviors {
         /* 左クリック。 玉を動かさずに 0.4 秒押して離すと押したまま（LED 橙）。 次の左クリックで離す */
+        /* 精密モードのつまみ = ズーム（Ctrl を押したままホイールを 1 ノッチ）。 macOS で Ctrl＋ホイールが
+           画面のズームになるのは設定によるので、アプリのズームなら LG(EQUAL) / LG(MINUS) に替える */
+        zoom_in: zoom_in {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            wait-ms = <0>;
+            tap-ms = <20>;
+            bindings = <&macro_press &kp LCTRL>, <&macro_tap &msc SCRL_UP>, <&macro_release &kp LCTRL>;
+        };
+        zoom_out: zoom_out {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            wait-ms = <0>;
+            tap-ms = <20>;
+            bindings = <&macro_press &kp LCTRL>, <&macro_tap &msc SCRL_DOWN>, <&macro_release &kp LCTRL>;
+        };
+        zoom: zoom {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&zoom_out>, <&zoom_in>;
+        };
+
         /* 押して話す。 tapping-term より長く押すと hold（PTT_KEY を押し続ける）。 相手のキーで
            hold に倒れないよう tap-preferred（長押しの時間だけで決める） */
         ptt: push_to_talk {
@@ -97,7 +119,7 @@
                 &trans &trans &trans &trans
                 &trans &trans &trans &trans
             >;
-            sensor-bindings = <&wheel>;
+            sensor-bindings = <&zoom>;
         };
 
         settings {
