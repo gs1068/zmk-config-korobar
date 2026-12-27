@@ -9,3 +9,8 @@ if(CONFIG_KOROBAR_INPUT_PROCESSOR_ACCEL)
   zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
   zephyr_library_sources(src/accel.c src/input_processor_accel.c)
 endif()
+
+if(CONFIG_KOROBAR_KSCAN_INPUT)
+  zephyr_library_named(korobar_kscan_input)
+  zephyr_library_sources(src/kscan_input.c)
+endif()

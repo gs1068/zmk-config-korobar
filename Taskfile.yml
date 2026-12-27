@@ -7,12 +7,20 @@ vars:
 
 tasks:
   build:
-    desc: 単体のファームを build/korobar_standalone.uf2 に出す
+    desc: 単体と連携（周辺）のファームを build/ に出す
+    cmds:
+      - task: one
+        vars: {SHIELD: korobar, OUT: korobar_standalone}
+      - task: one
+        vars: {SHIELD: korobar_peripheral, OUT: korobar_peripheral}
+
+  one:
+    internal: true
     cmds:
       - mkdir -p build
       - >-
         docker run --rm -v {{.VOLUME}}:/ws -v {{.ROOT_DIR}}:/src -v {{.ROOT_DIR}}/build:/out {{.IMAGE}} bash -euc '
         cd /ws && west zephyr-export > /dev/null &&
-        west build -p -s zmk/app -d /ws/build/korobar -b xiao_ble//zmk
-        -- -DZMK_CONFIG=/src/config -DSHIELD=korobar -DZMK_EXTRA_MODULES=/src > /out/korobar.log 2>&1;
-        s=$?; cp /ws/build/korobar/zephyr/zmk.uf2 /out/korobar_standalone.uf2 2>/dev/null || true; exit $s'
+        west build -p -s zmk/app -d /ws/build/{{.SHIELD}} -b xiao_ble//zmk
+        -- -DZMK_CONFIG=/src/config -DSHIELD={{.SHIELD}} -DZMK_EXTRA_MODULES=/src > /out/{{.SHIELD}}.log 2>&1;
+        s=$?; cp /ws/build/{{.SHIELD}}/zephyr/zmk.uf2 /out/{{.OUT}}.uf2 2>/dev/null || true; exit $s'

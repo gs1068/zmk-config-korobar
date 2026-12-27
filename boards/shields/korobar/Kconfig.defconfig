@@ -22,3 +22,34 @@ config INPUT_THREAD_STACK_SIZE
 	default 2048
 
 endif
+
+if SHIELD_KOROBAR_PERIPHERAL
+
+config ZMK_KEYBOARD_NAME
+	default "KOROBAR"
+
+config ZMK_SPLIT
+	default y
+
+config ZMK_SPLIT_ROLE_CENTRAL
+	default n
+
+config ZMK_POINTING
+	default y
+
+config SPI
+	default y
+
+config INPUT
+	default y
+
+config PAW3222
+	default y
+
+config INPUT_GPIO_QDEC
+	default y
+
+config INPUT_THREAD_STACK_SIZE
+	default 2048
+
+endif

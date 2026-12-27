@@ -3,6 +3,12 @@ config KOROBAR_INPUT_PROCESSOR_ACCEL
 	default y
 	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_ACCEL_ENABLED
 
+config KOROBAR_KSCAN_INPUT
+	bool "キースキャンの押す・離すを入力の事象にする（連携のとき）"
+	default y
+	depends on DT_HAS_KOROBAR_KSCAN_INPUT_ENABLED
+	select INPUT
+
 # 玉のセンサー（src/paw3222.c・sekigon-gonnoc/zmk-driver-paw3222 の写しに Y の分解能を足したもの）。
 menuconfig PAW3222
 	bool "PAW3222 mouse optical sensor"

@@ -1,0 +1,73 @@
+/*
+ * 使い手の ZMK 分割キーボード（中央）で KOROBAR を受ける。 キーマップの #include <behaviors.dtsi> の後で読む:
+ *
+ *     #include <korobar/central.dtsi>
+ *
+ * 玉はカーソル（加速つき）、左右クリックと戻る／進むはマウスのボタン、つまみは縦スクロールになる。
+ * 側面のボタンは korobar_buttons の bindings で好きな操作に変えられる:
+ *
+ *     &korobar_buttons { bindings = <&kp LC(C)>, <&kp LC(V)>, ...; };
+ *
+ * キーボードの .conf に CONFIG_ZMK_POINTING=y と、周辺の数を 1 つ増やす設定が要る:
+ *     CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS=2
+ */
+
+#include <dt-bindings/korobar/inputs.h>
+#include <dt-bindings/zmk/keys.h>
+
+/ {
+    korobar_split_inputs {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        korobar_ball: korobar_ball@KOROBAR_SPLIT_BALL {
+            compatible = "zmk,input-split";
+            reg = <KOROBAR_SPLIT_BALL>;
+        };
+        korobar_buttons_in: korobar_buttons@KOROBAR_SPLIT_BUTTONS {
+            compatible = "zmk,input-split";
+            reg = <KOROBAR_SPLIT_BUTTONS>;
+        };
+        korobar_knob: korobar_knob@KOROBAR_SPLIT_KNOB {
+            compatible = "zmk,input-split";
+            reg = <KOROBAR_SPLIT_KNOB>;
+        };
+    };
+
+    korobar_accel: korobar_accel {
+        compatible = "korobar,input-processor-accel";
+        #input-processor-cells = <0>;
+        min-factor = <330>;
+        max-factor = <570>;
+        speed-low = <1000>;
+        speed-high = <3000>;
+        smooth = <2>;
+    };
+
+    /* 側面の 4 つと奥の丸（出荷時: コピー・貼り付け・元に戻す・やり直し・切り取り・全選択） */
+    korobar_buttons: korobar_buttons {
+        compatible = "zmk,input-processor-behaviors";
+        #input-processor-cells = <0>;
+        codes = <KOROBAR_NEAR_L KOROBAR_NEAR_R KOROBAR_FAR_L KOROBAR_FAR_R
+                 KOROBAR_FAR_BACK KOROBAR_FAR_FORWARD>;
+        bindings = <&kp LC(X)>, <&kp LC(A)>, <&kp LC(C)>, <&kp LC(V)>,
+                   <&kp LC(Z)>, <&kp LC(Y)>;
+    };
+
+    korobar_ball_listener: korobar_ball_listener {
+        compatible = "zmk,input-listener";
+        device = <&korobar_ball>;
+        input-processors = <&korobar_accel>;
+    };
+
+    korobar_buttons_listener: korobar_buttons_listener {
+        compatible = "zmk,input-listener";
+        device = <&korobar_buttons_in>;
+        input-processors = <&korobar_buttons>;
+    };
+
+    korobar_knob_listener: korobar_knob_listener {
+        compatible = "zmk,input-listener";
+        device = <&korobar_knob>;
+    };
+};

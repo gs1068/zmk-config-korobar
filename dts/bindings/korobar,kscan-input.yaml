@@ -1,0 +1,18 @@
+description: |
+  キースキャン（チャーリープレックス）の押す・離すを、入力の KEY の事象にして出す。
+  連携のとき KOROBAR のボタンを input-split で使い手のキーボードへ送るため（src/kscan_input.c）。
+
+compatible: "korobar,kscan-input"
+
+properties:
+  kscan:
+    type: phandle
+    required: true
+  columns:
+    type: int
+    required: true
+    description: キースキャンの列の数。 codes は 行 × 列 の順に並べる
+  codes:
+    type: array
+    required: true
+    description: 行 × 列 の各位置の入力の番号。 0 はスイッチが無い位置
