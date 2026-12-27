@@ -1,18 +1,24 @@
 /*
- * 使い手の ZMK 分割キーボード（中央）で KOROBAR を受ける。 キーマップの #include <behaviors.dtsi> の後で読む:
+ * 使い手の ZMK キーボード（中央）で KOROBAR を受ける。 build.yaml に snippet: korobar を足すと読まれる
+ * （snippets/korobar）。 snippet を使わないときは、キーマップの #include <behaviors.dtsi> の後で読む:
  *
  *     #include <korobar/central.dtsi>
  *
- * 玉はカーソル（加速つき）、左右クリックと戻る／進むはマウスのボタン、つまみは縦スクロールになる。
+ * 玉はカーソル（加速つき）、右クリックと戻る／進むはマウスのボタン、つまみは縦スクロールになる。
  * 左クリックは玉を動かさずに 0.4 秒押して離すとドラッグロック（次の左クリックで離す）。
  * 置き方は自分のキーマップに &korobar_orient KOROBAR_ORIENT_RIGHT / LEFT / VERTICAL を置いて選ぶ
  * （KOROBAR の側で切り替わり、再起動しても残る）。 側面の押されっぱなしの無視は KOROBAR の側で動く。
- * 側面のボタンは korobar_buttons の bindings で好きな操作に変えられる:
  *
- *     &korobar_buttons { bindings = <&kp LC(C)>, <&kp LC(V)>, ...; };
+ * 割り当ては、キーマップのどこか（このファイルより前）に #define を書いて変える。 snippet はキーマップより
+ * 後に読まれるので &korobar_buttons { ... }; は書けない（ラベルがまだ無い）が、#define はキーマップと
+ * 一続きに前処理されるので効く:
  *
- * キーボードの .conf に CONFIG_ZMK_POINTING=y と、周辺の数を 1 つ増やす設定が要る:
- *     CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS=2
+ *     #define KOROBAR_LEFT_BINDING &mkp LCLK                      // 左クリック（出荷時: &korobar_drag）
+ *     #define KOROBAR_PTT_BINDING &korobar_ptt_ht F19 LC(C)       // 奥の側面 左（長押し / 短く押す）
+ *     #define KOROBAR_SIDE_BINDINGS <&kp LC(X)>, <&kp LC(A)>, <&kp LC(V)>, <&kp LC(Z)>, <&kp LC(Y)>
+ *                                   // 手前の側面 左・右、奥の側面 右、奥の丸 戻る・進む
+ *     #define KOROBAR_ACCEL_MIN 330   // 加速（ゆっくりのとき・速いときの倍率 ×1000・その速さ）
+ *     #define KOROBAR_LISTENER_LAYERS scroll { layers = <3>; ... };   // 層ごとの玉（README）
  */
 
 #include <dt-bindings/korobar/inputs.h>
@@ -20,6 +26,36 @@
 #include <dt-bindings/korobar/link.h>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/pointing.h>
+#include <input/processors.dtsi>
+
+/* 割り当ての出荷時の値。 キーマップで先に #define すると、そちらが使われる */
+#ifndef KOROBAR_LEFT_BINDING
+#define KOROBAR_LEFT_BINDING &korobar_drag
+#endif
+#ifndef KOROBAR_PTT_BINDING
+#define KOROBAR_PTT_BINDING &korobar_ptt_ht F18 LC(C)
+#endif
+#ifndef KOROBAR_PTT_TAPPING_TERM_MS
+#define KOROBAR_PTT_TAPPING_TERM_MS 300
+#endif
+#ifndef KOROBAR_SIDE_BINDINGS
+#define KOROBAR_SIDE_BINDINGS <&kp LC(X)>, <&kp LC(A)>, <&kp LC(V)>, <&kp LC(Z)>, <&kp LC(Y)>
+#endif
+#ifndef KOROBAR_ACCEL_MIN
+#define KOROBAR_ACCEL_MIN 330
+#endif
+#ifndef KOROBAR_ACCEL_MAX
+#define KOROBAR_ACCEL_MAX 570
+#endif
+#ifndef KOROBAR_ACCEL_SPEED_LOW
+#define KOROBAR_ACCEL_SPEED_LOW 1000
+#endif
+#ifndef KOROBAR_ACCEL_SPEED_HIGH
+#define KOROBAR_ACCEL_SPEED_HIGH 3000
+#endif
+#ifndef KOROBAR_LISTENER_LAYERS
+#define KOROBAR_LISTENER_LAYERS
+#endif
 
 / {
     korobar_split_inputs {
@@ -36,10 +72,10 @@
     korobar_accel: korobar_accel {
         compatible = "korobar,input-processor-accel";
         #input-processor-cells = <0>;
-        min-factor = <330>;
-        max-factor = <570>;
-        speed-low = <1000>;
-        speed-high = <3000>;
+        min-factor = <KOROBAR_ACCEL_MIN>;
+        max-factor = <KOROBAR_ACCEL_MAX>;
+        speed-low = <KOROBAR_ACCEL_SPEED_LOW>;
+        speed-high = <KOROBAR_ACCEL_SPEED_HIGH>;
         smooth = <2>;
     };
 
@@ -57,7 +93,7 @@
     };
 
     /* 左クリック。 玉を動かさずに 0.4 秒押して離すと押したまま（ドラッグロック）。 ふつうの
-       左クリックにするには &korobar_left { bindings = <&mkp LCLK>; }; */
+       左クリックにするには #define KOROBAR_LEFT_BINDING &mkp LCLK */
     korobar_drag: korobar_drag {
         compatible = "korobar,behavior-drag-lock";
         #binding-cells = <0>;
@@ -68,19 +104,19 @@
         compatible = "zmk,input-processor-behaviors";
         #input-processor-cells = <0>;
         codes = <KOROBAR_LEFT>;
-        bindings = <&korobar_drag>;
+        bindings = <KOROBAR_LEFT_BINDING>;
     };
 
     /* 押して話す（音声入力）。 奥の側面 左を長押しする間 F18 を押し続け、短く押すとコピー。
        F18 は音声入力のアプリ（superwhisper など）の「押している間だけ聞く」に割り当てる。 変えるには
-           &korobar_ptt { bindings = <&korobar_ptt_ht F19 LC(C)>; };
+           #define KOROBAR_PTT_BINDING &korobar_ptt_ht F19 LC(C)
        ボタンを入力の事象から behavior にする仕組みで hold-tap を動かす。 動くことは組めた所までで、
        実機では未確認 */
     korobar_ptt_ht: korobar_ptt_ht {
         compatible = "zmk,behavior-hold-tap";
         #binding-cells = <2>;
         flavor = "tap-preferred";
-        tapping-term-ms = <300>;
+        tapping-term-ms = <KOROBAR_PTT_TAPPING_TERM_MS>;
         bindings = <&kp>, <&kp>;
     };
 
@@ -89,7 +125,7 @@
         compatible = "zmk,input-processor-behaviors";
         #input-processor-cells = <0>;
         codes = <KOROBAR_FAR_L>;
-        bindings = <&korobar_ptt_ht F18 LC(C)>;
+        bindings = <KOROBAR_PTT_BINDING>;
     };
 
     /* 側面の残りと奥の丸（出荷時: 切り取り・全選択・貼り付け・元に戻す・やり直し） */
@@ -98,8 +134,7 @@
         #input-processor-cells = <0>;
         codes = <KOROBAR_NEAR_L KOROBAR_NEAR_R KOROBAR_FAR_R
                  KOROBAR_FAR_BACK KOROBAR_FAR_FORWARD>;
-        bindings = <&kp LC(X)>, <&kp LC(A)>, <&kp LC(V)>,
-                   <&kp LC(Z)>, <&kp LC(Y)>;
+        bindings = KOROBAR_SIDE_BINDINGS;
     };
 
     /* ボタンは behavior に変えて止め（左クリック・押して話す・側面）、残りのボタン（右クリック・戻る・進む）は
@@ -108,5 +143,8 @@
         compatible = "zmk,input-listener";
         device = <&korobar_input>;
         input-processors = <&korobar_left &korobar_ptt &korobar_buttons &korobar_accel>;
+
+        /* 層ごとの玉（キーマップの #define KOROBAR_LISTENER_LAYERS。 README） */
+        KOROBAR_LISTENER_LAYERS
     };
 };

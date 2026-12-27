@@ -28,6 +28,9 @@ tasks:
         vars: {SHIELD: corne_left, BOARD: nice_nano//zmk, CONFIG: examples/corne_snippet, OUT: example_corne_snippet, SNIPPET: korobar}
       - task: one
         vars: {SHIELD: reviung41, BOARD: nice_nano//zmk, CONFIG: examples/unibody_snippet, OUT: example_reviung41_snippet, SNIPPET: korobar}
+      # snippet のまま、キーマップの #define で KOROBAR の割り当てと層ごとの玉を変える
+      - task: one
+        vars: {SHIELD: corne_left, BOARD: nice_nano//zmk, CONFIG: examples/corne_snippet_custom, OUT: example_corne_snippet_custom, SNIPPET: korobar}
 
   test:
     desc: BabbleSim で単体のファーム・キーボード・パソコンを繋いでログを照合する（tests/ble。 x86 のコンテナで動かす）

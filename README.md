@@ -131,7 +131,61 @@ KOROBAR に `korobar_standalone.uf2`（または予備の `korobar_peripheral.uf
 
 ### 割り当てを変えたいとき（任意）
 
-snippet の代わりに、キーマップと `.conf` に直接書いてもよい:
+キーマップのどこかに `#define` を書く（snippet でも、下の直接読む書き方でも同じ）。 snippet はキーマップより
+後に読まれるので、キーマップに `&korobar_buttons { ... };` と書くとラベルがまだ無くて組めない。 `#define` は
+キーマップと snippet が一続きに前処理されるので効く（組めることを確かめた）。
+
+```c
+#define KOROBAR_LEFT_BINDING &mkp LCLK                  // 左クリック（出荷時: &korobar_drag・ドラッグロック）
+#define KOROBAR_PTT_BINDING &korobar_ptt_ht F19 LC(C)   // 奥の側面 左（長押し / 短く押す。 出荷時 F18 / コピー）
+#define KOROBAR_SIDE_BINDINGS <&kp LC(X)>, <&kp LC(A)>, <&kp LC(V)>, <&kp LC(Z)>, <&kp LC(Y)>
+                                                        // 手前の側面 左・右、奥の側面 右、奥の丸 戻る・進む
+#define KOROBAR_PTT_TAPPING_TERM_MS 300                 // 押して話すの長押しの時間
+#define KOROBAR_ACCEL_MIN 330                           // 加速: ゆっくりのときの倍率（×1000）
+#define KOROBAR_ACCEL_MAX 570                           //       速いときの倍率（×1000）
+#define KOROBAR_ACCEL_SPEED_LOW 1000                    //       その速さ
+#define KOROBAR_ACCEL_SPEED_HIGH 3000
+```
+
+右クリック・手前の丸 戻る／進むはマウスのボタンのまま。 例は `examples/corne_snippet_custom/`。
+
+#### 層ごとに玉を変える（スクロールの層など）
+
+`KOROBAR_LISTENER_LAYERS` に、KOROBAR の聞き手（`zmk,input-listener`）の層ごとの設定を書く。 その層が
+いちばん上で効いている間だけ、玉の動きを変えられる。 例: RAISE（層 2）を押している間、玉でスクロールする
+（軸を 1 つに固定し、16 カウントで 1 ノッチ）:
+
+```c
+#define KOROBAR_LISTENER_LAYERS                                                              \
+    raise_scroll {                                                                           \
+        layers = <2>;                                                                        \
+        input-processors = <&korobar_snap &zip_xy_to_scroll_mapper &zip_scroll_scaler 1 16>; \
+        process-next;                                                                        \
+    };
+
+/ {
+    korobar_snap: korobar_snap {
+        compatible = "korobar,input-processor-axis-snap";
+        #input-processor-cells = <0>;
+    };
+};
+```
+
+`process-next` を付ける。 付けないと、その層では基本の `input-processors`（ボタンの割り当てと加速）が飛ばされ、
+側面のボタンが効かなくなる。 付けると、層の設定で玉の動きをスクロールに変えたあと、基本の設定でボタンを behavior に
+変える（加速は縦横の移動にだけ掛かるので、スクロールには掛からない）。
+
+#### 層ごとにボタンを変える（今はできない・案）
+
+ZMK の聞き手の層ごとの設定では、behavior に変えたボタンを止められない（ZMK の input_listener.c が層の設定の
+結果を捨てる）。 層ごとに別の `zmk,input-processor-behaviors` を置くと、基本の割り当てと二重に動くか、
+左右クリックがマウスのボタンとしても届く。 そのため層ごとのボタンの割り当ては用意していない。
+案: 「いちばん上の層に応じて bindings の中から 1 つ選んで押す」小さな behavior（`&korobar_by_layer` のようなもの。
+押したときの層を覚えて同じものを離す）を作り、`KOROBAR_SIDE_BINDINGS` の 1 つに置く。 要るなら作る。
+
+#### snippet を使わずに直接読む
+
+snippet の代わりに、キーマップと `.conf` に直接書いてもよい（`#define` はこの `#include` より前に書く）:
 
 キーマップ（`#include <behaviors.dtsi>` の後）:
 
@@ -146,23 +200,15 @@ CONFIG_ZMK_POINTING=y
 CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS=2
 ```
 
-側面のボタンの割り当ては変えられる:
-
-```c
-&korobar_buttons { bindings = <&kp LC(X)>, <&kp LC(A)>, <&kp LC(V)>, <&kp LC(Z)>, <&kp LC(Y)>; };
-&korobar_ptt { bindings = <&korobar_ptt_ht F18 LC(C)>; };   // 奥の側面 左: 長押しで押して話す・短く押してコピー
-```
-
-左クリックの長押しのドラッグロックも中央で動く（ふつうの左クリックにするには `&korobar_left { bindings = <&mkp LCLK>; };`）。
-置き方は自分のキーマップのどこかに置いて選ぶ（KOROBAR の側で切り替わり、再起動しても残る）:
+左クリックの長押しのドラッグロックは中央で動く。 置き方は自分のキーマップのどこかに置いて選ぶ（KOROBAR の側で
+切り替わり、再起動しても残る）:
 
 ```c
 &korobar_orient KOROBAR_ORIENT_RIGHT   // LEFT・VERTICAL・NEXT（次へ回す）
 ```
 
 側面の押されっぱなしの無視と玉の向きは KOROBAR の側で動く。 レイヤーとドラッグロックはキーボードの側の状態なので、
-連携では KOROBAR の LED は電池の点滅だけ。 玉スクロールの軸の固定（`korobar,input-processor-axis-snap`）は
-キーボードの側の層の設定に合わせて自分で入れる。 押して話すは、入力の事象から hold-tap を動かす（未確認）。
+連携では KOROBAR の LED は電池の点滅だけ。 押して話すは、入力の事象から hold-tap を動かす（未確認）。
 
 例は `examples/corne/`（ZMK の Corne の出荷時のキーマップに 1 行、`.conf` に 2 行）。
 
