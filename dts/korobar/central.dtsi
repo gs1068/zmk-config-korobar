@@ -4,6 +4,9 @@
  *     #include <korobar/central.dtsi>
  *
  * 玉はカーソル（加速つき）、左右クリックと戻る／進むはマウスのボタン、つまみは縦スクロールになる。
+ * 左クリックは玉を動かさずに 0.4 秒押して離すとドラッグロック（次の左クリックで離す）。
+ * 置き方は自分のキーマップに &korobar_orient KOROBAR_ORIENT_RIGHT / LEFT / VERTICAL を置いて選ぶ
+ * （KOROBAR の側で切り替わり、再起動しても残る）。 側面の押されっぱなしの無視は KOROBAR の側で動く。
  * 側面のボタンは korobar_buttons の bindings で好きな操作に変えられる:
  *
  *     &korobar_buttons { bindings = <&kp LC(C)>, <&kp LC(V)>, ...; };
@@ -13,7 +16,9 @@
  */
 
 #include <dt-bindings/korobar/inputs.h>
+#include <dt-bindings/korobar/orient.h>
 #include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/pointing.h>
 
 / {
     korobar_split_inputs {
@@ -42,6 +47,27 @@
         speed-low = <1000>;
         speed-high = <3000>;
         smooth = <2>;
+    };
+
+    /* 置き方。 押すと KOROBAR（周辺）でも動く。 周辺のファームと同じノードの名前（8 文字以内）にする */
+    korobar_orient: kbr_ori {
+        compatible = "korobar,behavior-orient";
+        #binding-cells = <1>;
+    };
+
+    /* 左クリック。 玉を動かさずに 0.4 秒押して離すと押したまま（ドラッグロック）。 ふつうの
+       左クリックにするには &korobar_left { bindings = <&mkp LCLK>; }; */
+    korobar_drag: korobar_drag {
+        compatible = "korobar,behavior-drag-lock";
+        #binding-cells = <0>;
+        bindings = <&mkp LCLK>;
+    };
+
+    korobar_left: korobar_left {
+        compatible = "zmk,input-processor-behaviors";
+        #input-processor-cells = <0>;
+        codes = <KOROBAR_LEFT>;
+        bindings = <&korobar_drag>;
     };
 
     /* 押して話す（音声入力）。 奥の側面 左を長押しする間 F18 を押し続け、短く押すとコピー。
@@ -84,7 +110,7 @@
     korobar_buttons_listener: korobar_buttons_listener {
         compatible = "zmk,input-listener";
         device = <&korobar_buttons_in>;
-        input-processors = <&korobar_ptt &korobar_buttons>;
+        input-processors = <&korobar_left &korobar_ptt &korobar_buttons>;
     };
 
     korobar_knob_listener: korobar_knob_listener {
