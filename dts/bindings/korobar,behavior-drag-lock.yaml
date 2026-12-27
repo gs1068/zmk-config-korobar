@@ -1,0 +1,23 @@
+description: |
+  ドラッグロック（src/behavior_drag_lock.c）。 押すとすぐ bindings を押し、
+  玉を動かさずに hold-ms 以上押してから離すと、bindings を押したままにする（LED 橙）。
+  ロック中にもう一度押すと離す。 押している間に玉を動かしたら（もう片方の手で押さえてのドラッグ）、
+  離したときにふつうに離す。
+
+compatible: "korobar,behavior-drag-lock"
+
+include: zero_param.yaml
+
+properties:
+  bindings:
+    type: phandle-array
+    required: true
+    description: 押したままにする操作（例 <&mkp LCLK>）
+  hold-ms:
+    type: int
+    default: 400
+    description: ロックに入る長押しの時間（ミリ秒）。 korobar の policy.operation「ドラッグ」で試して詰める
+  move-threshold:
+    type: int
+    default: 8
+    description: 押している間の玉の動き（X と Y の絶対値の和・カウント）がこれを超えたらロックしない

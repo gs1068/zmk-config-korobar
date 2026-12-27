@@ -15,3 +15,8 @@ menuconfig PAW3222
 	select SPI
 	help
 	  Enable PAW3222 mouse optical sensor.
+
+config KOROBAR_BEHAVIOR_DRAG_LOCK
+	bool "左クリックの長押しで押したままにするドラッグロック"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_DRAG_LOCK_ENABLED

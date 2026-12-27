@@ -1,7 +1,7 @@
 /*
  * KOROBAR の出荷時のキーマップ（横置き・右手）。 korobar の policy.operation「キーマップ」。
  *
- *   キー位置: 0 左クリック  1 右クリック
+ *   キー位置: 0 左クリック（長押しで離すとドラッグロック）  1 右クリック
  *             2 / 3 手前の側面 左 / 右     4 / 5 奥の側面 左 / 右
  *             6 / 7 手前の丸 戻る / 進む   8 / 9 奥の丸 戻る / 進む
  *   つまみ: 縦スクロール
@@ -19,6 +19,13 @@
 
 / {
     behaviors {
+        /* 左クリック。 玉を動かさずに 0.4 秒押して離すと押したまま（LED 橙）。 次の左クリックで離す */
+        drag: drag_lock {
+            compatible = "korobar,behavior-drag-lock";
+            #binding-cells = <0>;
+            bindings = <&mkp LCLK>;
+        };
+
         wheel: wheel {
             compatible = "zmk,behavior-sensor-rotate";
             #sensor-binding-cells = <0>;
@@ -48,7 +55,7 @@
 
         base {
             bindings = <
-                &mkp LCLK  &mkp RCLK
+                &drag  &mkp RCLK
                 &tog SCROLL  &tog PREC  &kp LC(C)  &kp LC(V)
                 &mkp MB4  &mkp MB5  &kp LC(Z)  &kp LC(Y)
             >;
