@@ -1,0 +1,9 @@
+description: |
+  置き方を選ぶ（src/behavior_orient.c）。 引数は include/dt-bindings/korobar/orient.h の
+  KOROBAR_ORIENT_RIGHT / LEFT / VERTICAL / NEXT。 選んだ置き方は再起動しても残る（settings）。
+  連携では中央のキーマップから押すと、周辺（KOROBAR）でも同じに動く（どこでも動く behavior）。
+  連携で周辺に届けるため、ノードの名前は 8 文字以内にする（ZMK の分割の制限）。
+
+compatible: "korobar,behavior-orient"
+
+include: one_param.yaml

@@ -1,0 +1,32 @@
+description: |
+  スイッチのキースキャンを包み、置き方でボタンの役割を入れ替え、押されっぱなしのボタンを無視する
+  （src/kscan_filter.c）。 下のキースキャンの (行, 列) を positions で位置の番号にし、置き方の表で
+  役割の位置に移して、その位置の (行, 列) で出す。 単体の matrix-transform と連携の korobar,kscan-input は
+  これを読む。
+
+compatible: "korobar,kscan-filter"
+
+properties:
+  kscan:
+    type: phandle
+    required: true
+  positions:
+    type: array
+    required: true
+    description: 位置 0, 1, … の (行, 列)。 RC(行, 列) で書く（matrix-transform の map と同じ順）
+  left-hand:
+    type: array
+    required: true
+    description: 横置き・左手で、位置 i のスイッチが受け持つ位置
+  vertical:
+    type: array
+    required: true
+    description: 縦置きで、位置 i のスイッチが受け持つ位置（2 つのスイッチが同じ位置を受け持ってよい）
+  ignore-held:
+    type: array
+    default: []
+    description: 押されっぱなしを無視する位置（スイッチの位置）
+  ignore-held-ms:
+    type: int
+    default: 3000
+    description: これより長く押されたら離したことにし、指を離すまで無視する（policy.operation「押されっぱなしの無視」）

@@ -1,0 +1,7 @@
+description: |
+  置き方に合わせて玉の向きを回す（src/input_processor_orient.c）。 横置き右手はそのまま、
+  横置き左手は 180°、縦置きは 90°。 置き方は &korobar_orient（src/behavior_orient.c）で選ぶ。
+
+compatible: "korobar,input-processor-orient"
+
+include: ip_zero_param.yaml

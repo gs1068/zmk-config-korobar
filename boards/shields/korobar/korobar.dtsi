@@ -14,6 +14,14 @@
 #include <dt-bindings/zmk/matrix_transform.h>
 #include <input/processors.dtsi>
 #include <physical_layouts.dtsi>
+#include <dt-bindings/korobar/orient.h>
+
+/* キー位置 0〜9 のスイッチの (出す線, 読む線)。 左クリック・右クリック・手前の側面 左/右・奥の側面 左/右・
+   手前の丸 戻る/進む・奥の丸 戻る/進む */
+#define KOROBAR_KEY_RCS \
+    RC(2,1) RC(0,1) \
+    RC(3,1) RC(3,2) RC(2,3) RC(3,0) \
+    RC(1,0) RC(1,2) RC(0,2) RC(0,3)
 
 / {
     /* スイッチ 10 個。 線どうしの向きつきの組 1 つにスイッチ 1 つ（RC(出す線, 読む線)） */
@@ -41,6 +49,36 @@
     status_led: status_led {
         compatible = "korobar,status-led";
         leds = <&korobar_leds>;
+    };
+
+    /* スイッチを包み、置き方で役割を入れ替え、側面の押されっぱなしを無視する（src/kscan_filter.c）。
+       ZMK（単体）と korobar,kscan-input（連携）はこれを読む */
+    kscan_filter: kscan_filter {
+        compatible = "korobar,kscan-filter";
+        kscan = <&charlieplex>;
+        positions = <KOROBAR_KEY_RCS>;
+        /* 横置き・左手: 本体を 180° 回すと右手の鏡写しになる（policy.operation「側面の操作部」）。
+           左右クリックを入れ替え、奥の側面と丸が手前の役割に、手前が奥の役割になる */
+        left-hand = <1 0  4 5 2 3  8 9 6 7>;
+        /* 縦置き: 両側とも手前の役割（policy.operation「置き方の設定」）。 クリックはそのまま */
+        vertical = <0 1  2 3 2 3  6 7 6 7>;
+        /* 側面の 8 つ。 3 秒押されたままなら指を離すまで無視する（policy.operation「押されっぱなしの無視」）。
+           上面のクリックはドラッグで長く押すので外す */
+        ignore-held = <2 3 4 5 6 7 8 9>;
+        ignore-held-ms = <3000>;
+    };
+
+    /* 置き方を選ぶ（&korobar_orient KOROBAR_ORIENT_LEFT など）。 連携で中央から周辺に届けるので、
+       ノードの名前を 8 文字以内にして、dts/korobar/central.dtsi と同じ名前にする */
+    korobar_orient: kbr_ori {
+        compatible = "korobar,behavior-orient";
+        #binding-cells = <1>;
+    };
+
+    /* 置き方に合わせて玉の向きを回す */
+    ball_orient: ball_orient {
+        compatible = "korobar,input-processor-orient";
+        #input-processor-cells = <0>;
     };
 
     zip_accel: zip_accel {

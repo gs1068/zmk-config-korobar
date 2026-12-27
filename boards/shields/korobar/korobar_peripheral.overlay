@@ -38,7 +38,7 @@
     /* 行 × 列（4 × 4）の各位置の入力の番号。 RC(出す線, 読む線)。 0 はスイッチが無い位置 */
     buttons: buttons {
         compatible = "korobar,kscan-input";
-        kscan = <&charlieplex>;
+        kscan = <&kscan_filter>;
         columns = <4>;
         codes = <
             0                  KOROBAR_RIGHT      KOROBAR_FAR_BACK   KOROBAR_FAR_FORWARD
@@ -67,6 +67,7 @@
             compatible = "zmk,input-split";
             reg = <KOROBAR_SPLIT_BALL>;
             device = <&trackball>;
+            input-processors = <&ball_orient>;    /* 置き方は周辺で持つ（中央のキーマップの &korobar_orient で選ぶ） */
         };
         split_buttons@KOROBAR_SPLIT_BUTTONS {
             compatible = "zmk,input-split";

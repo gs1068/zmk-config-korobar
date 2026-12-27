@@ -34,3 +34,19 @@ config KOROBAR_INPUT_PROCESSOR_AXIS_SNAP
 	bool "玉スクロールの軸を 1 つに固定する入力プロセッサ"
 	default y
 	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_AXIS_SNAP_ENABLED
+
+config KOROBAR_ORIENT
+	bool "置き方（横置き右手・左手・縦置き）を選んで残す behavior"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_ORIENT_ENABLED
+
+config KOROBAR_INPUT_PROCESSOR_ORIENT
+	bool "置き方に合わせて玉の向きを回す入力プロセッサ"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_ORIENT_ENABLED
+
+config KOROBAR_KSCAN_FILTER
+	bool "置き方でボタンの役割を入れ替え、押されっぱなしを無視するキースキャン"
+	default y
+	depends on DT_HAS_KOROBAR_KSCAN_FILTER_ENABLED
+	select KSCAN
