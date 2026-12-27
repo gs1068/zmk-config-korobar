@@ -1,0 +1,8 @@
+---
+# 単体のトラックボール。 連携（使い手の ZMK 分割キーボードの一部になる）はこれから足す。
+include:
+  - board: xiao_ble//zmk
+    shield: korobar
+    artifact-name: korobar_standalone
+  - board: xiao_ble//zmk
+    shield: settings_reset

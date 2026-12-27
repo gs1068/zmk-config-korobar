@@ -1,0 +1,10 @@
+file_format: "1"
+id: korobar
+name: KOROBAR
+type: shield
+url: https://github.com/gs1068/zmk-config-korobar
+requires: [xiao_ble]
+features:
+  - keys
+  - encoder
+  - pointer

@@ -1,0 +1,11 @@
+# KOROBAR のファームの部品。 ZMK のモジュール（zephyr/module.yml）として読まれる。
+if(CONFIG_PAW3222)
+  zephyr_library_named(korobar_paw3222)
+  zephyr_library_sources(src/paw3222.c)
+endif()
+
+if(CONFIG_KOROBAR_INPUT_PROCESSOR_ACCEL)
+  zephyr_library_named(korobar_input_processor_accel)
+  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+  zephyr_library_sources(src/accel.c src/input_processor_accel.c)
+endif()

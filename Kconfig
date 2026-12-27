@@ -1,0 +1,11 @@
+config KOROBAR_INPUT_PROCESSOR_ACCEL
+	bool "玉の速さで移動量に倍率を掛ける入力プロセッサ"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_ACCEL_ENABLED
+
+# 玉のセンサー（src/paw3222.c・sekigon-gonnoc/zmk-driver-paw3222 の写しに Y の分解能を足したもの）。
+menuconfig PAW3222
+	bool "PAW3222 mouse optical sensor"
+	select SPI
+	help
+	  Enable PAW3222 mouse optical sensor.
