@@ -1,0 +1,22 @@
+description: |
+  単体のファームのボタンの道（src/kscan_split.c）。 キーボードとつながっていなければ下のキースキャンを
+  そのまま ZMK へ渡し、つながっていれば codes の入力の KEY の事象にしてキーボードへ送る。
+
+compatible: "korobar,kscan-split"
+
+properties:
+  kscan:
+    type: phandle
+    required: true
+  columns:
+    type: int
+    required: true
+    description: キースキャンの列の数。 codes は 行 × 列 の順に並べる
+  codes:
+    type: array
+    required: true
+    description: 行 × 列 の各位置の入力の番号。 0 はスイッチが無い位置（キーボードへ送らない）
+  split-reg:
+    type: int
+    required: true
+    description: キーボードへ送るときの input-split の reg（include/dt-bindings/korobar/inputs.h）

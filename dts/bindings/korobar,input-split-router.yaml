@@ -1,0 +1,17 @@
+description: |
+  単体のファームの玉の道（src/input_split_router.c）。 device の入力の事象に input-processors を掛け、
+  キーボードとつながっていればキーボードへ送り、つながっていなければこの装置の事象として出し直す。
+  手元の zmk,input-listener はこの装置を聞く。
+
+compatible: "korobar,input-split-router"
+
+properties:
+  split-reg:
+    type: int
+    required: true
+    description: キーボードへ送るときの input-split の reg（include/dt-bindings/korobar/inputs.h）
+  device:
+    type: phandle
+    required: true
+  input-processors:
+    type: phandle-array

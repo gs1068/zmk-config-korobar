@@ -15,6 +15,7 @@
 #include <input/processors.dtsi>
 #include <physical_layouts.dtsi>
 #include <dt-bindings/korobar/orient.h>
+#include <dt-bindings/korobar/inputs.h>
 
 /* キー位置 0〜9 のスイッチの (出す線, 読む線)。 左クリック・右クリック・手前の側面 左/右・奥の側面 左/右・
    手前の丸 戻る/進む・奥の丸 戻る/進む */
@@ -22,6 +23,14 @@
     RC(2,1) RC(0,1) \
     RC(3,1) RC(3,2) RC(2,3) RC(3,0) \
     RC(1,0) RC(1,2) RC(0,2) RC(0,3)
+
+/* キーボードへ送るときの、行 × 列（4 × 4）の各位置の入力の番号。 RC(出す線, 読む線)。 0 はスイッチが無い位置。
+   KOROBAR_KEY_RCS の位置 0〜9 と同じスイッチを指す（連携の周辺と単体のキーボードへの道で使う） */
+#define KOROBAR_BUTTON_CODES \
+    0                  KOROBAR_RIGHT      KOROBAR_FAR_BACK   KOROBAR_FAR_FORWARD \
+    KOROBAR_BACK       0                  KOROBAR_FORWARD    0                   \
+    0                  KOROBAR_LEFT       0                  KOROBAR_FAR_L       \
+    KOROBAR_FAR_R      KOROBAR_NEAR_L     KOROBAR_NEAR_R     0
 
 / {
     /* スイッチ 10 個。 線どうしの向きつきの組 1 つにスイッチ 1 つ（RC(出す線, 読む線)） */
@@ -72,6 +81,14 @@
        ノードの名前を 8 文字以内にして、dts/korobar/central.dtsi と同じ名前にする */
     korobar_orient: kbr_ori {
         compatible = "korobar,behavior-orient";
+        #binding-cells = <1>;
+    };
+
+    /* キーボードとのつながり（include/dt-bindings/korobar/link.h）。 単体のファームで効く
+       （連携の周辺のファームでは何もしない。 config/korobar.keymap を共にするので置く）。
+       キーボードからも押せるよう、dts/korobar/central.dtsi と同じノードの名前（8 文字以内）にする */
+    korobar_link: kbr_link {
+        compatible = "korobar,behavior-link";
         #binding-cells = <1>;
     };
 

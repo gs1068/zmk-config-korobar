@@ -11,3 +11,18 @@ void korobar_led_drag_lock(bool on);
 /* 今の置き方（include/dt-bindings/korobar/orient.h の KOROBAR_ORIENT_*）。 src/behavior_orient.c */
 #include <stdint.h>
 uint8_t korobar_orient_get(void);
+
+/*
+ * 単体のファームのキーボードとのつながり（src/split_link.c）。
+ * キーボード（ZMK の分割の中央）がつながって入力の事象を受ける用意ができている間だけ真。
+ */
+bool korobar_link_active(void);
+
+/* 入力の事象をキーボードへ送る。 reg は include/dt-bindings/korobar/inputs.h の KOROBAR_SPLIT_INPUT。
+   つながっていなければ -ENOTCONN（呼ぶ側は手元の HID に回す） */
+int korobar_link_report(uint8_t reg, uint8_t type, uint16_t code, int32_t value, bool sync);
+
+/* &korobar_link（src/behavior_link.c）から呼ぶ */
+void korobar_link_pair(void);
+void korobar_link_off(void);
+void korobar_link_on(void);

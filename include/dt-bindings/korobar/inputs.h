@@ -6,10 +6,11 @@
 
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 
-/* input-split の reg。 使い手のキーボードの他の input-split と重ならない大きめの番号にする */
-#define KOROBAR_SPLIT_BALL 20
-#define KOROBAR_SPLIT_BUTTONS 21
-#define KOROBAR_SPLIT_KNOB 22
+/* input-split の reg。 使い手のキーボードの他の input-split と重ならない大きめの番号にする。
+   玉・ボタン・つまみを 1 つの reg（GATT の特性 1 つ）にまとめて送る。 ZMK の中央は周辺の入力の特性の
+   CCC を Read By Type で探すので、1 つの周辺に特性が 2 つ以上あると 2 つ目の CCC を CPF と読み違え、
+   1 つ目しか購読しない（BabbleSim で確かめた） */
+#define KOROBAR_SPLIT_INPUT 20
 
 /* ボタンの入力の番号。 左右クリックと戻る／進むは ZMK がそのままマウスのボタンとして扱う */
 #define KOROBAR_LEFT INPUT_BTN_0

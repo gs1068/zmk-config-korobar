@@ -5,7 +5,6 @@
  */
 
 #include "korobar.dtsi"
-#include <dt-bindings/korobar/inputs.h>
 
 / {
     chosen {
@@ -35,17 +34,12 @@
         keys = <&key_physical_attrs 100 100 0 0 0 0 0>;
     };
 
-    /* 行 × 列（4 × 4）の各位置の入力の番号。 RC(出す線, 読む線)。 0 はスイッチが無い位置 */
+    /* 行 × 列（4 × 4）の各位置の入力の番号は korobar.dtsi の KOROBAR_BUTTON_CODES */
     buttons: buttons {
         compatible = "korobar,kscan-input";
         kscan = <&kscan_filter>;
         columns = <4>;
-        codes = <
-            0                  KOROBAR_RIGHT      KOROBAR_FAR_BACK   KOROBAR_FAR_FORWARD
-            KOROBAR_BACK       0                  KOROBAR_FORWARD    0
-            0                  KOROBAR_LEFT       0                  KOROBAR_FAR_L
-            KOROBAR_FAR_R      KOROBAR_NEAR_L     KOROBAR_NEAR_R     0
-        >;
+        codes = <KOROBAR_BUTTON_CODES>;
     };
 
     /* つまみを縦のホイールの事象にする（EC05E1220401・12 パルス） */
@@ -59,25 +53,21 @@
         idle-timeout-ms = <200>;
     };
 
+    /* 玉・ボタン・つまみを 1 つにまとめる（include/dt-bindings/korobar/inputs.h の KOROBAR_SPLIT_INPUT） */
+    korobar_inputs: korobar_inputs {
+        compatible = "korobar,input-merge";
+        devices = <&trackball &buttons &knob>;
+    };
+
     split_inputs {
         #address-cells = <1>;
         #size-cells = <0>;
 
-        split_ball@KOROBAR_SPLIT_BALL {
+        split_input@KOROBAR_SPLIT_INPUT {
             compatible = "zmk,input-split";
-            reg = <KOROBAR_SPLIT_BALL>;
-            device = <&trackball>;
-            input-processors = <&ball_orient>;    /* 置き方は周辺で持つ（中央のキーマップの &korobar_orient で選ぶ） */
-        };
-        split_buttons@KOROBAR_SPLIT_BUTTONS {
-            compatible = "zmk,input-split";
-            reg = <KOROBAR_SPLIT_BUTTONS>;
-            device = <&buttons>;
-        };
-        split_knob@KOROBAR_SPLIT_KNOB {
-            compatible = "zmk,input-split";
-            reg = <KOROBAR_SPLIT_KNOB>;
-            device = <&knob>;
+            reg = <KOROBAR_SPLIT_INPUT>;
+            device = <&korobar_inputs>;
+            input-processors = <&ball_orient>;    /* 置き方は周辺で持つ（玉の REL_X/Y だけ回す。 中央のキーマップの &korobar_orient で選ぶ） */
         };
     };
 };

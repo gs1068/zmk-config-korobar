@@ -2,8 +2,9 @@
 
 KOROBAR（キーボードの手前や分割キーボードの左右の間に置く無線の小型トラックボール）の ZMK ファーム。
 
-- 単体: Bluetooth のトラックボールとして使う（`korobar_standalone.uf2`）
-- 連携: 使い手の ZMK 分割キーボードの一部になる（`korobar_peripheral.uf2`）
+- 単体: Bluetooth のトラックボールとして使う（`korobar_standalone.uf2`）。 使い手の ZMK キーボードが
+  KOROBAR を受ける設定（下の「連携」の 2 行）なら、書き換えずにキーボードの一部にもなる（実機では未確認）
+- 連携（予備）: キーボードの一部としてだけ使う（`korobar_peripheral.uf2`）。 単体のファームの連携を実機で確かめるまで残す
 - USB の受信機: もう 1 枚の XIAO を PC に挿して KOROBAR を受ける（`korobar_dongle.uf2`・KOROBAR には `korobar_peripheral.uf2`）
 
 設計（値と判断）は korobar リポジトリ（`src/kbd/domain/spec/v1/pins.py`・`src/kbd/domain/policy/operation.py`）。
@@ -11,6 +12,7 @@ KOROBAR（キーボードの手前や分割キーボードの左右の間に置�
 ```sh
 task build      # build/korobar_standalone.uf2・korobar_peripheral.uf2・korobar_dongle.uf2
 task examples   # 連携の例（examples/）のキーボードの側が組めるか
+task test       # BabbleSim で単体のファーム・キーボード・パソコンを繋いで照合する（tests/ble）
 ```
 
 GitHub に push すると `.github/workflows/build.yml`（ZMK 本家の build-user-config）が `build.yaml` の組み合わせを組む（未確認）。
@@ -26,7 +28,7 @@ GitHub に push すると `.github/workflows/build.yml`（ZMK 本家の build-us
 | 玉スクロール | 動き出しで縦か横かを決めて固定（縦に寄せる）。 0.3 秒止まると決め直す。 48 カウントで 1 ノッチ |
 | 精密モードでつまみ | Ctrl＋ホイール（ズーム） |
 | 奥の側面 左を長押し | 押して話す（下） |
-| 奥の側面の同時押し（縦置きでは手前の同時押しも） | 設定（LED 紫）。 左右クリック・手前の側面 左 = 接続先 1〜3、手前の側面 右 = 接続先を消す、手前の丸 戻る / 進む = 横置き右手 / 左手、奥の丸 戻る = 縦置き |
+| 奥の側面の同時押し（縦置きでは手前の同時押しも） | 設定（LED 紫）。 左右クリック・手前の側面 左 = 接続先 1〜3、手前の側面 右 = 接続先を消す、手前の丸 戻る / 進む = 横置き右手 / 左手、奥の丸 戻る = 縦置き、奥の側面 右 = キーボードとつなぐ（OFF の後）、奥の丸 進む = キーボードとつなぎ直す |
 | 側面のボタンが 3 秒押されたまま | 離したことにして、指を離すまで無視する（握ったときや縁に当てて置いたとき）。 上面のクリックは対象外 |
 
 置き方は再起動しても残る（settings）。 横置き左手は本体を 180° 回した右手の鏡写し（左右クリックと手前・奥の役割を入れ替え、玉を 180° 回す）。
@@ -46,9 +48,48 @@ F18 を押し続ける（短く押すとコピー）。 キーは `config/koroba
 - Windows: 音声入力（Win+H）を使うなら `#define PTT_KEY LG(H)` にする。 Win+H は押すたびに入る／出るなので、
   長押しで聞き始め、もう一度長押しで止める
 
+## 単体のファームのまま、キーボードの一部になる（実機では未確認）
+
+`korobar_standalone.uf2` は、パソコンへの Bluetooth のマウスのまま、KOROBAR を受けるように組んだ ZMK キーボード
+（下の「連携」の 2 行）からも見つかる。 キーボードがつながると玉・ボタン・つまみはキーボードへ回り
+（キーボードのキーマップ・レイヤーで動く）、KOROBAR からパソコンへは送らない。 キーボードの電源を切るなどして
+離れると、自動でパソコンへのマウスに戻る。 書き換えは要らない。
+
+- 初めて: キーボードに KOROBAR を受ける設定を入れて組み直し、両方の電源を入れる。 KOROBAR はまだ組んだ
+  キーボードが無い間、誰にでも見つかるように知らせているので、キーボードが見つけて組む
+- つながっている間、KOROBAR のボタンはキーボードへ回るので、KOROBAR の設定（奥の側面の同時押し）には入れない。
+  KOROBAR を単体のマウスに戻すには、キーボードのキーマップに `&korobar_link KOROBAR_LINK_OFF` を置いて押す
+  （KOROBAR へ届き、離れて知らせるのをやめる。 組は残す）。 またつなぐには KOROBAR の設定で 奥の側面 右
+  （`KOROBAR_LINK_ON`）。 キーボードの電源を切っても単体に戻る
+- 別のキーボードに替える: キーボードから離れた状態で、KOROBAR の設定の 奥の丸 進む（つなぎ直す・`KOROBAR_LINK_PAIR`）。
+  KOROBAR の側のキーボードとの組を消して、また誰にでも見つかるようにする。 前のキーボードの側にも KOROBAR の組が
+  残っているので、前のキーボードとまたつなぐときはキーボードの側の組も消す（ZMK の分割の左右を組み直すのと同じ。
+  `settings_reset`）
+- パソコンの接続先（BT_SEL・BT_CLR）とキーボードの組は別に持つ。 BT_CLR でキーボードの組は消えない
+
+仕組み（`src/split_link.c`）: ZMK の分割の周辺と同じ GATT のサービスを出し、パソコン向けとは別の広告のセット・
+別の Bluetooth の識別（アドレス）でキーボードに知らせる。 キーボードは分割の周辺と思ってつなぐ。 置き方
+（`&korobar_orient`）もキーボードから届く。 ZMK の分割の内側の約束事に合わせているので、ZMK の版が上がって
+分割の通信が変わると、キーボードとつながらなくなるおそれがある（そのときは `korobar_peripheral.uf2` を使う）。
+
+玉・ボタン・つまみは 1 つの input-split（reg 20）で送る。 ZMK の中央は、1 つの周辺に入力の特性が 2 つ以上あると
+1 つ目しか購読しない（BabbleSim で確かめた）ので、予備の `korobar_peripheral.uf2` も 1 つにまとめた。
+
+確かめたこと（BabbleSim・`task test`・`tests/ble/`）:
+
+- join: snippet で組んだ ZMK キーボードが単体のファームを見つけて組み、玉の動き・左クリック（キーボードの側の
+  ドラッグロック）が届く。 キーボードの `&korobar_orient` が KOROBAR に届いて玉の向きが変わる。 キーボードが
+  接続先に入ったのを外す
+- standalone: キーボードが無いとき、パソコン役に玉の動きと左クリックが届く
+- fallback: パソコン役がキーボードにつながり、KOROBAR の玉とクリックがキーボードを通ってパソコン役に届く。
+  つながっている間 KOROBAR は自分の HID の報告を作らず、キーボードの `&korobar_link KOROBAR_LINK_OFF` で離れると
+  自分の HID の報告に戻る
+
+実機では、電波の混み具合（パソコンとキーボードに同時につなぐ）・遅れ・電池の持ち・つまみ（模擬が無い）を確かめていない。
+
 ## 連携: 自分の ZMK 分割キーボードに KOROBAR を足す
 
-KOROBAR に `korobar_peripheral.uf2` を書き、キーボードの zmk-config に 2 行足して組み直す。
+KOROBAR に `korobar_standalone.uf2`（または予備の `korobar_peripheral.uf2`）を書き、キーボードの zmk-config に 2 行足して組み直す。
 キーマップと `.conf` は書き換えない。 キーの配置も変えない（玉・ボタン・つまみは入力の事象として届く）。
 分割していない ZMK の無線キーボードも同じ 2 行で受けられる。
 

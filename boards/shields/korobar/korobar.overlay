@@ -1,11 +1,39 @@
-/* KOROBAR を単体の Bluetooth のトラックボールとして使う。 */
+/*
+ * KOROBAR を単体の Bluetooth のトラックボールとして使う。
+ * 使い手の ZMK キーボード（dts/korobar/central.dtsi を読んだ中央）がつながると、書き換えずにその周辺にもなる
+ * （src/split_link.c）。 ボタン・玉・つまみは、つながっている間はキーボードへ、離れたら手元の HID へ回る。
+ */
 
 #include "korobar.dtsi"
 
 / {
     chosen {
-        zmk,kscan = &kscan_filter;
+        zmk,kscan = &buttons_link;
         zmk,physical-layout = &korobar_layout;
+    };
+
+    /* ボタンの道。 キーボードとつながっていなければ ZMK のキーマップ、つながっていれば入力の事象でキーボードへ */
+    buttons_link: buttons_link {
+        compatible = "korobar,kscan-split";
+        kscan = <&kscan_filter>;
+        columns = <4>;
+        codes = <KOROBAR_BUTTON_CODES>;
+        split-reg = <KOROBAR_SPLIT_INPUT>;
+    };
+
+    /* 玉の道。 置き方の回転を掛けてから、キーボードへ送るか手元の trackball_listener へ出すかを分ける */
+    ball_link: ball_link {
+        compatible = "korobar,input-split-router";
+        device = <&trackball>;
+        input-processors = <&ball_orient>;
+        split-reg = <KOROBAR_SPLIT_INPUT>;
+    };
+
+    /* つまみの道。 キーボードとつながっている間は縦のホイールの事象でキーボードへ */
+    knob_link: knob_link {
+        compatible = "korobar,sensor-split";
+        sensor = <&knob>;
+        split-reg = <KOROBAR_SPLIT_INPUT>;
     };
 
     /* キー位置 0〜9（korobar.dtsi の KOROBAR_KEY_RCS） */
@@ -44,7 +72,7 @@
 
     sensors: sensors {
         compatible = "zmk,keymap-sensors";
-        sensors = <&knob>;
+        sensors = <&knob_link>;
         triggers-per-rotation = <24>;
     };
 
@@ -53,11 +81,11 @@
         #input-processor-cells = <0>;
     };
 
-    /* 層ごとの input-processors は合わさらない（process-next が無い）ので、どれにも ball_orient を先に置く */
+    /* 置き方の回転は ball_link で掛け済み */
     trackball_listener: trackball_listener {
         compatible = "zmk,input-listener";
-        device = <&trackball>;
-        input-processors = <&ball_orient &zip_accel>;
+        device = <&ball_link>;
+        input-processors = <&zip_accel>;
 
         /* 玉スクロール。 軸を縦に寄せて 1 つに固定し、48 カウントで 1 ノッチ送る。
            玉の面で約 1.0 mm に 1 ノッチ（1216 CPI ÷ 48 ≒ 25 ノッチ／インチ・計算）。 ふつうのホイール
@@ -65,13 +93,13 @@
            受けるので速めにした（korobar の policy.operation「長い送り」）。 速さは実機で詰める（未確認） */
         scroll {
             layers = <1>;
-            input-processors = <&ball_orient &scroll_snap &zip_xy_to_scroll_mapper &zip_scroll_scaler 1 48>;
+            input-processors = <&scroll_snap &zip_xy_to_scroll_mapper &zip_scroll_scaler 1 48>;
         };
 
         /* 精密モード: 加速を切って 1/3 */
         precision {
             layers = <2>;
-            input-processors = <&ball_orient &zip_xy_scaler 1 3>;
+            input-processors = <&zip_xy_scaler 1 3>;
         };
     };
 

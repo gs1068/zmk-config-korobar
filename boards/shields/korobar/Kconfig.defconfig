@@ -21,6 +21,19 @@ config EC11
 config INPUT_THREAD_STACK_SIZE
 	default 2048
 
+# キーボードの周辺にもなる（src/split_link.c）。 HID とキーボードで広告のセットと識別を 1 つずつ分ける
+config KOROBAR_LINK
+	default y
+
+config BT_EXT_ADV
+	default y
+
+config BT_EXT_ADV_MAX_ADV_SET
+	default 2
+
+config BT_ID_MAX
+	default 2
+
 endif
 
 if SHIELD_KOROBAR_PERIPHERAL

@@ -1,0 +1,20 @@
+description: |
+  単体のファームのつまみの道（src/sensor_split.c）。 センサー（alps,ec11）を包み、キーボードと
+  つながっていなければ ZMK のキーマップへ、つながっていれば縦のホイールの事象にしてキーボードへ送る。
+
+compatible: "korobar,sensor-split"
+
+include: sensor-device.yaml
+
+properties:
+  sensor:
+    type: phandle
+    required: true
+  split-reg:
+    type: int
+    required: true
+    description: キーボードへ送るときの input-split の reg（include/dt-bindings/korobar/inputs.h）
+  degrees-per-notch:
+    type: int
+    default: 15
+    description: キーボードへ送るとき、この角度ごとにホイールを 1 ノッチ送る（単体の triggers-per-rotation 24 に合わせる）

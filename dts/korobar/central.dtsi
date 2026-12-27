@@ -17,6 +17,7 @@
 
 #include <dt-bindings/korobar/inputs.h>
 #include <dt-bindings/korobar/orient.h>
+#include <dt-bindings/korobar/link.h>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/pointing.h>
 
@@ -25,17 +26,10 @@
         #address-cells = <1>;
         #size-cells = <0>;
 
-        korobar_ball: korobar_ball@KOROBAR_SPLIT_BALL {
+        /* 玉・ボタン・つまみの入力の事象（include/dt-bindings/korobar/inputs.h） */
+        korobar_input: korobar_input@KOROBAR_SPLIT_INPUT {
             compatible = "zmk,input-split";
-            reg = <KOROBAR_SPLIT_BALL>;
-        };
-        korobar_buttons_in: korobar_buttons@KOROBAR_SPLIT_BUTTONS {
-            compatible = "zmk,input-split";
-            reg = <KOROBAR_SPLIT_BUTTONS>;
-        };
-        korobar_knob: korobar_knob@KOROBAR_SPLIT_KNOB {
-            compatible = "zmk,input-split";
-            reg = <KOROBAR_SPLIT_KNOB>;
+            reg = <KOROBAR_SPLIT_INPUT>;
         };
     };
 
@@ -52,6 +46,13 @@
     /* 置き方。 押すと KOROBAR（周辺）でも動く。 周辺のファームと同じノードの名前（8 文字以内）にする */
     korobar_orient: kbr_ori {
         compatible = "korobar,behavior-orient";
+        #binding-cells = <1>;
+    };
+
+    /* KOROBAR を単体のマウスに戻す: &korobar_link KOROBAR_LINK_OFF（単体のファームのとき。 KOROBAR の
+       設定の層の ON でまたつながる）。 KOROBAR と同じノードの名前（8 文字以内）にする */
+    korobar_link: kbr_link {
+        compatible = "korobar,behavior-link";
         #binding-cells = <1>;
     };
 
@@ -101,20 +102,11 @@
                    <&kp LC(Z)>, <&kp LC(Y)>;
     };
 
-    korobar_ball_listener: korobar_ball_listener {
+    /* ボタンは behavior に変えて止め（左クリック・押して話す・側面）、残りのボタン（右クリック・戻る・進む）は
+       マウスのボタン、玉は加速を掛けてカーソル、つまみは縦スクロールになる */
+    korobar_listener: korobar_listener {
         compatible = "zmk,input-listener";
-        device = <&korobar_ball>;
-        input-processors = <&korobar_accel>;
-    };
-
-    korobar_buttons_listener: korobar_buttons_listener {
-        compatible = "zmk,input-listener";
-        device = <&korobar_buttons_in>;
-        input-processors = <&korobar_left &korobar_ptt &korobar_buttons>;
-    };
-
-    korobar_knob_listener: korobar_knob_listener {
-        compatible = "zmk,input-listener";
-        device = <&korobar_knob>;
+        device = <&korobar_input>;
+        input-processors = <&korobar_left &korobar_ptt &korobar_buttons &korobar_accel>;
     };
 };

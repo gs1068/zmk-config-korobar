@@ -50,3 +50,53 @@ config KOROBAR_KSCAN_FILTER
 	default y
 	depends on DT_HAS_KOROBAR_KSCAN_FILTER_ENABLED
 	select KSCAN
+
+# 単体のファームをキーボードの周辺にもする（src/split_link.c）。 boards/shields/korobar/Kconfig.defconfig で有効にする。
+menuconfig KOROBAR_LINK
+	bool "単体のファームが、ZMK のキーボード（分割の中央）の周辺にも自動でなる"
+	depends on ZMK_BLE && !ZMK_SPLIT
+	select INPUT
+
+if KOROBAR_LINK
+
+config KOROBAR_LINK_QUEUE_SIZE
+	int "キーボードへ送る入力の事象の列の長さ"
+	default 16
+
+config KOROBAR_LINK_STACK_SIZE
+	int "キーボードへ送るスレッドのスタック"
+	default 1024
+
+config KOROBAR_LINK_PRIORITY
+	int "キーボードへ送るスレッドの優先度"
+	default 5
+
+config KOROBAR_KSCAN_SPLIT
+	bool "ボタンの道（キーボードか手元か）"
+	default y
+	depends on DT_HAS_KOROBAR_KSCAN_SPLIT_ENABLED
+	select KSCAN
+
+config KOROBAR_INPUT_SPLIT_ROUTER
+	bool "玉の道（キーボードか手元か）"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_SPLIT_ROUTER_ENABLED
+
+config KOROBAR_SENSOR_SPLIT
+	bool "つまみの道（キーボードか手元か）"
+	default y
+	depends on DT_HAS_KOROBAR_SENSOR_SPLIT_ENABLED
+	select SENSOR
+
+endif
+
+config KOROBAR_BEHAVIOR_LINK
+	bool "キーボードとつなぎ直す・やめる behavior"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_LINK_ENABLED
+
+config KOROBAR_INPUT_MERGE
+	bool "いくつかの入力の装置を 1 つにまとめる（連携の周辺）"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_MERGE_ENABLED
+	select INPUT

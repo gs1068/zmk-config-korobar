@@ -1,0 +1,8 @@
+description: |
+  キーボードとのつながりを操作する（src/behavior_link.c）。 引数は include/dt-bindings/korobar/link.h:
+  KOROBAR_LINK_PAIR（組を消してつなぎ直す）・KOROBAR_LINK_OFF（離れて知らせるのをやめる）・
+  KOROBAR_LINK_ON（また組んだキーボードとつなぐ）。 キーボードのキーマップで押すと KOROBAR へ届く。
+
+compatible: "korobar,behavior-link"
+
+include: one_param.yaml

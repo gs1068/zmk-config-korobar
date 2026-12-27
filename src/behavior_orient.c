@@ -24,6 +24,7 @@ static uint8_t orient = KOROBAR_ORIENT_RIGHT;
 
 uint8_t korobar_orient_get(void) { return orient; }
 
+#if IS_ENABLED(CONFIG_SETTINGS)
 /* settings の "korobar/orient" を読む */
 static int orient_settings_set(const char *name, size_t len, settings_read_cb read_cb,
                                void *cb_arg) {
@@ -42,6 +43,7 @@ static int orient_settings_set(const char *name, size_t len, settings_read_cb re
 }
 
 SETTINGS_STATIC_HANDLER_DEFINE(korobar, "korobar", NULL, orient_settings_set, NULL, NULL);
+#endif
 
 static int orient_pressed(struct zmk_behavior_binding *binding,
                           struct zmk_behavior_binding_event event) {
@@ -52,10 +54,12 @@ static int orient_pressed(struct zmk_behavior_binding *binding,
     }
     orient = v;
     LOG_INF("置き方 %d", v);
+#if IS_ENABLED(CONFIG_SETTINGS)
     int err = settings_save_one(SETTINGS_KEY, &orient, sizeof(orient));
     if (err < 0) {
         LOG_WRN("置き方を残せなかった (%d)", err);
     }
+#endif
     return ZMK_BEHAVIOR_OPAQUE;
 }
 
