@@ -23,7 +23,7 @@
 
 #define KOROBAR_KEY_RCS \
     KOROBAR_RC(2,1) KOROBAR_RC(0,1) \
-    KOROBAR_RC(3,1) KOROBAR_RC(3,2) KOROBAR_RC(2,3) KOROBAR_RC(3,0) \
+    KOROBAR_RC(3,1) KOROBAR_RC(3,2) KOROBAR_RC(2,3) KOROBAR_RC(2,0) \
     KOROBAR_RC(1,0) KOROBAR_RC(1,2) KOROBAR_RC(0,2) KOROBAR_RC(0,3)
 
 
@@ -46,8 +46,8 @@
      * 線 2（D3）を読むのは 左クリック（線 3 から）・右クリック（線 1 から）・手前の側面 左（線 4 から）の 3 つだけ
      * （spec/v1/pins.py の SWITCHES）。 寝る前に線 1・線 3（D2・D4）を上げ、線 4（D5）は外したままにして、
      * 線 2 を下げて（プルダウン）待つ。 左右クリックは線 2 を上げて起こし、手前の側面 左は線 4 が浮いているので
-     * 起こさない。 ほかのスイッチは線 2 へ行かないか、ダイオードが逆向きになる。 奥の側面 左（線 3 → 線 4）と
-     * 手前の側面 左を同時に押したときだけ、線 4 を通って起きる
+     * 起こさない。 ほかのスイッチは線 2 へ行かないか、ダイオードが逆向きになる。 奥の側面 左（線 3 → 線 4）か
+     * 奥の丸 進む（線 1 → 線 4）と、手前の側面 左を同時に押したときだけ、線 4 を通って起きる
      */
     wake_keys: wake_keys {
         compatible = "gpio-keys";
