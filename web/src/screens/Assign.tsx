@@ -1,71 +1,36 @@
-import type { ReactNode } from "react";
-
-import { type BehaviorBinding, describeBinding, type Keymap } from "../korobar/keymap";
-import { type PartId, PARTS, roleOf } from "../korobar/parts";
-import type { Profile } from "../korobar/settings";
-import type { useKeymap } from "../korobar/useKeymap";
+import type { AssignTarget } from "../korobar/assign";
+import type { BehaviorBinding } from "../korobar/keymap";
+import { PARTS } from "../korobar/parts";
+import type { KeymapState } from "../korobar/useKeymap";
 import { BindingEditor } from "../panels/BindingEditor";
+import { CurrentBinding } from "../panels/CurrentBinding";
 import { Palette } from "../panels/Palette";
 
-type Layer = Keymap["layers"][number];
-
-interface Args {
-  km: ReturnType<typeof useKeymap>;
-  selected: PartId | null;
-  profile: Profile;
-  base: Layer | undefined;
-  editLayer: Layer | undefined;
-  /* 置き方。 押したボタンの今の役割の割り当てを直す */
-  orient: number;
-  onClose: () => void;
-}
-
-/* 押したボタンの、置き方で入れ替わった後の役割（キーマップの位置）。 玉とつまみは無い */
-function roleKey(selected: PartId | null, orient: number): number | undefined {
-  const physical = selected ? PARTS[selected].key : undefined;
-  return physical === undefined ? undefined : roleOf(orient, physical);
-}
-
 /*
- * 選んだボタンの割り当て。 右の欄には今の割り当て（summary）だけ出し、選ぶのは 3D の下の一覧（palette）。
- * キーボードの子機のときは「キーボード接続時」の層に書き、「直接と同じ」なら基本の層の割り当てが効く。
+ * 選んだボタンの割り当て。 右の欄には今の割り当て（AssignSummary）だけ出し、選ぶのは 3D の下の一覧（AssignPalette）。
  */
-export function useAssign({ km, selected, profile, base, editLayer, orient, onClose }: Args): {
-  open: boolean;
-  summary: ReactNode;
-  palette: ReactNode;
-} {
-  const key = roleKey(selected, orient);
-  const keymap = km.keymap;
-  const current = key !== undefined ? editLayer?.bindings[key] : undefined;
-  if (key === undefined || !selected || !keymap || !editLayer || !current) {
-    return { open: false, summary: undefined, palette: undefined };
-  }
-  const linked = profile === "linked";
-  const inherited = linked ? base?.bindings[key] : undefined;
-  const isTrans = km.behaviors.find((b) => b.id === current.behaviorId)?.displayName === "Transparent";
-  const pick = (b: BehaviorBinding) => void km.setBinding(editLayer.id, key, b);
-
-  const summary = (
+export function AssignSummary({ target, km }: { target: AssignTarget; km: KeymapState }) {
+  return (
     <section className="section">
-      <h3>{linked ? "割り当て（キーボードの子機のとき）" : "割り当て"}</h3>
-      <div className="binding-current">
-        {inherited && isTrans ? (
-          <>
-            直接と同じ<span className="binding-sub">{describeBinding(inherited, km.behaviors, keymap)}</span>
-          </>
-        ) : (
-          describeBinding(current, km.behaviors, keymap)
-        )}
-      </div>
+      <h3>{target.linked ? "割り当て（キーボードの子機のとき）" : "割り当て"}</h3>
+      <CurrentBinding
+        binding={target.current}
+        inherited={target.inherited}
+        behaviors={km.behaviors}
+        keymap={target.keymap}
+      />
       <p className="section-note">下の一覧から選ぶと、すぐ KOROBAR に残ります。</p>
     </section>
   );
+}
 
-  const palette = (
+export function AssignPalette({ target, km, onClose }: { target: AssignTarget; km: KeymapState; onClose: () => void }) {
+  const { part, position, keymap, layer, current, linked, inherited } = target;
+  const pick = (b: BehaviorBinding) => void km.setBinding(layer.id, position, b);
+  return (
     <Palette
-      key={`${selected}:${profile}`}
-      target={PARTS[selected].name}
+      key={`${part}:${linked ? "linked" : "direct"}`}
+      target={PARTS[part].name}
       binding={current}
       behaviors={km.behaviors}
       keymap={keymap}
@@ -84,6 +49,4 @@ export function useAssign({ km, selected, profile, base, editLayer, orient, onCl
       }
     />
   );
-
-  return { open: true, summary, palette };
 }

@@ -4,16 +4,23 @@
  */
 import "./palette.css";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 
-import { type Action, type Ctx, detectOs, groupsOf, type Os, sameBinding, TABS } from "../korobar/actions";
-import { decodeUsage, encodeUsage, HID_KEYS, MODS, PAGE_KEYBOARD, usageFromEvent } from "../korobar/hid";
-import type { Behavior, BehaviorBinding, Keymap } from "../korobar/keymap";
+import { type Action, type Ctx, detectOs, groupsOf, type Os, sameBinding, type TabId, TABS } from "../korobar/actions";
+import { decodeUsage, encodeUsage, keyOfCode, MODS, PAGE_KEYBOARD } from "../korobar/hid";
+import { BEHAVIOR, type Behavior, type BehaviorBinding, findBehavior, type Keymap } from "../korobar/keymap";
+import { RadioGroup } from "./controls";
+import { useKeyCapture } from "./useKeyCapture";
+
+const OS_OPTIONS: readonly { value: Os; label: string }[] = [
+  { value: "mac", label: "Mac" },
+  { value: "win", label: "Windows" },
+];
 
 interface Props {
   target: string;
   binding: BehaviorBinding | undefined;
-  behaviors: Behavior[];
+  behaviors: readonly Behavior[];
   keymap: Keymap;
   linked: boolean;
   onPick: (b: BehaviorBinding) => void;
@@ -23,10 +30,11 @@ interface Props {
 }
 
 export function Palette({ target, binding, behaviors, keymap, linked, onPick, onClose, advanced }: Props) {
-  const [tab, setTab] = useState("common");
+  const [tab, setTab] = useState<TabId>("common");
+  /* ショートカットの OS。 つまみの組（Workspace）は OS を自分で決めるので、ここで替えても変わらない */
   const [os, setOs] = useState<Os>(detectOs);
   const ctx: Ctx = { behaviors, keymap, os };
-  const trans = behaviors.find((b) => b.displayName === "Transparent");
+  const trans = findBehavior(behaviors, BEHAVIOR.TRANSPARENT);
 
   return (
     <section className="palette" aria-label={`${target} の割り当て`}>
@@ -49,19 +57,7 @@ export function Palette({ target, binding, behaviors, keymap, linked, onPick, on
         </div>
         <div className="palette-tools">
           {(tab === "shortcut" || tab === "common") && (
-            <div className="segmented mini" role="radiogroup" aria-label="OS">
-              {(["mac", "win"] as const).map((o) => (
-                <button
-                  key={o}
-                  role="radio"
-                  aria-checked={os === o}
-                  className={os === o ? "on" : ""}
-                  onClick={() => setOs(o)}
-                >
-                  {o === "mac" ? "Mac" : "Windows"}
-                </button>
-              ))}
-            </div>
+            <RadioGroup className="segmented mini" label="OS" value={os} options={OS_OPTIONS} onChange={setOs} />
           )}
           <button className="btn icon-btn" onClick={onClose} aria-label="閉じる">
             ×
@@ -294,49 +290,30 @@ function KeyboardPicker({
   onPick,
 }: {
   binding: BehaviorBinding | undefined;
-  behaviors: Behavior[];
+  behaviors: readonly Behavior[];
   onPick: (b: BehaviorBinding) => void;
 }) {
-  const kpb = behaviors.find((b) => b.displayName === "Key Press");
+  const kpb = findBehavior(behaviors, BEHAVIOR.KEY_PRESS);
   const keyValue = kpb && binding?.behaviorId === kpb.id ? binding.param1 : undefined;
   const isKey = keyValue !== undefined;
   const u = isKey ? decodeUsage(keyValue) : { page: PAGE_KEYBOARD, id: 0, mods: 0 };
   const [mods, setMods] = useState(u.mods);
-  const [listening, setListening] = useState(false);
 
-  const emit = (page: number, id: number, m: number) => {
-    if (kpb) onPick({ behaviorId: kpb.id, param1: encodeUsage({ page, id, mods: m }), param2: 0 });
+  const emitUsage = (v: number) => {
+    if (kpb) onPick({ behaviorId: kpb.id, param1: v, param2: 0 });
   };
-
-  useEffect(() => {
-    if (!listening) return;
-    const MOD_KEYS = ["Control", "Shift", "Alt", "Meta"];
-    const take = (e: KeyboardEvent, up: boolean) => {
-      if (MOD_KEYS.includes(e.key) !== up) return;
-      e.preventDefault();
-      const v = usageFromEvent(e);
-      if (v === null || !kpb) return;
-      const d = decodeUsage(v);
-      setMods(d.mods);
-      onPick({ behaviorId: kpb.id, param1: v, param2: 0 });
-      setListening(false);
-    };
-    const down = (e: KeyboardEvent) => take(e, false);
-    const upH = (e: KeyboardEvent) => take(e, true);
-    window.addEventListener("keydown", down, true);
-    window.addEventListener("keyup", upH, true);
-    return () => {
-      window.removeEventListener("keydown", down, true);
-      window.removeEventListener("keyup", upH, true);
-    };
-  }, [listening, kpb, onPick]);
+  const emit = (page: number, id: number, m: number) => emitUsage(encodeUsage({ page, id, mods: m }));
+  const { listening, toggle } = useKeyCapture((v) => {
+    setMods(decodeUsage(v).mods);
+    emitUsage(v);
+  }, "taken");
 
   if (!kpb) return <p className="section-note">このファームには「キー」の behavior がありません。</p>;
 
   const cap = (c: Cap, i: number) => {
     if (typeof c === "number") return <span key={`gap${i}`} className="kgap" style={{ flexGrow: c }} />;
     const [codeName, w] = c;
-    const k = HID_KEYS.find((x) => x.code === codeName);
+    const k = keyOfCode(codeName);
     if (!k) return null;
     const on = isKey && u.page === k.page && u.id === k.id;
     return (
@@ -370,7 +347,7 @@ function KeyboardPicker({
             {m.label}
           </button>
         ))}
-        <button className={`btn capture${listening ? " on" : ""}`} onClick={() => setListening((x) => !x)}>
+        <button className={`btn capture${listening ? " on" : ""}`} onClick={toggle}>
           {listening ? "キーを押してください（押したキーがそのまま入る）" : "自分のキーボードで押して決める"}
         </button>
       </div>

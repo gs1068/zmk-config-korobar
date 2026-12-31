@@ -22,7 +22,8 @@ import {
 import * as THREE from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-import { type PartId, PARTS } from "../korobar/parts";
+import { type Face, isPartId, type PartId, PARTS } from "../korobar/parts";
+import { ORIENT } from "../korobar/settings";
 import type { BodyColour, View } from "./views";
 
 const MODEL_URL = `${import.meta.env.BASE_URL}model/korobar.glb`;
@@ -51,25 +52,57 @@ const VIEWS: Record<View, { pos: [number, number, number]; target: [number, numb
   far: { pos: [CX - 10, 90, -175], target: [CX, 6, 0] },
 };
 
-/* 模型の座標 → three.js の座標 */
 /* 置き方ごとの、上から見た本体の回し方（three.js の y 軸まわり・反時計回りが正）。 横置き左手は 180°、縦置きは 90° */
-const ORIENT_ANGLE = [0, Math.PI, Math.PI / 2];
+const ORIENT_ANGLE: Readonly<Record<number, number>> = {
+  [ORIENT.RIGHT]: 0,
+  [ORIENT.LEFT]: Math.PI,
+  [ORIENT.VERTICAL]: Math.PI / 2,
+};
+const angleOf = (orient: number) => ORIENT_ANGLE[orient] ?? 0;
 /* 回す軸（本体の真ん中・three.js の座標） */
 const PIVOT = new THREE.Vector3(CX, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
+/* 模型の座標 → three.js の座標 */
 const toThree = ([x, y, z]: [number, number, number]): [number, number, number] => [x, z, -y];
+
+/* 札を出す操作部（DOM の並び = Tab で移る順） */
+const PIN_IDS: readonly PartId[] = Object.keys(ANCHORS).filter(isPartId);
+/* 札の置き所（three.js の座標・回す前） */
+const ANCHOR_AT: Readonly<Record<PartId, THREE.Vector3>> = {
+  left_click: new THREE.Vector3(...toThree(ANCHORS.left_click)),
+  right_click: new THREE.Vector3(...toThree(ANCHORS.right_click)),
+  knob: new THREE.Vector3(...toThree(ANCHORS.knob)),
+  ball: new THREE.Vector3(...toThree(ANCHORS.ball)),
+  far_left: new THREE.Vector3(...toThree(ANCHORS.far_left)),
+  far_right: new THREE.Vector3(...toThree(ANCHORS.far_right)),
+  back: new THREE.Vector3(...toThree(ANCHORS.back)),
+  near_left: new THREE.Vector3(...toThree(ANCHORS.near_left)),
+  near_right: new THREE.Vector3(...toThree(ANCHORS.near_right)),
+  forward: new THREE.Vector3(...toThree(ANCHORS.forward)),
+};
+/* 面の法線（three.js の座標）。 カメラがその面の外にいるときだけ札を出す */
+const FACE_NORMAL: Readonly<Record<Face, THREE.Vector3>> = {
+  top: new THREE.Vector3(0, 1, 0),
+  near: new THREE.Vector3(0, 0, 1),
+  far: new THREE.Vector3(0, 0, -1),
+};
 
 const BODY = {
   white: { color: "#eeece8", roughness: 0.5 },
   black: { color: "#2a2a2e", roughness: 0.62 },
 };
 
+/* instanceof で狭めると Mesh の型の引数が any になるので、既定の型の Mesh として狭める */
+function isMesh(o: THREE.Object3D): o is THREE.Mesh {
+  return o instanceof THREE.Mesh;
+}
+
 interface Props {
   colour: BodyColour;
   selected: PartId | null;
   labels: Partial<Record<PartId, string>>;
-  onSelect?: (id: PartId) => void;
+  onSelect?: ((id: PartId) => void) | undefined;
   interactive?: boolean;
   spin?: boolean;
   /* カメラの向き。 選んだ所に合わせて App が決め、向きのボタンでも変わる */
@@ -87,13 +120,6 @@ interface PinPlace {
   visible: boolean;
 }
 type Places = Partial<Record<PartId, PinPlace>>;
-
-/* 札が向く面の法線（three.js の座標）。 カメラがその面の外にいるときだけ札を出す */
-function normalOf(id: PartId): THREE.Vector3 {
-  if (id.startsWith("far") || id === "back") return new THREE.Vector3(0, 0, -1);
-  if (id.startsWith("near") || id === "forward") return new THREE.Vector3(0, 0, 1);
-  return new THREE.Vector3(0, 1, 0);
-}
 
 export function Korobar3D(props: Props) {
   const [hover, setHover] = useState<PartId | null>(null);
@@ -149,16 +175,26 @@ function Scene({
   publish,
 }: SceneProps) {
   const controls = useRef<CameraControls>(null);
+  /* 毎フレームの計算に使い回す */
+  const scratch = useMemo(
+    () => ({
+      at: new THREE.Vector3(),
+      normal: new THREE.Vector3(),
+      toCamera: new THREE.Vector3(),
+      v: new THREE.Vector3(),
+    }),
+    [],
+  );
 
   /* 札の位置を画面の座標に写す */
   useFrame(({ camera, size }) => {
     if (!interactive) return;
-    const v = new THREE.Vector3();
-    const angle = ORIENT_ANGLE[orient] ?? 0;
-    for (const id of Object.keys(ANCHORS) as PartId[]) {
-      const at = new THREE.Vector3(...toThree(ANCHORS[id])).sub(PIVOT).applyAxisAngle(Y_AXIS, angle).add(PIVOT);
-      const normal = normalOf(id).applyAxisAngle(Y_AXIS, angle);
-      const facing = camera.position.clone().sub(at).dot(normal) > 0;
+    const { at, normal, toCamera, v } = scratch;
+    const angle = angleOf(orient);
+    for (const id of PIN_IDS) {
+      at.copy(ANCHOR_AT[id]).sub(PIVOT).applyAxisAngle(Y_AXIS, angle).add(PIVOT);
+      normal.copy(FACE_NORMAL[PARTS[id].face]).applyAxisAngle(Y_AXIS, angle);
+      const facing = toCamera.copy(camera.position).sub(at).dot(normal) > 0;
       v.copy(at).project(camera);
       publish(id, {
         x: ((v.x + 1) / 2) * size.width,
@@ -173,11 +209,9 @@ function Scene({
   const meshes = useMemo(() => {
     const out: { name: string; geometry: THREE.BufferGeometry }[] = [];
     scene.traverse((o) => {
-      if (o instanceof THREE.Mesh) {
-        /* GLTFLoader の Mesh は型の引数が any なので、形の型をここで決める */
-        const geometry = o.geometry as THREE.BufferGeometry;
+      if (isMesh(o)) {
         /* 面の折れが 30° を超える所は法線を分ける。 平らな面と R の間で陰影が混ざると筋になる */
-        out.push({ name: o.name, geometry: toCreasedNormals(geometry, (30 * Math.PI) / 180) });
+        out.push({ name: o.name, geometry: toCreasedNormals(o.geometry, (30 * Math.PI) / 180) });
       }
     });
     return out;
@@ -193,10 +227,27 @@ function Scene({
 
   useEffect(() => {
     document.body.style.cursor = hover && interactive ? "pointer" : "";
+    return () => {
+      document.body.style.cursor = "";
+    };
   }, [hover, interactive]);
 
   const body = BODY[colour];
-  const pick = (name: string) => (name in PARTS ? (name as PartId) : null);
+  /* 形に乗る・離れる・押すの受け口。 選べない形と、触れない画面（はじめの画面）では付けない */
+  const pointer = (part: PartId | null) =>
+    interactive && part
+      ? {
+          onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+            e.stopPropagation();
+            setHover(part);
+          },
+          onPointerOut: () => setHover((h) => (h === part ? null : h)),
+          onClick: (e: ThreeEvent<MouseEvent>) => {
+            e.stopPropagation();
+            onSelect?.(part);
+          },
+        }
+      : {};
 
   return (
     <>
@@ -215,39 +266,17 @@ function Scene({
       <directionalLight position={[170, 40, 20]} intensity={0.9} />
       <ambientLight intensity={0.25} />
 
-      <group position={[CX, 0, 0]} rotation-y={ORIENT_ANGLE[orient] ?? 0}>
+      <group position={[CX, 0, 0]} rotation-y={angleOf(orient)}>
         {/* 床の影も本体と一緒に回す（外に置くと縦置きで影がずれる） */}
         <ContactShadows position={[0, -0.05, 0]} scale={180} blur={2.2} far={30} opacity={0.85} resolution={1024} />
         <group position={[-CX, 0, 0]}>
           <group rotation-x={-Math.PI / 2}>
             {meshes.map(({ name, geometry }) => {
-              const part = pick(name);
+              const part = isPartId(name) ? name : null;
               const lit = part !== null && (part === selected || part === hover);
               const isKnob = name === "knob";
               return (
-                <mesh
-                  key={name}
-                  geometry={geometry}
-                  castShadow
-                  receiveShadow
-                  onPointerOver={
-                    interactive && part
-                      ? (e: ThreeEvent<PointerEvent>) => {
-                          e.stopPropagation();
-                          setHover(part);
-                        }
-                      : undefined
-                  }
-                  onPointerOut={interactive && part ? () => setHover((h) => (h === part ? null : h)) : undefined}
-                  onClick={
-                    interactive && part
-                      ? (e: ThreeEvent<MouseEvent>) => {
-                          e.stopPropagation();
-                          onSelect?.(part);
-                        }
-                      : undefined
-                  }
-                >
+                <mesh key={name} geometry={geometry} castShadow receiveShadow {...pointer(part)}>
                   <meshPhysicalMaterial
                     color={isKnob ? "#141416" : body.color}
                     roughness={isKnob ? 0.55 : body.roughness}
@@ -264,27 +293,7 @@ function Scene({
               );
             })}
             {/* 玉（25 mm）。 買い手が用意する玉の、よくある艶のある赤 */}
-            <mesh
-              position={[0, 0, BALL_Z]}
-              castShadow
-              onPointerOver={
-                interactive
-                  ? (e) => {
-                      e.stopPropagation();
-                      setHover("ball");
-                    }
-                  : undefined
-              }
-              onPointerOut={interactive ? () => setHover((h) => (h === "ball" ? null : h)) : undefined}
-              onClick={
-                interactive
-                  ? (e) => {
-                      e.stopPropagation();
-                      onSelect?.("ball");
-                    }
-                  : undefined
-              }
-            >
+            <mesh position={[0, 0, BALL_Z]} castShadow {...pointer("ball")}>
               <sphereGeometry args={[12.5, 96, 64]} />
               <meshPhysicalMaterial
                 color="#8e1b12"
@@ -328,13 +337,13 @@ function Pins({
   setHover: Dispatch<SetStateAction<PartId | null>>;
   selected: PartId | null;
   labels: Partial<Record<PartId, string>>;
-  onSelect?: (id: PartId) => void;
+  onSelect?: ((id: PartId) => void) | undefined;
 }) {
   const refs = useRef<Partial<Record<PartId, HTMLButtonElement | null>>>({});
   useEffect(() => {
     let raf = 0;
     const step = () => {
-      for (const id of Object.keys(ANCHORS) as PartId[]) {
+      for (const id of PIN_IDS) {
         const el = refs.current[id];
         const at = places.current[id];
         if (!el) continue;
@@ -352,7 +361,7 @@ function Pins({
   }, [places]);
   return (
     <div className="pins">
-      {(Object.keys(ANCHORS) as PartId[]).map((id) => (
+      {PIN_IDS.map((id) => (
         <button
           key={id}
           ref={(el) => {
@@ -373,7 +382,7 @@ function Pins({
 }
 
 /* はじめの画面でゆっくり回す */
-function Spin({ controls }: { controls: React.RefObject<CameraControls | null> }) {
+function Spin({ controls }: { controls: RefObject<CameraControls | null> }) {
   useEffect(() => {
     let raf = 0;
     const step = () => {

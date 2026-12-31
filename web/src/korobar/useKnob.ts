@@ -1,49 +1,39 @@
-import type { UseZMKAppReturn } from "@cormoran/zmk-studio-react-hook";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 
-import { demoKnob, deviceKnob, KNOB_DEFAULT, type KnobBinding } from "./knob";
-import type { Mode, SaveState } from "./useKorobar";
+import { demoKnob, deviceKnob, KNOB_DEFAULT, type KnobBackend, type KnobBinding } from "./knob";
+import type { Mode, ReportSave, StudioApp } from "./types";
+import { useBackend } from "./useBackend";
+import { useResource } from "./useResource";
+import { useSaver } from "./useSaver";
+
+export interface KnobState {
+  /* 読み書きの相手（出荷時に戻すときに渡す） */
+  backend: KnobBackend;
+  value: KnobBinding;
+  error: string | null;
+  set: (v: KnobBinding) => Promise<void>;
+  reload: () => void;
+}
+
+const MAKERS = { demo: demoKnob, device: deviceKnob };
 
 /* つまみの割り当て（いまのつなぎ方の層）。 ファームに runtime sensor rotate が無ければ null */
-export function useKnob(app: UseZMKAppReturn, mode: Mode, layer: number, onSave: (s: SaveState) => void) {
-  const backend = useMemo(() => {
-    if (mode === "demo") return demoKnob();
-    if (mode === "device") return deviceKnob(app);
-    return null;
-    // app の中身が変わるたびに作り直さない
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, app.state.connection, app.state.customSubsystems]);
-  const [value, setValue] = useState<{ layer: number; v: KnobBinding } | null>(null);
-
-  useEffect(() => {
-    if (!backend) return;
-    let live = true;
-    backend.get(layer).then(
-      (v) => {
-        if (live) setValue({ layer, v });
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [backend, layer]);
+export function useKnob(app: StudioApp, mode: Mode, layer: number, report: ReportSave): KnobState | null {
+  const backend = useBackend(app, mode, MAKERS);
+  const load = useMemo(() => backend && (() => backend.get(layer)), [backend, layer]);
+  const { value, error, reload, update } = useResource(load);
+  const save = useSaver(report);
 
   const set = useCallback(
     async (v: KnobBinding) => {
       if (!backend) return;
-      setValue({ layer, v });
-      onSave({ kind: "saving" });
-      try {
-        await backend.set(layer, v);
-        onSave({ kind: "saved", at: Date.now() });
-      } catch (e) {
-        onSave({ kind: "error", message: e instanceof Error ? e.message : String(e) });
-      }
+      update(() => v);
+      /* 書けなかったら KOROBAR の値を読み直して戻す */
+      if (!(await save(() => backend.set(layer, v)))) reload();
     },
-    [backend, layer, onSave],
+    [backend, layer, update, save, reload],
   );
 
   if (!backend) return null;
-  return { value: value?.layer === layer ? value.v : KNOB_DEFAULT, set };
+  return { backend, value: value ?? KNOB_DEFAULT, error, set, reload };
 }

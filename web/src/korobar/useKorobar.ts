@@ -3,51 +3,81 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { demoBackend, deviceBackend, type SettingsBackend } from "./device";
 import { clamp, DEFAULTS, type KorobarSettings, type SettingKey } from "./settings";
+import { errorMessage, type Mode, type ReportSave, type SaveState } from "./types";
+import { useStudioApp } from "./useBackend";
+import { useSaver } from "./useSaver";
 
-export type Mode = "none" | "device" | "demo";
-export type SaveState =
-  { kind: "idle" } | { kind: "saving" } | { kind: "saved"; at: number } | { kind: "error"; message: string };
+/* 続けて動かしたとき（つまみを回し続ける）は、止まってからこの間をおいて最後の値だけ送る */
+const WRITE_DELAY_MS = 180;
 
-export function useKorobar(app: UseZMKAppReturn) {
+export interface KorobarState {
+  mode: Mode;
+  settings: KorobarSettings;
+  set: (key: SettingKey, value: number) => void;
+  save: SaveState;
+  report: ReportSave;
+  /* KOROBAR の設定を読めなかったとき（はじめの画面に出す） */
+  loadError: string | null;
+  startDemo: () => Promise<void>;
+  leave: () => void;
+  /* KOROBAR の値を読み直す。 読めなければ投げる（呼ぶ側が保存の札に出す） */
+  reload: () => Promise<void>;
+}
+
+export function useKorobar(app: UseZMKAppReturn): KorobarState {
+  const studio = useStudioApp(app);
+  const { disconnect } = app;
   const [mode, setMode] = useState<Mode>("none");
   const [settings, setSettings] = useState<KorobarSettings>(DEFAULTS);
   const [save, setSave] = useState<SaveState>({ kind: "idle" });
   const [loadError, setLoadError] = useState<string | null>(null);
   const backend = useRef<SettingsBackend | null>(null);
-  /* 続けて動かしたとき（つまみを回し続ける）は最後の値だけ送る */
   const pending = useRef(new Map<SettingKey, ReturnType<typeof setTimeout>>());
+  const saver = useSaver(setSave);
 
-  const attach = useCallback(async (b: SettingsBackend, m: Mode) => {
-    backend.current = b;
-    try {
-      const values = await b.readAll();
-      setLoadError(null);
-      setSettings(values);
-      setMode(m);
-    } catch (e) {
-      backend.current = null;
-      setLoadError(e instanceof Error ? e.message : String(e));
-    }
+  /* まだ送っていない値を捨てる（相手が替わる・離れるとき。 前の相手の値を次の相手に書かない） */
+  const dropPending = useCallback(() => {
+    for (const t of pending.current.values()) clearTimeout(t);
+    pending.current.clear();
   }, []);
+  useEffect(() => dropPending, [dropPending]);
+
+  const attach = useCallback(
+    async (b: SettingsBackend, m: Mode) => {
+      dropPending();
+      backend.current = b;
+      try {
+        const values = await b.readAll();
+        if (backend.current !== b) return;
+        setLoadError(null);
+        setSettings(values);
+        setMode(m);
+      } catch (e) {
+        if (backend.current !== b) return;
+        backend.current = null;
+        setLoadError(errorMessage(e));
+      }
+    },
+    [dropPending],
+  );
 
   /* 機器につながったら、KOROBAR の設定の窓口を探す（見つからなければ KOROBAR ではない） */
   const connected = app.isConnected && Boolean(app.state.customSubsystems);
   const device = useMemo((): { backend: SettingsBackend } | { error: string } | null => {
     if (!connected) return null;
     try {
-      return { backend: deviceBackend(app) };
+      return { backend: deviceBackend(studio) };
     } catch (e) {
-      return { error: e instanceof Error ? e.message : String(e) };
+      return { error: errorMessage(e) };
     }
-    // app の中身が変わるたびに作り直さない
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connected, app.state.customSubsystems]);
+  }, [connected, studio]);
   const deviceBackendNow = device && "backend" in device ? device.backend : null;
 
   /* 見つかったら KOROBAR の値を読み、KOROBAR の側の変更を受ける */
   useEffect(() => {
     if (!deviceBackendNow) return;
     let live = true;
+    dropPending();
     backend.current = deviceBackendNow;
     deviceBackendNow.readAll().then(
       (values) => {
@@ -59,7 +89,7 @@ export function useKorobar(app: UseZMKAppReturn) {
       (e: unknown) => {
         if (!live) return;
         backend.current = null;
-        setLoadError(e instanceof Error ? e.message : String(e));
+        setLoadError(errorMessage(e));
       },
     );
     const unsubscribe = deviceBackendNow.subscribe((key, value) => {
@@ -68,43 +98,46 @@ export function useKorobar(app: UseZMKAppReturn) {
     return () => {
       live = false;
       unsubscribe();
+      if (backend.current === deviceBackendNow) {
+        dropPending();
+        backend.current = null;
+      }
     };
-  }, [deviceBackendNow]);
+  }, [deviceBackendNow, dropPending]);
 
   const startDemo = useCallback(() => attach(demoBackend(), "demo"), [attach]);
   const leave = useCallback(() => {
-    if (mode === "device") {
-      app.disconnect();
-    }
+    if (mode === "device") disconnect();
+    dropPending();
     backend.current = null;
     setMode("none");
-  }, [app, mode]);
+  }, [disconnect, mode, dropPending]);
 
-  const set = useCallback((key: SettingKey, value: number) => {
-    const v = clamp(key, value);
-    setSettings((s) => ({ ...s, [key]: v }));
-    const timers = pending.current;
-    clearTimeout(timers.get(key));
-    timers.set(
-      key,
-      setTimeout(async () => {
-        timers.delete(key);
-        if (!backend.current) return;
-        setSave({ kind: "saving" });
-        try {
-          await backend.current.write(key, v);
-          setSave({ kind: "saved", at: Date.now() });
-        } catch (e) {
-          setSave({ kind: "error", message: e instanceof Error ? e.message : String(e) });
-        }
-      }, 180),
-    );
-  }, []);
+  const set = useCallback(
+    (key: SettingKey, value: number) => {
+      const v = clamp(key, value);
+      setSettings((s) => ({ ...s, [key]: v }));
+      /* 書く相手は今の相手に決めておく（送るまでに替わっても、前の相手の値を次の相手に書かない） */
+      const b = backend.current;
+      if (!b) return;
+      const timers = pending.current;
+      clearTimeout(timers.get(key));
+      timers.set(
+        key,
+        setTimeout(() => {
+          timers.delete(key);
+          void saver(() => b.write(key, v));
+        }, WRITE_DELAY_MS),
+      );
+    },
+    [saver],
+  );
 
-  /* 出荷時に戻した後など、KOROBAR の値を読み直す */
   const reload = useCallback(async () => {
-    if (!backend.current) return;
-    setSettings(await backend.current.readAll());
+    const b = backend.current;
+    if (!b) return;
+    const values = await b.readAll();
+    if (backend.current === b) setSettings(values);
   }, []);
 
   /* 機器が離れたら、つないでいない画面に戻す */

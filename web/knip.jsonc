@@ -1,7 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/main.tsx"],
-  "project": ["src/**/*.{ts,tsx}"],
-  // @zmkfirmware/zmk-studio-ts-client（GitHub から入れる）の postinstall が使う
-  "ignoreDependencies": ["run-script-os"],
+  "entry": ["src/main.tsx", "tools/studio-check.ts"],
+  "project": ["src/**/*.{ts,tsx}", "tools/**/*.ts"],
+  // run-script-os: @zmkfirmware/zmk-studio-ts-client（GitHub から入れる）の postinstall が使う
+  // protobufjs: ts-client が入れるものを tools/protobuf-minimal.mjs が出し直す（Node とテストで読むため）
+  "ignoreDependencies": ["run-script-os", "protobufjs"],
 }

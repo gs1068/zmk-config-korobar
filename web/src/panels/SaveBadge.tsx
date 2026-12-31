@@ -1,4 +1,4 @@
-import type { SaveState } from "../korobar/useKorobar";
+import type { SaveState } from "../korobar/types";
 
 /* 変えるとすぐ KOROBAR に残す。 保存の押し忘れが無いので、保存のボタンは置かない */
 export function SaveBadge({ state }: { state: SaveState }) {

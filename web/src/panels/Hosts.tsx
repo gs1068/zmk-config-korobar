@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
-import type { useHosts } from "../korobar/useHosts";
+import { type Host, HOST_NAME_MAX, hostStateLabel } from "../korobar/hosts";
+import type { HostsState } from "../korobar/useHosts";
 import { Section } from "./controls";
 
-type Hosts = NonNullable<ReturnType<typeof useHosts>>;
-
 /* 接続先 1〜3。 名前を見て、押して切り替える・消す。 名前は押すと書き換えられる */
-export function HostsSection({ hosts }: { hosts: Hosts }) {
+export function HostsSection({ hosts }: { hosts: HostsState }) {
   return (
     <Section
       title="接続先"
@@ -15,46 +14,23 @@ export function HostsSection({ hosts }: { hosts: Hosts }) {
       {hosts.error && <p className="error">{hosts.error}</p>}
       <ul className="host-list">
         {(hosts.hosts ?? []).map((h) => (
-          <HostRow
-            key={h.index}
-            index={h.index}
-            name={h.name}
-            open={h.open}
-            active={h.active}
-            connected={h.connected}
-            hosts={hosts}
-          />
+          <HostRow key={h.index} host={h} hosts={hosts} />
         ))}
       </ul>
     </Section>
   );
 }
 
-interface RowProps {
-  index: number;
-  name: string;
-  open: boolean;
-  active: boolean;
-  connected: boolean;
-  hosts: Hosts;
-}
-
-function HostRow({ index, name, open, active, connected, hosts }: RowProps) {
+function HostRow({ host, hosts }: { host: Host; hosts: HostsState }) {
+  const { index, name, open, active, connected } = host;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
+  /* 書き換え始めたら入力欄に移る（jsx-a11y が autoFocus を止めるので ref で） */
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (editing) input.current?.focus();
   }, [editing]);
-  const state = open
-    ? active
-      ? "つなぐ相手を待っている"
-      : "空き"
-    : connected
-      ? "つながっている"
-      : active
-        ? "相手を探している"
-        : "";
+  const state = hostStateLabel(host);
   const commit = () => {
     setEditing(false);
     if (draft.trim() !== name) void hosts.rename(index, draft.trim());
@@ -74,7 +50,7 @@ function HostRow({ index, name, open, active, connected, hosts }: RowProps) {
               className="host-name-input"
               value={draft}
               ref={input}
-              maxLength={31}
+              maxLength={HOST_NAME_MAX}
               onChange={(e) => setDraft(e.target.value)}
               onBlur={commit}
               onKeyDown={(e) => {

@@ -1,18 +1,17 @@
 /*
- * KOROBAR との読み書き。 KOROBAR の設定は ZMK の派生版の custom settings に「korobar」の名前で載っているので、
+ * KOROBAR の設定の読み書き。 KOROBAR の設定は ZMK の派生版の custom settings に「korobar」の名前で載っているので、
  * custom settings の窓口（cormoran_custom_settings）に、korobar の番号を付けて頼む。
  */
-import type { UseZMKAppReturn } from "@cormoran/zmk-studio-react-hook";
-import { ZMKCustomSubsystem } from "@cormoran/zmk-studio-react-hook";
-import type { RpcConnection } from "@zmkfirmware/zmk-studio-ts-client";
-
 import {
   Notification,
   Request,
   Response,
   SettingWriteMode,
 } from "../proto/cormoran/zmk/custom_settings/custom_settings";
-import { clamp, DEFAULTS, KEYS, type KorobarSettings, type SettingKey } from "./settings";
+import { DEMO_KEYS, fakeLatency, localStore } from "./demoStore";
+import { customRpc } from "./rpc";
+import { clamp, DEFAULTS, isSettingKey, KEYS, type KorobarSettings, parseSettings, type SettingKey } from "./settings";
+import type { StudioApp } from "./types";
 
 const SETTINGS_SUBSYSTEM = "cormoran_custom_settings";
 const KOROBAR_SUBSYSTEM = "korobar";
@@ -30,42 +29,38 @@ class NotKorobarError extends Error {
   }
 }
 
-export function deviceBackend(app: UseZMKAppReturn): SettingsBackend {
-  const settings = app.findSubsystem(SETTINGS_SUBSYSTEM);
-  const korobar = app.findSubsystem(KOROBAR_SUBSYSTEM);
-  const connection: RpcConnection | null = app.state.connection;
-  if (!settings || !korobar || !connection) {
-    throw new NotKorobarError();
+/* 知らせのうち、KOROBAR の設定の変更だけを取り出す */
+function settingChange(payload: Uint8Array, korobarIndex: number): { key: SettingKey; value: number } | null {
+  let decoded;
+  try {
+    decoded = Notification.decode(payload);
+  } catch {
+    return null;
   }
-  const service = new ZMKCustomSubsystem(connection, settings.index);
-  const ref = (key: SettingKey) => ({ customSubsystemIndex: korobar.index, key, source: 0 });
+  const s = decoded.setting?.setting;
+  if (s?.customSubsystemIndex !== korobarIndex || !isSettingKey(s.key)) return null;
+  const v = s.value?.int32Value;
+  return v === undefined ? null : { key: s.key, value: clamp(s.key, v) };
+}
 
-  const call = async (request: Request): Promise<Response> => {
-    const payload = await service.callRPC(Request.encode(request).finish());
-    if (!payload) {
-      throw new Error("KOROBAR から返事が無い");
-    }
-    const response = Response.decode(payload);
-    if (response.error) {
-      throw new Error(response.error.message);
-    }
-    return response;
-  };
+export function deviceBackend(app: StudioApp): SettingsBackend {
+  const rpc = customRpc(app, SETTINGS_SUBSYSTEM, { Request, Response });
+  const korobar = app.findSubsystem(KOROBAR_SUBSYSTEM);
+  if (!rpc || !korobar) throw new NotKorobarError();
+  const ref = (key: SettingKey) => ({ customSubsystemIndex: korobar.index, key, source: 0 });
 
   return {
     async readAll() {
       const out = { ...DEFAULTS };
       for (const key of KEYS) {
-        const r = await call({ getSetting: { setting: ref(key), requireMeta: false, requireDefault: false } });
+        const r = await rpc.call({ getSetting: { setting: ref(key), requireMeta: false, requireDefault: false } });
         const v = r.getSetting?.setting?.value?.int32Value;
-        if (v !== undefined) {
-          out[key] = clamp(key, v);
-        }
+        if (v !== undefined) out[key] = clamp(key, v);
       }
       return out;
     },
     async write(key, value) {
-      await call({
+      await rpc.call({
         writeSetting: {
           setting: ref(key),
           value: { int32Value: clamp(key, value) },
@@ -76,23 +71,10 @@ export function deviceBackend(app: UseZMKAppReturn): SettingsBackend {
     subscribe(onChange) {
       return app.onNotification({
         type: "custom",
-        subsystemIndex: settings.index,
+        subsystemIndex: rpc.index,
         callback: (n) => {
-          let decoded;
-          try {
-            decoded = Notification.decode(n.payload);
-          } catch {
-            return;
-          }
-          const s = decoded.setting?.setting;
-          if (s?.customSubsystemIndex !== korobar.index) {
-            return;
-          }
-          const key = s.key as SettingKey;
-          const v = s.value?.int32Value;
-          if (KEYS.includes(key) && v !== undefined) {
-            onChange(key, clamp(key, v));
-          }
+          const c = settingChange(n.payload, korobar.index);
+          if (c) onChange(c.key, c.value);
         },
       });
     },
@@ -101,23 +83,14 @@ export function deviceBackend(app: UseZMKAppReturn): SettingsBackend {
 
 /* 機器が無くても触れる見本。 値はこのブラウザに残す */
 export function demoBackend(): SettingsBackend {
-  const STORE = "korobar-demo-settings-v2";
-  const load = (): KorobarSettings => {
-    try {
-      return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(STORE) ?? "{}") as Partial<KorobarSettings>) };
-    } catch {
-      return { ...DEFAULTS };
-    }
-  };
+  const store = localStore(DEMO_KEYS.settings, parseSettings, () => ({ ...DEFAULTS }));
   return {
     readAll() {
-      return Promise.resolve(load());
+      return Promise.resolve(store.load());
     },
     async write(key, value) {
-      const s = load();
-      s[key] = clamp(key, value);
-      localStorage.setItem(STORE, JSON.stringify(s));
-      await new Promise((r) => setTimeout(r, 120));
+      store.save({ ...store.load(), [key]: clamp(key, value) });
+      await fakeLatency();
     },
     subscribe() {
       /* 見本は KOROBAR の側から値が変わらないので、外すものも無い */

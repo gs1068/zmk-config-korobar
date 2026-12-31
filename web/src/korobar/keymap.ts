@@ -6,14 +6,74 @@ import { call_rpc, type RpcConnection } from "@zmkfirmware/zmk-studio-ts-client"
 import type { GetBehaviorDetailsResponse } from "@zmkfirmware/zmk-studio-ts-client/behaviors";
 import { type BehaviorBinding, type Keymap, SetLayerBindingResponse } from "@zmkfirmware/zmk-studio-ts-client/keymap";
 
-import { describeUsage, encodeUsage, PAGE_KEYBOARD } from "./hid";
+import { describeUsage } from "./hid";
 
 export type Behavior = GetBehaviorDetailsResponse;
+export type Layer = Keymap["layers"][number];
 export type { BehaviorBinding, Keymap };
 
 /* 層の番号（config/korobar.keymap） */
 export const LAYER_BASE = 0;
 export const LAYER_LINKED = 1;
+
+/* ZMK の behavior の名前（display name）。 behavior の番号はファームごとに違うので、名前で探す */
+export const BEHAVIOR = {
+  KEY_PRESS: "Key Press",
+  MOUSE_KEY_PRESS: "Mouse Key Press",
+  MOUSE_SCROLL: "Mouse Scroll",
+  TRANSPARENT: "Transparent",
+  NONE: "None",
+  TOGGLE_LAYER: "Toggle Layer",
+  MOMENTARY_LAYER: "Momentary Layer",
+  TO_LAYER: "To Layer",
+  STICKY_LAYER: "Sticky Layer",
+  BLUETOOTH: "Bluetooth",
+  OUTPUT_SELECTION: "Output Selection",
+  SOFT_OFF: "Soft Off",
+  /* KOROBAR のファームの behavior */
+  DRAG_LOCK: "drag_lock",
+  PUSH_TO_TALK: "push_to_talk",
+  KBR_ORI: "kbr_ori",
+  KBR_ORIENT: "kbr_orient",
+  KBR_LINK: "kbr_link",
+  KBR_SET: "kbr_set",
+  KBR_OFF: "kbr_off",
+  ZOOM_IN: "zoom_in",
+  ZOOM_OUT: "zoom_out",
+} as const;
+
+/* 名前のどれかに当たる behavior（一覧で先に出てくるもの） */
+export function findBehavior(behaviors: readonly Behavior[], ...names: string[]): Behavior | undefined {
+  return behaviors.find((b) => names.includes(b.displayName));
+}
+
+export function behaviorById(behaviors: readonly Behavior[], id: number): Behavior | undefined {
+  return behaviors.find((b) => b.id === id);
+}
+
+/* 「下の層と同じ」か */
+export function isTransparent(binding: BehaviorBinding, behaviors: readonly Behavior[]): boolean {
+  return behaviorById(behaviors, binding.behaviorId)?.displayName === BEHAVIOR.TRANSPARENT;
+}
+
+/*
+ * 層を id で探す。 id で見つからなければ、id を並びの番号として読む
+ * （LAYER_BASE・LAYER_LINKED は config/korobar.keymap の並びの番号で、ファームの層の id と同じとは限らない）。
+ */
+export function layerById(keymap: Keymap | null, id: number): Layer | undefined {
+  if (!keymap) return undefined;
+  return keymap.layers.find((l) => l.id === id) ?? keymap.layers[id];
+}
+
+/* 1 つの割り当てを替えたキーマップ（元は変えない） */
+export function withBinding(keymap: Keymap, layerId: number, position: number, binding: BehaviorBinding): Keymap {
+  return {
+    ...keymap,
+    layers: keymap.layers.map((l) =>
+      l.id === layerId ? { ...l, bindings: l.bindings.map((b, i) => (i === position ? binding : b)) } : l,
+    ),
+  };
+}
 
 export interface KeymapBackend {
   load(): Promise<{ keymap: Keymap; behaviors: Behavior[] }>;
@@ -40,10 +100,11 @@ export function deviceKeymap(connection: RpcConnection): KeymapBackend {
     async setBinding(layerId, keyPosition, binding) {
       const r = (await call_rpc(connection, { keymap: { setLayerBinding: { layerId, keyPosition, binding } } })).keymap
         ?.setLayerBinding;
-      if (r !== SetLayerBindingResponse.SET_LAYER_BINDING_RESP_OK && r !== undefined)
-        throw new Error(`割り当てを書けなかった（${r}）`);
+      if (r === undefined) throw new Error("割り当てを書けなかった（返事が無い）");
+      if (r !== SetLayerBindingResponse.SET_LAYER_BINDING_RESP_OK) throw new Error(`割り当てを書けなかった（${r}）`);
       const s = (await call_rpc(connection, { keymap: { saveChanges: true } })).keymap?.saveChanges;
-      if (s?.err !== undefined) throw new Error(`KOROBAR に残せなかった（${s.err}）`);
+      if (s === undefined) throw new Error("KOROBAR に残せなかった（返事が無い）");
+      if (s.err !== undefined) throw new Error(`KOROBAR に残せなかった（${s.err}）`);
     },
   };
 }
@@ -51,15 +112,15 @@ export function deviceKeymap(connection: RpcConnection): KeymapBackend {
 /* ---- 呼び名 ---- */
 
 /* ZMK の behavior の名前（display name）を日本語に */
-const BEHAVIOR_NAMES: Record<string, string> = {
-  "Key Press": "キー",
-  "Mouse Key Press": "マウスのボタン",
-  Transparent: "下の層と同じ",
-  None: "何もしない",
-  "Toggle Layer": "層の切り替え",
-  "Momentary Layer": "押している間だけ層",
-  "To Layer": "層へ移る",
-  "Sticky Layer": "次の 1 回だけ層",
+const BEHAVIOR_NAMES: Readonly<Record<string, string>> = {
+  [BEHAVIOR.KEY_PRESS]: "キー",
+  [BEHAVIOR.MOUSE_KEY_PRESS]: "マウスのボタン",
+  [BEHAVIOR.TRANSPARENT]: "下の層と同じ",
+  [BEHAVIOR.NONE]: "何もしない",
+  [BEHAVIOR.TOGGLE_LAYER]: "層の切り替え",
+  [BEHAVIOR.MOMENTARY_LAYER]: "押している間だけ層",
+  [BEHAVIOR.TO_LAYER]: "層へ移る",
+  [BEHAVIOR.STICKY_LAYER]: "次の 1 回だけ層",
   "Sticky Key": "次の 1 回だけ修飾",
   "Key Toggle": "キーを押したままに",
   "Layer-Tap": "長押しで層・短く押すとキー",
@@ -67,23 +128,23 @@ const BEHAVIOR_NAMES: Record<string, string> = {
   "Caps Word": "単語だけ大文字",
   "Key Repeat": "直前のキーをもう一度",
   "Grave/Escape": "Esc / `",
-  Bluetooth: "Bluetooth",
-  "Output Selection": "出力先（USB / Bluetooth）",
+  [BEHAVIOR.BLUETOOTH]: "Bluetooth",
+  [BEHAVIOR.OUTPUT_SELECTION]: "出力先（USB / Bluetooth）",
   Reset: "再起動",
   Bootloader: "書き込みモード",
-  "Soft Off": "電源を切る",
+  [BEHAVIOR.SOFT_OFF]: "電源を切る",
   "Studio Unlock": "Studio のロック解除",
   "Mouse Move": "カーソルを動かす",
-  "Mouse Scroll": "スクロール",
-  drag_lock: "左クリック",
-  push_to_talk: "コピー・長押しで話す",
-  kbr_ori: "置き方を変える",
-  kbr_orient: "置き方を変える",
-  kbr_link: "キーボードとのつながり",
-  kbr_set: "設定を少し変える",
-  kbr_off: "電源を切る",
-  zoom_in: "ズームイン",
-  zoom_out: "ズームアウト",
+  [BEHAVIOR.MOUSE_SCROLL]: "スクロール",
+  [BEHAVIOR.DRAG_LOCK]: "左クリック",
+  [BEHAVIOR.PUSH_TO_TALK]: "コピー・長押しで話す",
+  [BEHAVIOR.KBR_ORI]: "置き方を変える",
+  [BEHAVIOR.KBR_ORIENT]: "置き方を変える",
+  [BEHAVIOR.KBR_LINK]: "キーボードとのつながり",
+  [BEHAVIOR.KBR_SET]: "設定を少し変える",
+  [BEHAVIOR.KBR_OFF]: "電源を切る",
+  [BEHAVIOR.ZOOM_IN]: "ズームイン",
+  [BEHAVIOR.ZOOM_OUT]: "ズームアウト",
 };
 
 export function behaviorName(b: Behavior | undefined): string {
@@ -91,9 +152,18 @@ export function behaviorName(b: Behavior | undefined): string {
   return BEHAVIOR_NAMES[b.displayName] ?? b.displayName;
 }
 
-/* よく使う順（選ぶ欄の上に出す） */
-const COMMON = ["Key Press", "Mouse Key Press", "Toggle Layer", "Momentary Layer", "Transparent", "None"];
-export function sortBehaviors(list: Behavior[]): Behavior[] {
+/* よく使う種類（割り当ての欄で札にして上に出す・この順） */
+export const COMMON: readonly string[] = [
+  BEHAVIOR.KEY_PRESS,
+  BEHAVIOR.MOUSE_KEY_PRESS,
+  BEHAVIOR.TOGGLE_LAYER,
+  BEHAVIOR.MOMENTARY_LAYER,
+  BEHAVIOR.TRANSPARENT,
+  BEHAVIOR.NONE,
+];
+
+/* よく使う種類を先に、残りは日本語の名前の順 */
+export function sortBehaviors(list: readonly Behavior[]): Behavior[] {
   const rank = (b: Behavior) => {
     const i = COMMON.indexOf(b.displayName);
     return i < 0 ? COMMON.length : i;
@@ -101,23 +171,39 @@ export function sortBehaviors(list: Behavior[]): Behavior[] {
   return [...list].sort((a, b) => rank(a) - rank(b) || behaviorName(a).localeCompare(behaviorName(b), "ja"));
 }
 
-const MOUSE: Record<number, string> = { 1: "左クリック", 2: "右クリック", 4: "中クリック", 8: "戻る", 16: "進む" };
+/* マウスのボタン（ZMK の mouse.h の MB1〜MB5） */
+export const MOUSE_BUTTON = { LEFT: 1, RIGHT: 2, MIDDLE: 4, BACK: 8, FORWARD: 16 } as const;
+
+export const MOUSE_LABELS: Readonly<Record<number, string>> = {
+  [MOUSE_BUTTON.LEFT]: "左クリック",
+  [MOUSE_BUTTON.RIGHT]: "右クリック",
+  [MOUSE_BUTTON.MIDDLE]: "中クリック",
+  [MOUSE_BUTTON.BACK]: "戻る",
+  [MOUSE_BUTTON.FORWARD]: "進む",
+};
+
+/* Bluetooth の命令（ZMK の bt.h の BT_*_CMD） */
+export const BT = { CLEAR: 0, NEXT: 1, PREV: 2, SELECT: 3 } as const;
+
+/* 層の呼び名。 名前が無ければ番号 */
+export function layerLabel(layer: Pick<Layer, "id" | "name">): string {
+  return layer.name || `層 ${layer.id}`;
+}
 
 /* 割り当てを短い言葉にする（3D の札と欄の見出し） */
-export function describeBinding(b: BehaviorBinding, behaviors: Behavior[], keymap: Keymap | null): string {
-  const beh = behaviors.find((x) => x.id === b.behaviorId);
-  const nameOf = (id: number) => keymap?.layers.find((l) => l.id === id)?.name ?? "";
-  const layerName = (id: number) => nameOf(id) || `層 ${id}`;
+export function describeBinding(b: BehaviorBinding, behaviors: readonly Behavior[], keymap: Keymap | null): string {
+  const beh = behaviorById(behaviors, b.behaviorId);
+  const layerName = (id: number) => layerLabel({ id, name: keymap?.layers.find((l) => l.id === id)?.name ?? "" });
   switch (beh?.displayName) {
-    case "Key Press":
+    case BEHAVIOR.KEY_PRESS:
       return describeUsage(b.param1);
-    case "Mouse Key Press":
-      return MOUSE[b.param1] ?? `マウス ${b.param1}`;
-    case "Toggle Layer":
+    case BEHAVIOR.MOUSE_KEY_PRESS:
+      return MOUSE_LABELS[b.param1] ?? `マウス ${b.param1}`;
+    case BEHAVIOR.TOGGLE_LAYER:
       return layerName(b.param1);
-    case "Momentary Layer":
+    case BEHAVIOR.MOMENTARY_LAYER:
       return `${layerName(b.param1)}（押している間）`;
-    case "To Layer":
+    case BEHAVIOR.TO_LAYER:
       return `${layerName(b.param1)}へ`;
     default: {
       const desc = beh?.metadata.flatMap((m) => m.param1).find((d) => d.constant === b.param1);
@@ -127,123 +213,15 @@ export function describeBinding(b: BehaviorBinding, behaviors: Behavior[], keyma
   }
 }
 
-/* ---- 見本（機器が無いとき）。 出荷時のキーマップ（config/korobar.keymap）を真似る ---- */
-
-const nil = [{ name: "", nil: {} }];
-const DEMO_BEHAVIORS: Behavior[] = [
-  {
-    id: 1,
-    displayName: "Key Press",
-    metadata: [{ param1: [{ name: "Key", hidUsage: { keyboardMax: 0xff, consumerMax: 0xfff } }], param2: nil }],
-  },
-  {
-    id: 2,
-    displayName: "Mouse Key Press",
-    metadata: [{ param1: Object.entries(MOUSE).map(([v, name]) => ({ name, constant: Number(v) })), param2: nil }],
-  },
-  { id: 3, displayName: "Transparent", metadata: [{ param1: nil, param2: nil }] },
-  { id: 4, displayName: "None", metadata: [{ param1: nil, param2: nil }] },
-  { id: 5, displayName: "Toggle Layer", metadata: [{ param1: [{ name: "Layer", layerId: {} }], param2: nil }] },
-  { id: 6, displayName: "Momentary Layer", metadata: [{ param1: [{ name: "Layer", layerId: {} }], param2: nil }] },
-  { id: 7, displayName: "drag_lock", metadata: [{ param1: nil, param2: nil }] },
-  {
-    id: 8,
-    displayName: "push_to_talk",
-    metadata: [
-      {
-        param1: [{ name: "Hold", hidUsage: { keyboardMax: 0xff, consumerMax: 0 } }],
-        param2: [{ name: "Tap", hidUsage: { keyboardMax: 0xff, consumerMax: 0 } }],
-      },
-    ],
-  },
-  {
-    id: 9,
-    displayName: "Bluetooth",
-    metadata: [
-      { param1: [{ name: "接続先を選ぶ", constant: 3 }], param2: [{ name: "番号", range: { min: 0, max: 2 } }] },
-      { param1: [{ name: "接続先を消す", constant: 0 }], param2: nil },
-    ],
-  },
-  {
-    id: 10,
-    displayName: "kbr_orient",
-    metadata: [
-      {
-        param1: [
-          { name: "次の置き方", constant: 3 },
-          { name: "横置き・右手", constant: 0 },
-          { name: "横置き・左手", constant: 1 },
-          { name: "縦置き", constant: 2 },
-        ],
-        param2: nil,
-      },
-    ],
-  },
-  {
-    id: 11,
-    displayName: "Mouse Scroll",
-    metadata: [{ param1: [{ name: "量", range: { min: 0, max: 0xffffffff } }], param2: nil }],
-  },
-  { id: 12, displayName: "zoom_in", metadata: [{ param1: nil, param2: nil }] },
-  { id: 13, displayName: "zoom_out", metadata: [{ param1: nil, param2: nil }] },
-];
-
-const kp = (id: number, mods = 0) => ({
-  behaviorId: 1,
-  param1: encodeUsage({ page: PAGE_KEYBOARD, id, mods }),
-  param2: 0,
-});
-const T = { behaviorId: 3, param1: 0, param2: 0 };
-const trans8 = () => Array.from({ length: 8 }, () => ({ ...T }));
-
-function demoKeymap(): Keymap {
-  return {
-    availableLayers: 0,
-    maxLayerNameLength: 20,
-    layers: [
-      {
-        id: 0,
-        name: "基本",
-        bindings: [
-          { behaviorId: 7, param1: 0, param2: 0 },
-          { behaviorId: 2, param1: 2, param2: 0 },
-          { behaviorId: 5, param1: 6, param2: 0 },
-          { behaviorId: 5, param1: 7, param2: 0 },
-          { behaviorId: 8, param1: encodeUsage({ page: PAGE_KEYBOARD, id: 109, mods: 0 }), param2: kp(6, 1).param1 },
-          kp(25, 1),
-          { behaviorId: 2, param1: 16, param2: 0 },
-          { behaviorId: 2, param1: 8, param2: 0 },
-        ],
-      },
-      { id: 1, name: "KB接続時", bindings: trans8() },
-      ...[1, 2, 3, 4].map((n) => ({ id: n + 1, name: `KB${n}`, bindings: trans8() })),
-      { id: 6, name: "玉スクロール", bindings: trans8() },
-      { id: 7, name: "精密", bindings: trans8() },
-      { id: 8, name: "設定", bindings: trans8() },
-    ],
-  };
-}
-
-export function demoKeymapBackend(): KeymapBackend {
-  const STORE = "korobar-demo-keymap";
-  const read = (): Keymap => {
-    try {
-      const s = localStorage.getItem(STORE);
-      return s ? (JSON.parse(s) as Keymap) : demoKeymap();
-    } catch {
-      return demoKeymap();
-    }
-  };
-  return {
-    load() {
-      return Promise.resolve({ keymap: read(), behaviors: DEMO_BEHAVIORS });
-    },
-    async setBinding(layerId, position, binding) {
-      const km = read();
-      const layer = km.layers.find((l) => l.id === layerId);
-      if (layer) layer.bindings[position] = binding;
-      localStorage.setItem(STORE, JSON.stringify(km));
-      await new Promise((r) => setTimeout(r, 120));
-    },
-  };
+export function isBinding(x: unknown): x is BehaviorBinding {
+  return (
+    typeof x === "object" &&
+    x !== null &&
+    "behaviorId" in x &&
+    typeof x.behaviorId === "number" &&
+    "param1" in x &&
+    typeof x.param1 === "number" &&
+    "param2" in x &&
+    typeof x.param2 === "number"
+  );
 }

@@ -1,22 +1,42 @@
 import { useMemo } from "react";
 
-import { type Behavior, describeBinding, type Keymap, LAYER_BASE, LAYER_LINKED } from "./keymap";
+import {
+  type Behavior,
+  describeBinding,
+  isTransparent,
+  type Keymap,
+  type Layer,
+  LAYER_BASE,
+  LAYER_LINKED,
+  layerById,
+} from "./keymap";
 import { type PartId, PARTS, roleOf, SHIPPED_LABELS } from "./parts";
 import type { Profile } from "./settings";
+
+export interface Bindings {
+  /* 3D の札。 置き方で入れ替わった後の役割の割り当て */
+  labels: Record<PartId, string>;
+  base: Layer | undefined;
+  /* いまのつなぎ方で書く層（基本 / KB接続時） */
+  editLayer: Layer | undefined;
+}
 
 /*
  * いまのつなぎ方で効く割り当てを読む。 キーボードの子機のときは「キーボード接続時」の層が上に重なり、
  * そこが「下の層と同じ」なら基本の層の割り当てが効く。
  */
-export function useBindings(keymap: Keymap | null, behaviors: Behavior[], profile: Profile, orient: number) {
+export function useBindings(
+  keymap: Keymap | null,
+  behaviors: readonly Behavior[],
+  profile: Profile,
+  orient: number,
+): Bindings {
   return useMemo(() => {
-    const layerOf = (id: number) => keymap?.layers.find((l) => l.id === id) ?? keymap?.layers[id];
-    const base = layerOf(LAYER_BASE);
-    const linkedLayer = layerOf(LAYER_LINKED);
-    const isTrans = (behaviorId: number) => behaviors.find((x) => x.id === behaviorId)?.displayName === "Transparent";
+    const base = layerById(keymap, LAYER_BASE);
+    const linkedLayer = layerById(keymap, LAYER_LINKED);
     const effective = (pos: number) => {
       const own = profile === "linked" ? linkedLayer?.bindings[pos] : undefined;
-      return own && !isTrans(own.behaviorId) ? own : base?.bindings[pos];
+      return own && !isTransparent(own, behaviors) ? own : base?.bindings[pos];
     };
     const labels: Record<PartId, string> = { ...SHIPPED_LABELS };
     if (keymap) {

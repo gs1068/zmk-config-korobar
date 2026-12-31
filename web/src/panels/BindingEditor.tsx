@@ -2,7 +2,7 @@
  * ボタンの割り当て。 KOROBAR のファームが持つ behavior をどれでも選べ、引数は behavior のメタデータ
  * （キー・定数・数の範囲・層）に合わせた欄で決める。 変えるとすぐ KOROBAR に書いて残す。
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   decodeUsage,
@@ -12,25 +12,30 @@ import {
   type HidKey,
   keyOfUsage,
   MODS,
-  usageFromEvent,
+  PAGE_KEYBOARD,
 } from "../korobar/hid";
 import {
+  BEHAVIOR,
   type Behavior,
   type BehaviorBinding,
+  behaviorById,
   behaviorName,
-  describeBinding,
+  COMMON,
   type Keymap,
+  layerLabel,
   sortBehaviors,
 } from "../korobar/keymap";
 import { Section } from "./controls";
+import { CurrentBinding } from "./CurrentBinding";
+import { useKeyCapture } from "./useKeyCapture";
 
 type Desc = Behavior["metadata"][number]["param1"][number];
 
 interface Props {
   binding: BehaviorBinding;
   /* キーボードの子機の層で「下の層と同じ」のとき、実際に効く割り当て */
-  inherited?: BehaviorBinding;
-  behaviors: Behavior[];
+  inherited: BehaviorBinding | undefined;
+  behaviors: readonly Behavior[];
   keymap: Keymap;
   onChange: (b: BehaviorBinding) => void;
   linked: boolean;
@@ -38,20 +43,20 @@ interface Props {
 
 export function BindingEditor({ binding, inherited, behaviors, keymap, onChange, linked }: Props) {
   const sorted = useMemo(() => sortBehaviors(behaviors), [behaviors]);
-  const beh = behaviors.find((b) => b.id === binding.behaviorId);
-  const trans = behaviors.find((b) => b.displayName === "Transparent");
-  const isTrans = beh?.displayName === "Transparent";
+  const beh = behaviorById(behaviors, binding.behaviorId);
   const set = beh ? pickSet(beh, binding.param1) : undefined;
+  /* 「下の層と同じ」はキーボードの子機の層でだけ選べる */
+  const choosable = (b: Behavior) => b.displayName !== BEHAVIOR.TRANSPARENT || linked;
 
   /* behavior を替えたら、引数はその behavior の最初の候補にする */
   const chooseBehavior = (id: number) => {
-    const b = behaviors.find((x) => x.id === id);
+    const b = behaviorById(behaviors, id);
     if (!b) return;
     const first = b.metadata.at(0);
     onChange({ behaviorId: id, param1: initial(first?.param1), param2: initial(first?.param2) });
   };
 
-  const common = sorted.slice(0, 6).filter((b) => b.displayName !== "Transparent" || linked);
+  const common = sorted.filter((b) => COMMON.includes(b.displayName) && choosable(b));
 
   return (
     <Section
@@ -62,15 +67,7 @@ export function BindingEditor({ binding, inherited, behaviors, keymap, onChange,
           : "変えるとすぐ KOROBAR に残ります。"
       }
     >
-      <div className="binding-current">
-        {isTrans && inherited ? (
-          <>
-            直接と同じ<span className="binding-sub">{describeBinding(inherited, behaviors, keymap)}</span>
-          </>
-        ) : (
-          describeBinding(binding, behaviors, keymap)
-        )}
-      </div>
+      <CurrentBinding binding={binding} inherited={inherited} behaviors={behaviors} keymap={keymap} />
 
       <div className="chips" role="radiogroup" aria-label="種類">
         {common.map((b) => (
@@ -81,7 +78,7 @@ export function BindingEditor({ binding, inherited, behaviors, keymap, onChange,
             className={`chip-btn${b.id === binding.behaviorId ? " on" : ""}`}
             onClick={() => chooseBehavior(b.id)}
           >
-            {b.displayName === "Transparent" ? "直接と同じ" : behaviorName(b)}
+            {b.displayName === BEHAVIOR.TRANSPARENT ? "直接と同じ" : behaviorName(b)}
           </button>
         ))}
         <select
@@ -93,13 +90,11 @@ export function BindingEditor({ binding, inherited, behaviors, keymap, onChange,
           <option value="" disabled>
             ほかの種類…
           </option>
-          {sorted
-            .filter((b) => b !== trans || linked)
-            .map((b) => (
-              <option key={b.id} value={b.id}>
-                {behaviorName(b)}
-              </option>
-            ))}
+          {sorted.filter(choosable).map((b) => (
+            <option key={b.id} value={b.id}>
+              {behaviorName(b)}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -171,7 +166,7 @@ function Param({
         <select className="select" value={value} onChange={(e) => onChange(Number(e.target.value))}>
           {keymap.layers.map((l) => (
             <option key={l.id} value={l.id}>
-              {l.name || `層 ${l.id}`}
+              {layerLabel(l)}
             </option>
           ))}
         </select>
@@ -240,51 +235,25 @@ function KeyPicker({
   consumer: boolean;
   onChange: (v: number) => void;
 }) {
-  const [listening, setListening] = useState(false);
+  const { listening, toggle } = useKeyCapture(onChange, "keydown");
   const [query, setQuery] = useState("");
   const u = decodeUsage(value);
-
-  useEffect(() => {
-    if (!listening) return;
-    const onKey = (e: KeyboardEvent) => {
-      e.preventDefault();
-      /* 修飾キーだけを押している間は待つ（離したら修飾キーそのものに） */
-      if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
-      const v = usageFromEvent(e);
-      if (v !== null) {
-        onChange(v);
-        setListening(false);
-      }
-    };
-    const onUp = (e: KeyboardEvent) => {
-      if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) {
-        const v = usageFromEvent(e);
-        if (v !== null) {
-          onChange(v);
-          setListening(false);
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    window.addEventListener("keyup", onUp, true);
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("keyup", onUp, true);
-    };
-  }, [listening, onChange]);
+  const keyboard = u.page === PAGE_KEYBOARD;
 
   const list = HID_KEYS.filter(
     (k) =>
-      (consumer || k.page === 0x07) &&
+      (consumer || k.page === PAGE_KEYBOARD) &&
       (!query || k.label.toLowerCase().includes(query.toLowerCase()) || k.group.includes(query)),
   );
   const groups = [...new Set(list.map((k) => k.group))];
-  const pick = (k: HidKey) => onChange(encodeUsage({ page: k.page, id: k.id, mods: k.page === 0x07 ? u.mods : 0 }));
+  /* 修飾キーはキーボードのキーにだけ付ける */
+  const pick = (k: HidKey) =>
+    onChange(encodeUsage({ page: k.page, id: k.id, mods: k.page === PAGE_KEYBOARD ? u.mods : 0 }));
 
   return (
     <div className="key-picker" aria-label={paramLabel(label)}>
       <p className="key-group-name">{paramLabel(label)}</p>
-      <button className={`btn capture${listening ? " on" : ""}`} onClick={() => setListening((x) => !x)}>
+      <button className={`btn capture${listening ? " on" : ""}`} onClick={toggle}>
         {listening
           ? "キーを押してください（押したキーがそのまま入る・ここをもう一度押すとやめる）"
           : `キーを押して決める\u3000いま: ${describeUsage(value)}`}
@@ -297,7 +266,7 @@ function KeyPicker({
               key={m.bit}
               className={`chip-btn${on ? " on" : ""}`}
               aria-pressed={on}
-              disabled={u.page !== 0x07}
+              disabled={!keyboard}
               onClick={() => onChange(encodeUsage({ ...u, mods: u.mods ^ m.bit }))}
             >
               {m.label}

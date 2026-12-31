@@ -11,7 +11,39 @@
   --faint: #5d6066;
   --led: #ff3b1f;
   --led-glow: rgb(255 59 31 / 45%);
+  --led-off: #3a120b;
+  --white: #ffffff;
+  --danger: #ff6b6b;
+  --live: #3ecf6e;
+
+  /* 選んだ札・タブ・キー（明るい地に暗い字） */
+  --on-fg: #111111;
+  --on-bg: var(--ink);
+  --line-on: rgb(255 255 255 / 40%);
+
+  /* 製品の色（3D と置き方の絵と色の見本） */
+  --body-white: #eeece8;
+  --body-black: #1f1f22;
+  --knob: #141416;
+  --ball: #8e1b12;
+
+  /* 字の大きさの段 */
+  --fs-2xs: 11px;
+  --fs-xs: 11.5px;
+  --fs-sm: 12px;
+  --fs-md: 12.5px;
+  --fs-base: 13px;
+  --fs-lg: 13.5px;
+  --fs-xl: 14px;
+  --fs-title: 24px;
+  --fs-display: 30px;
+
+  /* 角の R の段 */
   --radius: 18px;
+  --radius-md: 12px;
+  --radius-sm: 9px;
+  --radius-xs: 7px;
+  --radius-pill: 999px;
 
   font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
   font-feature-settings: "palt";
@@ -82,13 +114,13 @@ button:disabled {
 }
 
 .wordmark {
-  font-size: 14px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   letter-spacing: 0.34em;
 }
 
 .brand-sub {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--muted);
   letter-spacing: 0.12em;
 }
@@ -104,10 +136,10 @@ button:disabled {
   gap: 9px;
   align-items: center;
   padding: 7px 14px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   background: var(--glass);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   backdrop-filter: blur(14px);
 }
 
@@ -125,7 +157,7 @@ button:disabled {
 }
 
 .save {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--faint);
   transition: color 0.3s;
 }
@@ -156,11 +188,11 @@ button:disabled {
   align-items: center;
   justify-content: center;
   padding: 12px 22px;
-  font-size: 13.5px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   letter-spacing: 0.04em;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition:
     background 0.2s,
     border-color 0.2s,
@@ -177,7 +209,7 @@ button:disabled {
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: #ffffff;
+  background: var(--white);
 }
 
 .btn.ghost {
@@ -235,14 +267,14 @@ button:disabled {
 
 .welcome h1 {
   margin: 0 0 12px;
-  font-size: 30px;
+  font-size: var(--fs-display);
   font-weight: 600;
   letter-spacing: 0.08em;
 }
 
 .lead {
   margin: 0 0 30px;
-  font-size: 14px;
+  font-size: var(--fs-xl);
   line-height: 1.9;
   color: var(--muted);
 }
@@ -256,13 +288,13 @@ button:disabled {
 
 .note {
   margin-top: 18px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--muted);
 }
 
 .error {
   margin-top: 18px;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--led);
 }
 
@@ -293,7 +325,7 @@ button:disabled {
 
 .segmented.views button {
   padding: 7px 14px;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   white-space: nowrap;
 }
 
@@ -337,7 +369,7 @@ button:disabled {
 
 .stage-hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--faint);
   letter-spacing: 0.04em;
 }
@@ -348,7 +380,7 @@ button:disabled {
   padding: 8px 10px;
   background: var(--glass);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   backdrop-filter: blur(14px);
 }
 
@@ -362,11 +394,11 @@ button:disabled {
 }
 
 .swatch.white {
-  background: #eeece8;
+  background: var(--body-white);
 }
 
 .swatch.black {
-  background: #1f1f22;
+  background: var(--body-black);
 }
 
 .swatch.on::after {
@@ -380,7 +412,7 @@ button:disabled {
 /* 3D の上の札 */
 .pin {
   padding: 6px 11px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--ink);
   letter-spacing: 0.03em;
@@ -388,7 +420,7 @@ button:disabled {
   user-select: none;
   background: rgb(14 15 17 / 62%);
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   backdrop-filter: blur(8px);
   transition:
     background 0.15s,
@@ -397,7 +429,7 @@ button:disabled {
 }
 
 .pin.hover {
-  border-color: rgb(255 255 255 / 40%);
+  border-color: var(--line-on);
 }
 
 .pin.on {
@@ -457,14 +489,14 @@ button:disabled {
 
 .eyebrow {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   letter-spacing: 0.08em;
 }
 
 .panel-title {
   margin: 4px 0 0;
-  font-size: 24px;
+  font-size: var(--fs-title);
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -482,7 +514,7 @@ button:disabled {
 
 .section h3 {
   margin: 0 0 14px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--muted);
   letter-spacing: 0.16em;
@@ -490,7 +522,7 @@ button:disabled {
 
 .section-note {
   margin: 14px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   line-height: 1.8;
   color: var(--faint);
 }
@@ -498,7 +530,7 @@ button:disabled {
 .hint {
   display: block;
   margin: 9px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -508,18 +540,18 @@ button:disabled {
   padding: 3px;
   background: rgb(0 0 0 / 30%);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 .segmented button {
   flex: 1;
   padding: 9px 6px;
-  font-size: 13px;
+  font-size: var(--fs-base);
   font-weight: 600;
   color: var(--muted);
   background: transparent;
   border: none;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   transition:
     background 0.18s,
     color 0.18s;
@@ -534,48 +566,6 @@ button:disabled {
   background: var(--ink);
 }
 
-.orient-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.orient-card {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  align-items: center;
-  padding: 14px 6px 12px;
-  text-align: center;
-  background: rgb(0 0 0 / 22%);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  transition:
-    border-color 0.18s,
-    background 0.18s;
-}
-
-.orient-card:hover {
-  border-color: var(--line-strong);
-}
-
-.orient-card.on {
-  background: rgb(255 255 255 / 6%);
-  border-color: rgb(255 255 255 / 55%);
-}
-
-.orient-card .hint {
-  margin: 0;
-  font-size: 10.5px;
-  line-height: 1.45;
-  color: var(--faint);
-}
-
-.orient-label {
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .orient-pic {
   width: 100%;
   height: auto;
@@ -586,19 +576,15 @@ button:disabled {
 }
 
 .orient-pic .bar {
-  fill: #eeece8;
+  fill: var(--body-white);
 }
 
 .orient-pic .ball {
-  fill: #8e1b12;
+  fill: var(--ball);
 }
 
 .orient-pic .knob {
-  fill: #141416;
-}
-
-.orient-card.on .orient-pic .ball {
-  fill: var(--led);
+  fill: var(--knob);
 }
 
 .led-row {
@@ -616,7 +602,7 @@ button:disabled {
   width: 12px;
   height: 12px;
   margin-top: 13px;
-  background: #3a120b;
+  background: var(--led-off);
   border-radius: 50%;
 }
 
@@ -626,10 +612,10 @@ button:disabled {
 }
 
 .led-preview.led-1 {
-  animation: pulse 2s infinite;
+  animation: led-pulse 2s infinite;
 }
 
-@keyframes pulse {
+@keyframes led-pulse {
   0%,
   5% {
     background: var(--led);
@@ -638,77 +624,16 @@ button:disabled {
 
   6%,
   100% {
-    background: #3a120b;
+    background: var(--led-off);
     box-shadow: none;
   }
-}
-
-.toggle {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  cursor: pointer;
-}
-
-.toggle-text {
-  display: flex;
-  flex-direction: column;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.toggle-text .hint {
-  margin-top: 5px;
-  font-weight: 400;
-}
-
-.toggle input {
-  position: absolute;
-  pointer-events: none;
-  opacity: 0;
-}
-
-.toggle-track {
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 26px;
-  background: rgb(255 255 255 / 14%);
-  border-radius: 999px;
-  transition: background 0.2s;
-}
-
-.toggle-thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  background: #ffffff;
-  border-radius: 50%;
-  transition: transform 0.2s;
-}
-
-.toggle input:checked + .toggle-track {
-  background: var(--led);
-  box-shadow: 0 0 12px var(--led-glow);
-}
-
-.toggle input:checked + .toggle-track .toggle-thumb {
-  transform: translateX(18px);
-}
-
-.toggle input:focus-visible + .toggle-track {
-  outline: 1.5px solid var(--led);
-  outline-offset: 3px;
 }
 
 .slider-head {
   display: flex;
   justify-content: space-between;
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: var(--fs-xl);
   font-weight: 600;
 }
 
@@ -722,14 +647,14 @@ button:disabled {
   appearance: none;
   outline-offset: 8px;
   background: linear-gradient(to right, var(--ink) var(--p), rgb(255 255 255 / 14%) var(--p));
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .slider input[type="range"]::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   appearance: none;
-  background: #ffffff;
+  background: var(--white);
   border-radius: 50%;
   box-shadow: 0 0 0 4px rgb(255 255 255 / 12%);
 }
@@ -738,7 +663,7 @@ button:disabled {
   display: flex;
   justify-content: space-between;
   margin-top: 10px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--faint);
 }
 
@@ -776,11 +701,11 @@ button:disabled {
   display: inline-block;
   padding: 9px 15px;
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: var(--fs-xl);
   font-weight: 600;
   background: rgb(0 0 0 / 28%);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -824,12 +749,12 @@ button:disabled {
 .chip-btn {
   padding: 6px 11px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: inherit;
   cursor: pointer;
   background: rgb(255 255 255 / 4%);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition:
     background 0.15s,
     border-color 0.15s;
@@ -840,9 +765,9 @@ button:disabled {
 }
 
 .chip-btn.on {
-  color: #111111;
-  background: #f2f2f0;
-  border-color: #f2f2f0;
+  color: var(--on-fg);
+  background: var(--on-bg);
+  border-color: var(--on-bg);
 }
 
 .chip-btn:disabled {
@@ -855,7 +780,7 @@ button:disabled {
 .search {
   padding: 7px 10px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: inherit;
   background: rgb(0 0 0 / 28%);
   border: 1px solid var(--line);
@@ -873,7 +798,7 @@ button:disabled {
   gap: 10px;
   align-items: center;
   margin: 10px 0;
-  font-size: 12.5px;
+  font-size: var(--fs-md);
   color: var(--muted);
 }
 
@@ -889,19 +814,19 @@ button:disabled {
   box-sizing: border-box;
   width: 100%;
   padding: 12px;
-  font-size: 13px;
+  font-size: var(--fs-base);
   border: 1px dashed var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 .btn.capture.on {
-  color: #ffffff;
+  color: var(--white);
   background: rgb(255 59 31 / 14%);
-  border-color: #ff3b1f;
-  animation: pulse 1.2s ease-in-out infinite;
+  border-color: var(--led);
+  animation: capture-pulse 1.2s ease-in-out infinite;
 }
 
-@keyframes pulse {
+@keyframes capture-pulse {
   50% {
     border-color: rgb(255 59 31 / 40%);
   }
@@ -915,7 +840,7 @@ button:disabled {
 
 .key-group-name {
   margin: 10px 0 6px;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   color: var(--muted);
   letter-spacing: 0.08em;
 }
@@ -930,12 +855,12 @@ button:disabled {
   min-height: 34px;
   padding: 4px;
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: inherit;
   cursor: pointer;
   background: linear-gradient(#2a2b2f, #1f2023);
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   box-shadow: 0 2px 0 rgb(0 0 0 / 45%);
 }
 
@@ -944,8 +869,8 @@ button:disabled {
 }
 
 .key.on {
-  color: #111111;
-  background: #f2f2f0;
+  color: var(--on-fg);
+  background: var(--on-bg);
 }
 
 /* 置き方（右の欄のいちばん上の 1 行） */
@@ -963,12 +888,12 @@ button:disabled {
   align-items: center;
   padding: 8px 4px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--muted);
   cursor: pointer;
   background: rgb(255 255 255 / 3%);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 .orient-mini:hover {
@@ -978,7 +903,7 @@ button:disabled {
 .orient-mini.on {
   color: inherit;
   background: rgb(255 255 255 / 9%);
-  border-color: rgb(255 255 255 / 40%);
+  border-color: var(--line-on);
 }
 
 .orient-mini .orient-pic {
@@ -1003,12 +928,12 @@ button:disabled {
   padding: 6px 10px 6px 6px;
   background: rgb(255 255 255 / 3%);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 .host.on {
   background: rgb(255 255 255 / 8%);
-  border-color: rgb(255 255 255 / 40%);
+  border-color: var(--line-on);
 }
 
 .host-main {
@@ -1037,14 +962,14 @@ button:disabled {
   place-items: center;
   width: 26px;
   height: 26px;
-  font-size: 13px;
+  font-size: var(--fs-base);
   font-weight: 600;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
 }
 
 .host.on .host-num {
-  color: #111111;
+  color: var(--on-fg);
   background: #f2f2f2;
   border-color: #f2f2f2;
 }
@@ -1058,12 +983,12 @@ button:disabled {
 .host-name {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 14px;
+  font-size: var(--fs-xl);
   white-space: nowrap;
 }
 
 .host-state {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   color: var(--muted);
 }
 
@@ -1074,7 +999,7 @@ button:disabled {
   margin-right: 5px;
   vertical-align: 1px;
   content: "";
-  background: #3ecf6e;
+  background: var(--live);
   border-radius: 50%;
 }
 
@@ -1082,7 +1007,7 @@ button:disabled {
   width: 100%;
   padding: 2px 6px;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-xl);
   color: inherit;
   background: rgb(0 0 0 / 30%);
   border: 1px solid var(--line-strong);
@@ -1098,7 +1023,7 @@ button:disabled {
 .link-btn {
   padding: 2px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--muted);
   cursor: pointer;
   background: none;
@@ -1110,11 +1035,11 @@ button:disabled {
 }
 
 .link-btn.danger:hover {
-  color: #ff6b6b;
+  color: var(--danger);
 }
 
 .danger-btn:hover {
-  color: #ff6b6b;
+  color: var(--danger);
   border-color: rgb(255 107 107 / 50%);
 }
 
@@ -1131,17 +1056,17 @@ button:disabled {
   gap: 2px;
   padding: 10px 12px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: inherit;
   text-align: left;
   cursor: pointer;
   background: rgb(255 255 255 / 3%);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 .knob-preset small {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   color: var(--muted);
 }
 
@@ -1151,5 +1076,5 @@ button:disabled {
 
 .knob-preset.on {
   background: rgb(255 255 255 / 9%);
-  border-color: rgb(255 255 255 / 40%);
+  border-color: var(--line-on);
 }

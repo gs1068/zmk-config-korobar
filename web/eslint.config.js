@@ -1,5 +1,6 @@
-// Web の Lint。 型を見る規則（typescript-eslint の strict と stylistic）・React の hooks・a11y・import の並び。
-// 整形は Prettier に任せる（eslint-config-prettier で整形の規則を切る）。
+// Web の Lint。 型を見る規則（typescript-eslint の strict と stylistic）・React の hooks・a11y・import の並び・
+// eslint の無効化コメントの書き方。 整形は Prettier に任せる（eslint-config-prettier で整形の規則を切る）。
+import comments from "@eslint-community/eslint-plugin-eslint-comments/configs";
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier";
 import jsxA11y from "eslint-plugin-jsx-a11y";
@@ -10,7 +11,15 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "src/proto", "tools"] },
+  { ignores: ["dist", "src/proto"] },
+  comments.recommended,
+  {
+    rules: {
+      // 規則を切るときは理由を書く（-- の後ろ）
+      "@eslint-community/eslint-comments/require-description": "error",
+      "@eslint-community/eslint-comments/no-unlimited-disable": "error",
+    },
+  },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [
@@ -30,6 +39,10 @@ export default tseslint.config(
     rules: {
       "simple-import-sort/imports": "error",
       "simple-import-sort/exports": "error",
+      // hooks の依存を書き漏らさない（ライブラリの関数は useCallback なので並べてよい）
+      "react-hooks/exhaustive-deps": "error",
+      // 型の断定（as）はしない。 確かめる関数（x is T）で狭める。 as const はよい
+      "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
       // 数を文字列に埋めるのは表示で普通に使う
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
       // 押したときの非同期は void で捨てる（失敗は保存の札に出す）
@@ -43,7 +56,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ["*.config.{js,ts}"],
+    // パソコンの上で動かす道具（task test:studio）。 結果を端末に出す
+    files: ["tools/**/*.{ts,mjs}"],
+    languageOptions: { globals: globals.node },
+    rules: { "no-console": "off" },
+  },
+  {
+    files: ["*.config.{js,ts}", "tools/**/*.mjs"],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
   },

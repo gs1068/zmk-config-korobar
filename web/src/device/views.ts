@@ -1,17 +1,19 @@
 /*
  * 3D の見る向きと本体の色（Korobar3D と App が使う）。
  */
-import type { PartId } from "../korobar/parts";
+import { type PartId, PARTS } from "../korobar/parts";
 
 export type BodyColour = "white" | "black";
 export type View = "home" | "top" | "near" | "far";
 
-export const VIEW_LABELS: Record<View, string> = { home: "全体", top: "上", near: "手前", far: "奥" };
+export const VIEW_OPTIONS: readonly { value: View; label: string }[] = [
+  { value: "home", label: "全体" },
+  { value: "top", label: "上" },
+  { value: "near", label: "手前" },
+  { value: "far", label: "奥" },
+];
 
-/* 選んだ所が見える向き */
+/* 選んだ所が見える向き（その操作部がある面） */
 export function viewOf(part: PartId | null): View {
-  if (!part) return "home";
-  if (part.startsWith("far") || part === "back") return "far";
-  if (part.startsWith("near") || part === "forward") return "near";
-  return "top";
+  return part ? PARTS[part].face : "home";
 }

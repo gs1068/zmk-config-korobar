@@ -5,9 +5,9 @@ import {
   keyOf,
   type KorobarSettings,
   type Profile,
-  PROFILE_SPECS,
   type ProfileParam,
   type SettingKey,
+  SPECS,
 } from "../korobar/settings";
 import { Section, Slider } from "./controls";
 
@@ -22,12 +22,68 @@ interface Props {
   binding?: ReactNode;
 }
 
+interface SliderSpec {
+  param: ProfileParam;
+  title: string;
+  note?: string;
+  label: string;
+  format: (v: number) => string;
+  ends: readonly [string, string];
+  /* 加速の曲線を添える */
+  curve?: boolean;
+}
+
+const percent = (v: number) => `${v}%`;
+const percentOrNone = (v: number) => (v === 0 ? "なし" : `${v}%`);
+
+/* 操作部ごとの、つなぎ方ごとの設定 */
+const SLIDERS: Partial<Record<PartId, readonly SliderSpec[]>> = {
+  ball: [
+    { param: "speed", title: "速さ", label: "玉の速さ", format: percent, ends: ["遅い", "速い"] },
+    {
+      param: "accel",
+      title: "加速",
+      note: "ゆっくり回すと細かく、速く振ると大きく動きます。0% で加速なし。設定の層（奥の左右を同時押し）でつまみを回しても 10% ずつ変わります。",
+      label: "加速の強さ",
+      format: percentOrNone,
+      ends: ["一定", "強い"],
+      curve: true,
+    },
+    {
+      param: "precision",
+      title: "精密モード",
+      note: "手前の右のボタンで入る精密モードでは、加速を切って、玉の速さのこの割合で動きます。",
+      label: "精密モードの速さ",
+      format: percent,
+      ends: ["細かい", "ふつうに近い"],
+    },
+  ],
+  knob: [
+    {
+      param: "knob_accel",
+      title: "送り",
+      note: "ゆっくり回すと 1 クリックで 1 行。速く回すほど大きく送ります。0% で加速なし。",
+      label: "つまみの加速",
+      format: percentOrNone,
+      ends: ["一定", "強い"],
+    },
+  ],
+  left_click: [
+    {
+      param: "drag_ms",
+      title: "ドラッグロック",
+      note: "玉を動かさずに長押しして離すと、左ボタンを押したままになります。もう一度押すと離します。",
+      label: "長押しの時間",
+      format: (v) => `${(v / 1000).toFixed(2)} 秒`,
+      ends: ["すぐ入る", "誤って入りにくい"],
+    },
+  ],
+};
+
 export function Inspector({ part, label, profile, settings, set, onClose, binding }: Props) {
   const p = PARTS[part];
   /* いまのつなぎ方の値を読み書きする */
   const val = (k: ProfileParam) => settings[keyOf(profile, k)];
-  const put = (k: ProfileParam) => (v: number) => set(keyOf(profile, k), v);
-  const range = (k: ProfileParam) => ({ min: PROFILE_SPECS[k].min, max: PROFILE_SPECS[k].max, step: 1 });
 
   return (
     <div className="panel-body">
@@ -41,76 +97,24 @@ export function Inspector({ part, label, profile, settings, set, onClose, bindin
         </button>
       </div>
 
-      {part === "ball" && (
-        <>
-          <Section title="速さ">
+      {(SLIDERS[part] ?? []).map((s) => {
+        const key = keyOf(profile, s.param);
+        return (
+          <Section key={s.param} title={s.title} note={s.note}>
+            {s.curve && <AccelCurve speed={val("speed")} strength={val("accel")} />}
             <Slider
-              label="玉の速さ"
-              value={val("speed")}
-              {...range("speed")}
-              onChange={put("speed")}
-              format={(v) => `${v}%`}
-              ends={["遅い", "速い"]}
+              label={s.label}
+              value={settings[key]}
+              min={SPECS[key].min}
+              max={SPECS[key].max}
+              step={1}
+              onChange={(v) => set(key, v)}
+              format={s.format}
+              ends={s.ends}
             />
           </Section>
-          <Section
-            title="加速"
-            note="ゆっくり回すと細かく、速く振ると大きく動きます。0% で加速なし。設定の層（奥の左右を同時押し）でつまみを回しても 10% ずつ変わります。"
-          >
-            <AccelCurve speed={val("speed")} strength={val("accel")} />
-            <Slider
-              label="加速の強さ"
-              value={val("accel")}
-              {...range("accel")}
-              onChange={put("accel")}
-              format={(v) => (v === 0 ? "なし" : `${v}%`)}
-              ends={["一定", "強い"]}
-            />
-          </Section>
-          <Section
-            title="精密モード"
-            note="手前の右のボタンで入る精密モードでは、加速を切って、玉の速さのこの割合で動きます。"
-          >
-            <Slider
-              label="精密モードの速さ"
-              value={val("precision")}
-              {...range("precision")}
-              onChange={put("precision")}
-              format={(v) => `${v}%`}
-              ends={["細かい", "ふつうに近い"]}
-            />
-          </Section>
-        </>
-      )}
-
-      {part === "knob" && (
-        <Section title="送り" note="ゆっくり回すと 1 クリックで 1 行。速く回すほど大きく送ります。0% で加速なし。">
-          <Slider
-            label="つまみの加速"
-            value={val("knob_accel")}
-            {...range("knob_accel")}
-            onChange={put("knob_accel")}
-            format={(v) => (v === 0 ? "なし" : `${v}%`)}
-            ends={["一定", "強い"]}
-          />
-        </Section>
-      )}
-
-      {part === "left_click" && (
-        <Section
-          title="ドラッグロック"
-          note="玉を動かさずに長押しして離すと、左ボタンを押したままになります。もう一度押すと離します。"
-        >
-          <Slider
-            label="長押しの時間"
-            value={val("drag_ms")}
-            {...range("drag_ms")}
-            onChange={put("drag_ms")}
-            format={(v) => `${(v / 1000).toFixed(2)} 秒`}
-            ends={["すぐ入る", "誤って入りにくい"]}
-          />
-        </Section>
-      )}
+        );
+      })}
 
       {binding}
     </div>

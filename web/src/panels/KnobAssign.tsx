@@ -1,8 +1,8 @@
 import { type KnobBinding, type KnobPreset, presetOf } from "../korobar/knob";
-import { Section } from "./controls";
+import { RadioGroup, Section } from "./controls";
 
 interface Props {
-  presets: KnobPreset[];
+  presets: readonly KnobPreset[];
   value: KnobBinding;
   onPick: (v: KnobBinding) => void;
 }
@@ -15,23 +15,26 @@ export function KnobAssign({ presets, value, onPick }: Props) {
       title="回したときの動き"
       note="上で選んだつなぎ方の基本の割り当てです。精密モードと設定の層では別の動きになります。"
     >
-      <div className="knob-presets" role="radiogroup" aria-label="回したときの動き">
-        {presets.map((p) => {
-          const on = p === current;
-          return (
-            <button
-              key={p.label}
-              role="radio"
-              aria-checked={on}
-              className={`knob-preset${on ? " on" : ""}`}
-              onClick={() => onPick(p.value)}
-            >
+      <RadioGroup
+        className="knob-presets"
+        label="回したときの動き"
+        /* 組の名前で見分ける（どれにも当たらなければ何も選ばない） */
+        value={current?.label ?? ""}
+        options={presets.map((p) => ({
+          value: p.label,
+          label: (
+            <>
               <span>{p.label}</span>
               <small>{p.sub}</small>
-            </button>
-          );
-        })}
-      </div>
+            </>
+          ),
+        }))}
+        onChange={(label) => {
+          const p = presets.find((x) => x.label === label);
+          if (p) onPick(p.value);
+        }}
+        itemClassName={(_, on) => `knob-preset${on ? " on" : ""}`}
+      />
     </Section>
   );
 }

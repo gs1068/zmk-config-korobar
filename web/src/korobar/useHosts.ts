@@ -1,72 +1,50 @@
-import type { UseZMKAppReturn } from "@cormoran/zmk-studio-react-hook";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
-import { demoHosts, deviceHosts, type Host } from "./hosts";
-import type { Mode } from "./useKorobar";
+import { demoHosts, deviceHosts, type Host, type HostsBackend } from "./hosts";
+import { errorMessage, type Mode, type StudioApp } from "./types";
+import { useBackend } from "./useBackend";
+import { useResource } from "./useResource";
+
+export interface HostsState {
+  hosts: Host[] | null;
+  error: string | null;
+  select: (index: number) => Promise<void>;
+  forget: (index: number) => Promise<void>;
+  rename: (index: number, name: string) => Promise<void>;
+}
+
+const MAKERS = { demo: demoHosts, device: deviceHosts };
+/* つながる・切れるは KOROBAR の側で起きるので、開いている間は時々読み直す */
+const POLL_MS = 5000;
 
 /* 接続先の一覧と操作。 ファームに BLE の管理が無ければ null（欄を出さない） */
-export function useHosts(app: UseZMKAppReturn, mode: Mode) {
-  const backend = useMemo(() => {
-    if (mode === "demo") return demoHosts();
-    if (mode === "device") return deviceHosts(app);
-    return null;
-    // app の中身が変わるたびに作り直さない
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, app.state.connection, app.state.customSubsystems]);
-  const [hosts, setHosts] = useState<Host[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const reload = useCallback(async () => {
-    if (!backend) return;
-    try {
-      setHosts(await backend.list());
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }, [backend]);
-
-  useEffect(() => {
-    if (!backend) return;
-    let live = true;
-    const load = () =>
-      backend.list().then(
-        (h) => {
-          if (!live) return;
-          setHosts(h);
-          setError(null);
-        },
-        (e: unknown) => {
-          if (live) setError(e instanceof Error ? e.message : String(e));
-        },
-      );
-    void load();
-    /* つながる・切れるは KOROBAR の側で起きるので、開いている間は時々読み直す */
-    const t = setInterval(() => void load(), 5000);
-    return () => {
-      live = false;
-      clearInterval(t);
-    };
-  }, [backend]);
+export function useHosts(app: StudioApp, mode: Mode): HostsState | null {
+  const backend = useBackend(app, mode, MAKERS);
+  const load = useMemo(() => backend && (() => backend.list()), [backend]);
+  const { value, error, reload } = useResource(load, POLL_MS);
+  /* 操作の失敗。 どの相手での失敗かと一緒に持ち、次の操作ができたら消す */
+  const [failed, setFailed] = useState<{ from: HostsBackend; message: string } | null>(null);
 
   const run = useCallback(
-    async (f: () => Promise<void>) => {
+    async (f: (b: HostsBackend) => Promise<void>) => {
+      if (!backend) return;
       try {
-        await f();
+        await f(backend);
+        setFailed(null);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        setFailed({ from: backend, message: errorMessage(e) });
       }
-      await reload();
+      reload();
     },
-    [reload],
+    [backend, reload],
   );
 
   if (!backend) return null;
   return {
-    hosts,
-    error,
-    select: (i: number) => run(() => backend.select(i)),
-    forget: (i: number) => run(() => backend.forget(i)),
-    rename: (i: number, name: string) => run(() => backend.rename(i, name)),
+    hosts: value,
+    error: (failed?.from === backend ? failed.message : null) ?? error,
+    select: (i) => run((b) => b.select(i)),
+    forget: (i) => run((b) => b.forget(i)),
+    rename: (i, name) => run((b) => b.rename(i, name)),
   };
 }

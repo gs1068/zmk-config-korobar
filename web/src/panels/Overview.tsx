@@ -1,34 +1,38 @@
-import { type KorobarSettings, LEDS, ORIENTS, type SettingKey } from "../korobar/settings";
-import type { useHosts } from "../korobar/useHosts";
-import { Section, Segmented } from "./controls";
+import { type KorobarSettings, LEDS, ORIENT, ORIENTS, type SettingKey } from "../korobar/settings";
+import type { HostsState } from "../korobar/useHosts";
+import { RadioGroup, Section, Segmented } from "./controls";
 import { HostsSection } from "./Hosts";
 
 interface Props {
   settings: KorobarSettings;
   set: (key: SettingKey, value: number) => void;
-  hosts: ReturnType<typeof useHosts>;
+  hosts: HostsState | null;
   onReset: () => Promise<void>;
 }
+
+const ORIENT_OPTIONS = ORIENTS.map((o) => ({
+  value: o.value,
+  title: o.hint,
+  label: (
+    <>
+      <OrientPicture orient={o.value} />
+      <span>{o.label}</span>
+    </>
+  ),
+}));
 
 export function Overview({ settings, set, hosts, onReset }: Props) {
   return (
     <div className="panel-body">
       <Section title="置き方" note="選ぶと、ボタンの役割と玉の向きがその置き方に合わせて入れ替わります。">
-        <div className="orient-row" role="radiogroup" aria-label="置き方">
-          {ORIENTS.map((o) => (
-            <button
-              key={o.value}
-              role="radio"
-              aria-checked={settings.orient === o.value}
-              className={`orient-mini${settings.orient === o.value ? " on" : ""}`}
-              onClick={() => set("orient", o.value)}
-              title={o.hint}
-            >
-              <OrientPicture orient={o.value} />
-              <span>{o.label}</span>
-            </button>
-          ))}
-        </div>
+        <RadioGroup<number>
+          className="orient-row"
+          label="置き方"
+          value={settings.orient}
+          options={ORIENT_OPTIONS}
+          onChange={(v) => set("orient", v)}
+          itemClassName={(_, on) => `orient-mini${on ? " on" : ""}`}
+        />
       </Section>
       {hosts && <HostsSection hosts={hosts} />}
       <Section
@@ -59,7 +63,7 @@ export function Overview({ settings, set, hosts, onReset }: Props) {
 
 /* 置き方の絵。 キーボード（灰）と KOROBAR（白）、玉（赤） */
 function OrientPicture({ orient }: { orient: number }) {
-  if (orient === 2) {
+  if (orient === ORIENT.VERTICAL) {
     return (
       <svg viewBox="0 0 120 64" className="orient-pic" aria-hidden>
         <rect x="8" y="10" width="42" height="40" rx="5" className="kb" />
@@ -69,7 +73,7 @@ function OrientPicture({ orient }: { orient: number }) {
       </svg>
     );
   }
-  const left = orient === 1;
+  const left = orient === ORIENT.LEFT;
   return (
     <svg viewBox="0 0 120 64" className="orient-pic" aria-hidden>
       <rect x="10" y="6" width="100" height="32" rx="5" className="kb" />
