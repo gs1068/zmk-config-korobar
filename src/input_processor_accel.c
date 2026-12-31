@@ -31,8 +31,9 @@ static int accel_handle_event(const struct device *dev, struct input_event *even
     const struct accel_curve *base = dev->config;
     struct accel_state *data = dev->data;
     if (param1 == KOROBAR_ACCEL_MODE_PRECISION) {
-        /* 精密: 加速を切り、玉の速さに精密の割合を掛ける（端数は持ち越す） */
-        const int32_t factor = ACCEL_MILLI * korobar_profile_get(KOROBAR_P_SPEED) / 100 *
+        /* 精密: 加速を切り、ゆっくり動かしたときの倍率（min-factor × 速さ）に精密の割合を掛ける
+           （出荷時 0.33 × 33 % ≒ 0.11 倍）。 端数は持ち越す */
+        const int32_t factor = base->min_factor * korobar_profile_get(KOROBAR_P_SPEED) / 100 *
                                korobar_profile_get(KOROBAR_P_PRECISION) / 100;
         event->value = accel_scale(event->value, factor,
                                    event->code == INPUT_REL_X ? &data->rem_x : &data->rem_y);
@@ -45,7 +46,7 @@ static int accel_handle_event(const struct device *dev, struct input_event *even
 }
 
 static int accel_init_device(const struct device *dev) {
-    accel_init(dev->config, dev->data);
+    accel_init(dev->config, dev->data, -ACCEL_IDLE_MS - 1);
     return 0;
 }
 

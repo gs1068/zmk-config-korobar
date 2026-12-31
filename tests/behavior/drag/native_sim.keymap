@@ -1,0 +1,26 @@
+/*
+ * ドラッグロック。 玉を動かさずに 0.5 秒押して離すと、出荷時（0.4 秒）はロックして左ボタンを押したままにし、
+ * もう一度押すと離す。 ドラッグの時間を 0.9 秒にすると、同じ 0.5 秒ではロックせずふつうに離す
+ */
+#include "../common.dtsi"
+
+&kscan {
+    events = <ZMK_MOCK_PRESS(0,0,500) ZMK_MOCK_RELEASE(0,0,300)
+              ZMK_MOCK_PRESS(0,0,100) ZMK_MOCK_RELEASE(0,0,300)
+              ZMK_MOCK_PRESS(0,1,10) ZMK_MOCK_RELEASE(0,1,300)
+              ZMK_MOCK_PRESS(0,0,500) ZMK_MOCK_RELEASE(0,0,500)>;
+};
+
+/ {
+    keymap {
+        compatible = "zmk,keymap";
+        base { bindings = <&drag &korobar_set KOROBAR_P_DRAG_MS 500 &none &none &none &none &none &none>; };
+        l1 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l2 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l3 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l4 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l5 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l6 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        prec { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+    };
+};

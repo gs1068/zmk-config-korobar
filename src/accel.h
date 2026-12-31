@@ -36,7 +36,7 @@ struct accel_state {
     uint8_t head;
 };
 
-void accel_init(const struct accel_curve *curve, struct accel_state *state);
+void accel_init(const struct accel_curve *curve, struct accel_state *state, int64_t now_ms);
 
 int32_t accel_factor(const struct accel_curve *curve, int32_t speed);
 

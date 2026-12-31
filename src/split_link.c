@@ -261,6 +261,35 @@ K_MSGQ_DEFINE(notify_msgq, sizeof(struct notify_item), CONFIG_KOROBAR_LINK_QUEUE
 K_THREAD_STACK_DEFINE(notify_stack, CONFIG_KOROBAR_LINK_STACK_SIZE);
 static struct k_work_q notify_q;
 
+/* 列が溢れたとき。 捨てるのは移動（REL）を優先し、ボタンとキーの押す・離すを残す
+   （離すを捨てると、キーボードの側で押されたままになる） */
+static void queue_overflow(const struct notify_item *item) {
+    if (item->payload.type == INPUT_EV_REL) {
+        LOG_WRN("送る列が溢れた。 この移動を捨てる");
+        return;
+    }
+    struct notify_item held[CONFIG_KOROBAR_LINK_QUEUE_SIZE];
+    size_t n = 0;
+    while (n < ARRAY_SIZE(held) && k_msgq_get(&notify_msgq, &held[n], K_NO_WAIT) == 0) {
+        n++;
+    }
+    /* いちばん古い移動を捨てる。 移動が無ければいちばん古いもの */
+    size_t drop = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (held[i].payload.type == INPUT_EV_REL) {
+            drop = i;
+            break;
+        }
+    }
+    LOG_WRN("送る列が溢れた。 古い事象を 1 つ捨てる（type %d）", held[drop].payload.type);
+    for (size_t i = 0; i < n; i++) {
+        if (i != drop) {
+            k_msgq_put(&notify_msgq, &held[i], K_NO_WAIT);
+        }
+    }
+    k_msgq_put(&notify_msgq, item, K_NO_WAIT);
+}
+
 static void notify_cb(struct k_work *work) {
     struct notify_item item;
     while (k_msgq_get(&notify_msgq, &item, K_NO_WAIT) == 0) {
@@ -293,10 +322,7 @@ int korobar_link_report(uint8_t reg, uint8_t type, uint16_t code, int32_t value,
             .payload = {.type = type, .code = code, .value = value, .sync = sync ? 1 : 0},
         };
         if (k_msgq_put(&notify_msgq, &item, K_NO_WAIT) != 0) {
-            struct notify_item discarded;
-            LOG_WRN("送る列が溢れた。 古いものを捨てる");
-            k_msgq_get(&notify_msgq, &discarded, K_NO_WAIT);
-            k_msgq_put(&notify_msgq, &item, K_NO_WAIT);
+            queue_overflow(&item);
         }
         k_work_submit_to_queue(&notify_q, &notify_work);
         return 0;

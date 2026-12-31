@@ -1,0 +1,34 @@
+/*
+ * つなぎ方ごとの設定。 3 秒まで直接、3 秒からキーボードの子機（module/ の korobar_link_active）。 直接の速さを
+ * 200 % にしても、子機の速さは 100 % のまま（どちらも加速 0 %）
+ *   0 秒 直接の加速 −50  0.1 秒 直接の速さ +100  3.2 秒 子機の加速 −50
+ */
+#include "../common.dtsi"
+
+&kscan {
+    events = <ZMK_MOCK_PRESS(0,0,10) ZMK_MOCK_RELEASE(0,0,90)
+              ZMK_MOCK_PRESS(0,1,10) ZMK_MOCK_RELEASE(0,1,3090)
+              ZMK_MOCK_PRESS(0,0,10) ZMK_MOCK_RELEASE(0,0,2500)>;
+};
+
+/ {
+    ball_a: ball_a { compatible = "zmk,input-mock"; event-startup-delay = <1000>; event-period = <50>;
+        events = MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0); };
+    ball_b: ball_b { compatible = "zmk,input-mock"; event-startup-delay = <4000>; event-period = <50>;
+        events = MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0); };
+    BALL_LISTENER(la, ball_a)
+    BALL_LISTENER(lb, ball_b)
+
+    keymap {
+        compatible = "zmk,keymap";
+        base { bindings = <&korobar_set KOROBAR_P_ACCEL (-50) &korobar_set KOROBAR_P_SPEED 100 &none &none
+                           &none &none &none &none>; };
+        l1 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l2 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l3 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l4 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l5 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l6 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        prec { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+    };
+};

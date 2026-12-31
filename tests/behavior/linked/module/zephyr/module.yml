@@ -1,0 +1,3 @@
+name: korobar-test-linked
+build:
+  cmake: .

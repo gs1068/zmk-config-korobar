@@ -111,6 +111,15 @@ static int drag_lock_init(const struct device *dev) {
     return 0;
 }
 
+void korobar_drag_lock_reset(void) {
+    k_work_cancel_delayable(&arm_work);
+    if (state == DRAG_ARMED || state == DRAG_LOCKED) {
+        korobar_led_drag_lock(false);
+    }
+    /* 押したままなら、離したときは何も送らない（HID はもう消えている） */
+    state = state == DRAG_HELD || state == DRAG_ARMED ? DRAG_UNLOCKING : DRAG_IDLE;
+}
+
 /* LED が無いとき（連携の中央）の受け口 */
 __weak void korobar_led_drag_lock(bool on) {}
 

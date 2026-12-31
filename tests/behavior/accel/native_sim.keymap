@@ -1,0 +1,39 @@
+/*
+ * 加速の強さ。 速く動かす（10 ms ごとに 30 カウント = 3000 カウント/秒・speed-high）と、強さ 50 % で 0.57 倍、
+ * 強さ 100 % で 0.81 倍になる。 ゆっくり（10 ms ごとに 3 カウント = 300 カウント/秒）はどちらも 0.33 倍
+ *   0 秒〜 強さ 50 %  2 秒 強さ +50（100 %）
+ */
+#include "../common.dtsi"
+
+&kscan {
+    events = <ZMK_MOCK_PRESS(0,0,2000) ZMK_MOCK_RELEASE(0,0,2500)>;
+};
+
+/ {
+    slow_a: slow_a { compatible = "zmk,input-mock"; event-startup-delay = <200>; event-period = <10>;
+        events = MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0),
+                 MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0); };
+    fast_a: fast_a { compatible = "zmk,input-mock"; event-startup-delay = <1000>; event-period = <10>;
+        events = MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0); };
+    slow_b: slow_b { compatible = "zmk,input-mock"; event-startup-delay = <2300>; event-period = <10>;
+        events = MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0),
+                 MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0), MOVE(3, 0); };
+    fast_b: fast_b { compatible = "zmk,input-mock"; event-startup-delay = <3500>; event-period = <10>;
+        events = MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0); };
+    BALL_LISTENER(la, slow_a)
+    BALL_LISTENER(lb, fast_a)
+    BALL_LISTENER(lc, slow_b)
+    BALL_LISTENER(ld, fast_b)
+
+    keymap {
+        compatible = "zmk,keymap";
+        base { bindings = <&korobar_set KOROBAR_P_ACCEL 50 &none &none &none &none &none &none &none>; };
+        l1 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l2 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l3 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l4 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l5 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l6 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        prec { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+    };
+};

@@ -63,6 +63,7 @@ int32_t korobar_profile_get(uint8_t p) { return p < KOROBAR_P_COUNT ? cache[prof
 /* LED が無いとき（数で示さないとき）の受け口 */
 __weak void korobar_led_orient(uint8_t v) {}
 __weak void korobar_led_count(uint8_t n) {}
+__weak void korobar_led_refresh(void) {}
 
 /* 値が変わったときに目に見える知らせ。 置き方と加速の段は、その番号の数だけ LED を点滅させる */
 static void on_changed(uint8_t id, int32_t v) {
@@ -76,6 +77,10 @@ static void on_changed(uint8_t id, int32_t v) {
         /* 0〜100 % を 1〜5 回の点滅で示す（設定の層でつまみを回したときの手応え） */
         LOG_INF("加速 %d%%", v);
         korobar_led_count((uint8_t)(1 + v / 25));
+        break;
+    case KOROBAR_SET_LED:
+        /* 点けたまま・消すは次の決め直しを予約しないので、すぐ決め直す */
+        korobar_led_refresh();
         break;
     default:
         break;

@@ -167,4 +167,8 @@ void korobar_hid_forward_reset(void) {
     sent_count = 0;
     sent_buttons = 0;
     k_mutex_unlock(&lock);
+    korobar_drag_lock_reset();
 }
+
+/* ドラッグロックが無いファームの代わり */
+__weak void korobar_drag_lock_reset(void) {}

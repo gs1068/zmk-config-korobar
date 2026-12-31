@@ -2,8 +2,10 @@
 
 #include <math.h>
 
-void accel_init(const struct accel_curve *curve, struct accel_state *state) {
-    *state = (struct accel_state){.factor = curve->min_factor};
+void accel_init(const struct accel_curve *curve, struct accel_state *state, int64_t now_ms) {
+    /* 始めた時刻を入れておく。 0 のままだと同じレポートの続き（Y）でもう一度初期化して、X
+     * の履歴を消す */
+    *state = (struct accel_state){.factor = curve->min_factor, .last_sync_ms = now_ms};
 }
 
 int32_t accel_factor(const struct accel_curve *curve, int32_t speed) {
@@ -55,7 +57,7 @@ static void on_sync(const struct accel_curve *curve, struct accel_state *state, 
 int32_t accel_apply(const struct accel_curve *curve, struct accel_state *state, bool is_x,
                     int32_t value, bool sync, int64_t now_ms) {
     if (now_ms - state->last_sync_ms > ACCEL_IDLE_MS) {
-        accel_init(curve, state);
+        accel_init(curve, state, now_ms);
     }
 
     int32_t out;

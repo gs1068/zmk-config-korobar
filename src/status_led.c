@@ -183,6 +183,8 @@ void korobar_led_count(uint8_t n) {
     k_work_submit(&kick_work);
 }
 
+void korobar_led_refresh(void) { k_work_submit(&kick_work); }
+
 void korobar_led_drag_lock(bool on) {
     atomic_set(&drag_locked, on);
     k_work_submit(&kick_work);

@@ -1,0 +1,3 @@
+s/.*hid_mouse_movement_set: //p
+s/.*zmk_hid_mouse_button_\(press: Button [0-9]\).*/\1/p
+s/.*\(orient[a-z_]*: .*\)/\1/p

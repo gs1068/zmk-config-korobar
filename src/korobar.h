@@ -13,6 +13,8 @@
 void korobar_led_drag_lock(bool on);
 /* n 回点滅する（切り替えた番号を数で示す） */
 void korobar_led_count(uint8_t n);
+/* LED の点け方の設定が変わったら、すぐ決め直す */
+void korobar_led_refresh(void);
 /* 置き方を切り替えた（include/dt-bindings/korobar/orient.h の KOROBAR_ORIENT_*） */
 void korobar_led_orient(uint8_t orient);
 /* 寝る前に消し、もう点けない（src/sleep.c） */
@@ -40,6 +42,8 @@ int korobar_link_report(uint8_t reg, uint8_t type, uint16_t code, int32_t value,
 
 /* つながった・離れたとき、手元の HID の状態と送った記録を消す（src/hid_forward.c） */
 void korobar_hid_forward_reset(void);
+/* つながりが変わって HID を消したとき、ドラッグロックも外す（LED も消す） */
+void korobar_drag_lock_reset(void);
 
 /* キーボードとつながった・離れた。 キーボード接続時の層を効かせる・外し、離れたら合わせた層も外す
    （src/behavior_follow_layer.c） */
