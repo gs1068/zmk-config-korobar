@@ -57,10 +57,9 @@
 ## 組む
 
 ```sh
-task setup:fork   # 初回だけ
+task setup:fork   # 初回だけ（task setup:upstream も）
 task build        # build/korobar.uf2・korobar_dongle.uf2
-task test         # BabbleSim で KOROBAR・キーボード・パソコンをつないで照合
-task check        # 整形・Lint・ピンの照合
+task check        # 整形・Lint・単体試験・ピンの照合
 ```
 
 ## もっと詳しく
@@ -71,5 +70,6 @@ task check        # 整形・Lint・ピンの照合
 | [本体の操作](docs/operation.md) | 出荷時の割り当て・LED・切る／寝る／起きる・押して話す |
 | [キーボードとつなぐ](docs/keyboard.md) | 子機にする手順と仕組み |
 | [USB の受信機](docs/dongle.md) | もう 1 枚の XIAO を受信機にする |
+| [開発](docs/development.md) | 置き場所・検査と試験 |
 
 <sub>PAW3222 のドライバ（`src/paw3222.c`）は sekigon-gonnoc/zmk-driver-paw3222 の写しに手を加えたもの（Apache-2.0）。 ほかは MIT。</sub>

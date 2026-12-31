@@ -1,17 +1,13 @@
 /*
  * 状態の LED（dts/bindings/korobar,status-led.yaml）。 手前の長い側面の窓の、赤の LED 1 個。
  *
- *   続く状態   ドラッグロック ＞ 設定 ＞ 玉スクロール ＞ 精密 ＞ 充電中
- * の、上にあるものの点け方（*-style） 数の点滅
- * 接続先・置き方を切り替えたら、その番号の数だけ点滅する（korobar_led_count） 電池 low-battery-pct
- * % を切ったら、LOW_EVERY_MS ごとに 1 回短く点ける（充電中は点けない）
+ *   続く状態: ドラッグロック ＞ 設定の層 ＞ 玉スクロール ＞ 精密 ＞ 充電中 の、上にあるものの点け方
+ *   数の点滅: 接続先・置き方を切り替えたら、その番号の数だけ点滅する（korobar_led_count）
+ *   電池: low-battery-pct % を切ったら、LOW_EVERY_MS ごとに 1 回短く点ける（充電中は点けない）
  *
- * 数の点滅の間は続く状態を止め、終わったら戻す。 入力が止まって ZMK
- * が休む（idle）と、充電中のほかは消す。 寝る前に korobar_led_off で消す（System OFF
- * でもピンの出力は残るので、点いたまま寝ると点きっぱなしになる）。
- *
- * 連携の周辺はレイヤーを持たない（キーマップは中央）ので、レイヤーは見ない。
- * 点滅の長さは実機で詰める（未確認）。
+ * 数の点滅の間は続く状態を止め、終わったら戻す。 入力が止まって ZMK が休む（idle）と、充電中のほかは
+ * 消す。 寝る前に korobar_led_off で消す（System OFF でもピンの出力は残る）。
+ * 層の番号は devicetree に書いた層の id（ZMK の &mo と同じ）。 点滅の長さは実機で詰める（未確認）。
  */
 #define DT_DRV_COMPAT korobar_status_led
 
@@ -21,24 +17,19 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/atomic.h>
 
-#include <dt-bindings/korobar/led.h>
 #include <zmk/battery.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/activity_state_changed.h>
-#if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL) || !IS_ENABLED(CONFIG_ZMK_SPLIT)
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/keymap.h>
-#define HAS_LAYERS 1
-#else
-#define HAS_LAYERS 0
-#endif
 #if IS_ENABLED(CONFIG_ZMK_BLE)
 #include <zmk/events/ble_active_profile_changed.h>
 #endif
 
-#include "korobar.h"
-
+#include <dt-bindings/korobar/led.h>
 #include <dt-bindings/korobar/settings.h>
+
+#include "korobar.h"
 
 BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) == 1, "korobar,status-led は 1 個だけ");
 
@@ -82,19 +73,20 @@ static void light(bool on) {
     }
 }
 
-#if HAS_LAYERS
-static bool layer_on(int layer) { return layer >= 0 && zmk_keymap_layer_active(layer); }
-#endif
+/* devicetree の層（-1 で見ない）が効いているか */
+static bool layer_on(int layer) {
+    return layer >= 0 && zmk_keymap_layer_active((zmk_keymap_layer_id_t)layer);
+}
 
 /* ドラッグロック・玉スクロール・精密の点け方（KOROBAR の設定の LED） */
 static int state_style(void) {
     switch (korobar_setting_get(KOROBAR_SET_LED)) {
     case KOROBAR_LED_STATE_OFF:
-        return KOROBAR_LED_OFF;
+        return KOROBAR_LED_STYLE_OFF;
     case KOROBAR_LED_STATE_ON:
-        return KOROBAR_LED_ON;
+        return KOROBAR_LED_STYLE_ON;
     default:
-        return KOROBAR_LED_PULSE;
+        return KOROBAR_LED_STYLE_PULSE;
     }
 }
 
@@ -104,22 +96,17 @@ static int base_style(void) {
         if (atomic_get(&drag_locked)) {
             return state_style();
         }
-#if HAS_LAYERS
         if (layer_on(DT_PROP(NODE, settings_layer))) {
             return DT_PROP(NODE, settings_style);
         }
-        if (layer_on(DT_PROP(NODE, scroll_layer))) {
+        if (layer_on(DT_PROP(NODE, scroll_layer)) || layer_on(DT_PROP(NODE, precision_layer))) {
             return state_style();
         }
-        if (layer_on(DT_PROP(NODE, precision_layer))) {
-            return state_style();
-        }
-#endif
     }
     if (atomic_get(&charging)) {
         return DT_PROP(NODE, charging_style);
     }
-    return KOROBAR_LED_OFF;
+    return KOROBAR_LED_STYLE_OFF;
 }
 
 static void step(struct k_work *work);
@@ -138,15 +125,15 @@ static void step(struct k_work *work) {
         return;
     }
     switch (base_style()) {
-    case KOROBAR_LED_ON:
+    case KOROBAR_LED_STYLE_ON:
         light(true);
         break;
-    case KOROBAR_LED_SLOW:
+    case KOROBAR_LED_STYLE_SLOW:
         base_lit = !base_lit;
         light(base_lit);
         k_work_reschedule(&step_work, K_MSEC(SLOW_MS));
         break;
-    case KOROBAR_LED_PULSE:
+    case KOROBAR_LED_STYLE_PULSE:
         base_lit = !base_lit;
         light(base_lit);
         k_work_reschedule(&step_work, K_MSEC(base_lit ? PULSE_ON_MS : PULSE_OFF_MS));
@@ -161,7 +148,7 @@ static void step(struct k_work *work) {
 static void kick(struct k_work *work) {
     const atomic_val_t n = atomic_set(&pending_count, 0);
     if (n > 0) {
-        count_left = n;
+        count_left = (uint8_t)n;
         count_lit = false;
         light(false);
         k_work_reschedule(&step_work, K_MSEC(COUNT_LEAD_MS));
@@ -239,17 +226,16 @@ static int on_event(const zmk_event_t *eh) {
 
 ZMK_LISTENER(korobar_status_led, on_event);
 ZMK_SUBSCRIPTION(korobar_status_led, zmk_activity_state_changed);
-#if HAS_LAYERS
 ZMK_SUBSCRIPTION(korobar_status_led, zmk_layer_state_changed);
-#endif
 #if IS_ENABLED(CONFIG_ZMK_BLE) && DT_PROP(NODE, count_profile)
 ZMK_SUBSCRIPTION(korobar_status_led, zmk_ble_active_profile_changed);
 #endif
 
-#if DT_PROP(NODE, count_orient)
-/* 置き方を切り替えた（src/behavior_orient.c）。 右手 1・左手 2・縦置き 3 */
-void korobar_led_orient(uint8_t orient) { korobar_led_count(orient + 1); }
-#endif
+void korobar_led_orient(uint8_t orient) {
+    if (DT_PROP(NODE, count_orient)) {
+        korobar_led_count(orient + 1);
+    }
+}
 
 static int status_led_init(void) {
     if (!device_is_ready(leds)) {

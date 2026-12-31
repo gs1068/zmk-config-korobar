@@ -1,26 +1,24 @@
 /*
  * スイッチのキースキャンを包む（dts/bindings/korobar,kscan-filter.yaml）。
  *
- *   置き方: スイッチの位置 → 役割の位置（横置き右手はそのまま・左手と縦置きは表で移す）。
- *           押したときの役割の位置を覚えて、離すときも同じ位置で出す（押している間に置き方を変えても対になる）。
- *           縦置きで 2
- * つのスイッチが同じ位置を受け持つときは、数を数えて最初の押すと最後の離すだけ出す。
- *   押されっぱなし: ignore-held の位置のスイッチが ignore-held-ms
- * 押されたままなら、離したことにして、
+ *   置き方: スイッチの位置 → 役割の位置（src/lib/orient.h）。 押したときの役割の位置を覚えて、
+ *           離すときも同じ位置で出す（押している間に置き方を変えても対になる）。
+ *   押されっぱなし: ignore-held の位置のスイッチが ignore-held-ms 押されたままなら、離したことにして、
  *           指を離すまで無視する（握ったときや、キーボードの縁に当てて置いたときに押し続けないため）。
  *
  * キースキャンのコールバックは装置を渡さないので、1 個だけ持てる。
  */
 #define DT_DRV_COMPAT korobar_kscan_filter
 
+#include <errno.h>
+
 #include <zephyr/device.h>
 #include <zephyr/drivers/kscan.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
-#include <dt-bindings/korobar/orient.h>
-
 #include "korobar.h"
+#include "lib/orient.h"
 
 LOG_MODULE_REGISTER(korobar_kscan_filter, CONFIG_ZMK_LOG_LEVEL);
 
@@ -29,8 +27,19 @@ BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) == 1, "korobar,kscan-filter 
 #define NODE DT_DRV_INST(0)
 #define N DT_PROP_LEN(NODE, positions)
 
+/* positions の値は ZMK の RC(行, 列) */
+#define RC_ROW(rc) ((rc) >> 8)
+#define RC_COL(rc) ((rc) & 0xFF)
+#define RC_OF(row, col) ((uint16_t)(((row) << 8) | (col)))
+
+BUILD_ASSERT(N <= UINT8_MAX, "positions は 255 個まで");
 BUILD_ASSERT(DT_PROP_LEN(NODE, left_hand) == N, "left-hand は positions と同じ数");
 BUILD_ASSERT(DT_PROP_LEN(NODE, vertical) == N, "vertical は positions と同じ数");
+#define CHECK_POS(node, prop, i)                                                                   \
+    BUILD_ASSERT(DT_PROP_BY_IDX(node, prop, i) < N, #prop " の値は positions の数より小さくする");
+DT_FOREACH_PROP_ELEM(NODE, left_hand, CHECK_POS)
+DT_FOREACH_PROP_ELEM(NODE, vertical, CHECK_POS)
+DT_FOREACH_PROP_ELEM(NODE, ignore_held, CHECK_POS)
 
 static const uint16_t positions[] = DT_PROP(NODE, positions);
 static const uint8_t left_hand[] = DT_PROP(NODE, left_hand);
@@ -51,26 +60,9 @@ struct key {
 static struct key keys[N];
 static uint8_t role_count[N];
 
-/* __weak: 置き方の behavior が無いときは横置き右手 */
-__weak uint8_t korobar_orient_get(void) { return KOROBAR_ORIENT_RIGHT; }
-
-static uint8_t role_of(uint8_t pos) {
-    switch (korobar_orient_get()) {
-    case KOROBAR_ORIENT_LEFT:
-        return left_hand[pos];
-    case KOROBAR_ORIENT_VERTICAL:
-        return vertical[pos];
-    default:
-        return pos;
-    }
-}
-
 static void emit(uint8_t role, bool pressed) {
-    if (pressed ? role_count[role]++ != 0 : --role_count[role] != 0) {
-        return;
-    }
-    if (out != NULL) {
-        out(self, positions[role] >> 8, positions[role] & 0xff, pressed);
+    if (orient_role_count(role_count, role, pressed) && out != NULL) {
+        out(self, RC_ROW(positions[role]), RC_COL(positions[role]), pressed);
     }
 }
 
@@ -94,7 +86,7 @@ static void on_held(struct k_work *work) {
 }
 
 static void on_inner(const struct device *dev, uint32_t row, uint32_t column, bool pressed) {
-    const uint16_t rc = (row << 8) | column;
+    const uint16_t rc = RC_OF(row, column);
     for (uint8_t pos = 0; pos < N; pos++) {
         if (positions[pos] != rc) {
             continue;
@@ -106,7 +98,7 @@ static void on_inner(const struct device *dev, uint32_t row, uint32_t column, bo
         k->pressed = pressed;
         if (pressed) {
             k->ignored = false;
-            k->role = role_of(pos);
+            k->role = orient_role(korobar_orient_get(), pos, left_hand, vertical);
             emit(k->role, true);
             if (ignores_held(pos)) {
                 k_work_reschedule(&k->held_work, K_MSEC(DT_PROP(NODE, ignore_held_ms)));

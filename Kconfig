@@ -1,51 +1,125 @@
-config KOROBAR_INPUT_PROCESSOR_ACCEL
-	bool "玉の速さで移動量に倍率を掛ける入力プロセッサ"
-	default y
-	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_ACCEL_ENABLED
+# KOROBAR のファームの部品。 devicetree にノードがあれば入る（DT_HAS_*_ENABLED）。
+# 設定を読む部品は KOROBAR_SETTINGS を選ぶ。
 
-# 玉のセンサー（src/paw3222.c・sekigon-gonnoc/zmk-driver-paw3222 の写しに Y の分解能を足したもの）。
-menuconfig PAW3222
-	bool "PAW3222 mouse optical sensor"
+menu "KOROBAR"
+
+# ---- センサー・スイッチ ----
+
+config KOROBAR_PAW3222
+	bool "玉のセンサー PAW3222（src/paw3222.c）"
+	default y
+	depends on DT_HAS_PIXART_PAW3222_ENABLED
 	select SPI
 	help
-	  Enable PAW3222 mouse optical sensor.
-
-config KOROBAR_BEHAVIOR_DRAG_LOCK
-	bool "左クリックの長押しで押したままにするドラッグロック"
-	default y
-	depends on DT_HAS_KOROBAR_BEHAVIOR_DRAG_LOCK_ENABLED
-
-config KOROBAR_STATUS_LED
-	bool "手前の側面の窓の LED でドラッグロック・レイヤー・接続先・置き方・充電・電池を示す"
-	default y
-	depends on DT_HAS_KOROBAR_STATUS_LED_ENABLED
-	depends on ZMK_BATTERY_REPORTING
-	select GPIO
-	select LED
-	select LED_GPIO
-
-config KOROBAR_INPUT_PROCESSOR_AXIS_SNAP
-	bool "玉スクロールの軸を 1 つに固定する入力プロセッサ"
-	default y
-	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_AXIS_SNAP_ENABLED
-
-config KOROBAR_ORIENT
-	bool "置き方（横置き右手・左手・縦置き）を選んで残す behavior"
-	default y
-	depends on DT_HAS_KOROBAR_BEHAVIOR_ORIENT_ENABLED
-
-config KOROBAR_INPUT_PROCESSOR_ORIENT
-	bool "置き方に合わせて玉の向きを回す入力プロセッサ"
-	default y
-	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_ORIENT_ENABLED
+	  sekigon-gonnoc/zmk-driver-paw3222 を元に、Y の分解能を別に持てるようにしたもの
 
 config KOROBAR_KSCAN_FILTER
 	bool "置き方でボタンの役割を入れ替え、押されっぱなしを無視するキースキャン"
 	default y
 	depends on DT_HAS_KOROBAR_KSCAN_FILTER_ENABLED
 	select KSCAN
+	select KOROBAR_SETTINGS
 
-# 単体のファームをキーボードの周辺にもする（src/split_link.c）。 boards/shields/korobar/Kconfig.defconfig で有効にする。
+# ---- 入力プロセッサ ----
+
+config KOROBAR_INPUT_PROCESSOR_ACCEL
+	bool "玉の速さで移動量に倍率を掛ける入力プロセッサ"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_ACCEL_ENABLED
+	select KOROBAR_SETTINGS
+
+config KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL
+	bool "つまみを速く回したときだけホイールの送りを大きくする入力プロセッサ"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL_ENABLED
+	select KOROBAR_SETTINGS
+
+config KOROBAR_INPUT_PROCESSOR_AXIS_SNAP
+	bool "玉スクロールの軸を 1 つに固定する入力プロセッサ"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_AXIS_SNAP_ENABLED
+
+config KOROBAR_INPUT_PROCESSOR_ORIENT
+	bool "置き方に合わせて玉の向きを回す入力プロセッサ"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_ORIENT_ENABLED
+	select KOROBAR_SETTINGS
+
+config KOROBAR_INPUT_PROCESSOR_HID_FORWARD
+	bool "KOROBAR から届いたキーをキーボードの HID のキーにする（キーボードの側）"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_HID_FORWARD_ENABLED
+
+# ---- behavior ----
+
+config KOROBAR_BEHAVIOR_ORIENT
+	bool "置き方（横置き右手・左手・縦置き）を選んで残す behavior（&korobar_orient）"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_ORIENT_ENABLED
+	select KOROBAR_SETTINGS
+
+config KOROBAR_BEHAVIOR_DRAG_LOCK
+	bool "左クリックの長押しで押したままにするドラッグロック"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_DRAG_LOCK_ENABLED
+	select KOROBAR_SETTINGS
+
+config KOROBAR_BEHAVIOR_SETTING
+	bool "いまのつなぎ方の KOROBAR の設定を幅ずつ変える behavior（&korobar_set）"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_SETTING_ENABLED
+	select KOROBAR_SETTINGS
+
+config KOROBAR_BEHAVIOR_HOST_NEXT
+	bool "接続先を 1 → 2 → 3 と次へ進める behavior（&korobar_host）"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_HOST_NEXT_ENABLED && ZMK_BLE
+
+config KOROBAR_BEHAVIOR_LINK
+	bool "キーボードとつなぎ直す・やめる behavior（&korobar_link）"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_LINK_ENABLED
+
+config KOROBAR_BEHAVIOR_FOLLOW_LAYER
+	bool "キーボードの層に合わせる behavior（&korobar_klayer）"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_FOLLOW_LAYER_ENABLED
+
+config KOROBAR_BEHAVIOR_SOFT_OFF
+	bool "左右クリックが離れるのを待ってから切る behavior（&korobar_off）"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_SOFT_OFF_ENABLED && KOROBAR_SLEEP
+
+# ---- 本体 ----
+
+config KOROBAR_SETTINGS
+	bool "KOROBAR だけの設定（置き方・速さ・加速・精密・つまみの加速・LED・ドラッグロック）"
+
+config KOROBAR_SETTINGS_SAVE_DELAY_MS
+	int "本体の操作で変えた設定を残すまでの待ち（ms）"
+	default 1000
+	depends on KOROBAR_SETTINGS
+	help
+	  設定の層でつまみを回している間はフラッシュに書かず、止まってからまとめて書く
+
+config KOROBAR_STATUS_LED
+	bool "手前の側面の窓の LED でドラッグロック・層・接続先・置き方・充電・電池を示す"
+	default y
+	depends on DT_HAS_KOROBAR_STATUS_LED_ENABLED
+	depends on ZMK_BATTERY_REPORTING && !ZMK_SPLIT
+	select GPIO
+	select LED
+	select LED_GPIO
+	select KOROBAR_SETTINGS
+
+config KOROBAR_SLEEP
+	bool "寝るのを ZMK の soft off にまとめる（起こし手だけで起きる）"
+	default y
+	depends on DT_HAS_KOROBAR_SLEEP_ENABLED && ZMK_PM_SOFT_OFF
+
+# ---- キーボードとのつながり ----
+
+# 単体のファームをキーボードの周辺にもする（src/split_link.c）。 boards/shields/korobar/Kconfig.defconfig で有効にする
 menuconfig KOROBAR_LINK
 	bool "単体のファームが、ZMK のキーボード（分割の中央）の周辺にも自動でなる"
 	depends on ZMK_BLE && !ZMK_SPLIT
@@ -71,46 +145,14 @@ config KOROBAR_HID_FORWARD
 
 endif
 
-config KOROBAR_BEHAVIOR_LINK
-	bool "キーボードとつなぎ直す・やめる behavior"
-	default y
-	depends on DT_HAS_KOROBAR_BEHAVIOR_LINK_ENABLED
+# ---- 検査（CI と試験） ----
 
-config KOROBAR_SLEEP
-	bool "寝るのを ZMK の soft off にまとめる（起こし手だけで起きる）"
-	default y
-	depends on DT_HAS_KOROBAR_SLEEP_ENABLED && ZMK_PM_SOFT_OFF
+config KOROBAR_WERROR
+	bool "KOROBAR のコードの警告をエラーにする"
+	help
+	  KOROBAR のソースだけに -Werror を付ける。 ZMK や他のモジュールの警告では止めない
 
-config KOROBAR_BEHAVIOR_SOFT_OFF
-	bool "左右クリックが離れるのを待ってから切る behavior"
-	default y
-	depends on DT_HAS_KOROBAR_BEHAVIOR_SOFT_OFF_ENABLED && KOROBAR_SLEEP
+config KOROBAR_ANALYZER
+	bool "KOROBAR のコードを GCC の静的解析（-fanalyzer）に掛ける（task check:analyze）"
 
-config KOROBAR_BEHAVIOR_FOLLOW_LAYER
-	bool "キーボードの層に合わせる behavior（&korobar_klayer）"
-	default y
-	depends on DT_HAS_KOROBAR_BEHAVIOR_FOLLOW_LAYER_ENABLED
-
-config KOROBAR_INPUT_PROCESSOR_HID_FORWARD
-	bool "KOROBAR から届いたキーをキーボードの HID のキーにする（キーボードの側）"
-	default y
-	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_HID_FORWARD_ENABLED
-
-config KOROBAR_SETTINGS
-	bool "KOROBAR だけの設定（置き方・加速の段・精密・つまみの加速・LED・ドラッグロック）を持つ"
-	default y if KOROBAR_ORIENT || KOROBAR_INPUT_PROCESSOR_ACCEL || KOROBAR_BEHAVIOR_DRAG_LOCK || KOROBAR_STATUS_LED || KOROBAR_BEHAVIOR_SETTING || KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL
-
-config KOROBAR_BEHAVIOR_SETTING
-	bool "KOROBAR の設定を 1 段ずつ変える behavior（&korobar_set）"
-	default y
-	depends on DT_HAS_KOROBAR_BEHAVIOR_SETTING_ENABLED
-
-config KOROBAR_BEHAVIOR_HOST_NEXT
-	bool "接続先を 1 → 2 → 3 と次へ進める behavior（&korobar_host）"
-	default y
-	depends on DT_HAS_KOROBAR_BEHAVIOR_HOST_NEXT_ENABLED && ZMK_BLE
-
-config KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL
-	bool "つまみを速く回したときだけホイールの送りを大きくする入力プロセッサ"
-	default y
-	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL_ENABLED
+endmenu

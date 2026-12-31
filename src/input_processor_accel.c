@@ -1,3 +1,9 @@
+/*
+ * 玉の速さで移動量に倍率を掛ける（dts/bindings/korobar,input-processor-accel.yaml）。
+ *
+ * 曲線は devicetree に書き、KOROBAR の設定（いまのつなぎ方）で変える。 速さは曲線ぜんたいに、
+ * 加速の強さは上げ幅に掛ける。 引数 KOROBAR_ACCEL_MODE_PRECISION（精密の層）では加速を切る。
+ */
 #define DT_DRV_COMPAT korobar_input_processor_accel
 
 #include <zephyr/device.h>
@@ -6,20 +12,20 @@
 
 #include <drivers/input_processor.h>
 
-#include "accel.h"
-#include "korobar.h"
-
 #include <dt-bindings/korobar/settings.h>
 
-/* KOROBAR の設定（いまのつなぎ方）で曲線を変える。 速さは曲線ぜんたいに、加速の強さは上げ幅に掛ける
- */
+#include "korobar.h"
+#include "lib/accel.h"
+#include "lib/fixed.h"
+
+#define PERCENT 100
+
 static struct accel_curve curve_of(const struct accel_curve *c) {
     const int32_t speed = korobar_profile_get(KOROBAR_P_SPEED);
     const int32_t strength = korobar_profile_get(KOROBAR_P_ACCEL);
     struct accel_curve out = *c;
-    out.min_factor = c->min_factor * speed / 100;
-    out.max_factor =
-        (c->min_factor + (c->max_factor - c->min_factor) * strength / 50) * speed / 100;
+    out.min_factor = c->min_factor * speed / PERCENT;
+    out.max_factor = fx_boost(c->min_factor, c->max_factor, strength) * speed / PERCENT;
     return out;
 }
 
@@ -30,22 +36,22 @@ static int accel_handle_event(const struct device *dev, struct input_event *even
     }
     const struct accel_curve *base = dev->config;
     struct accel_state *data = dev->data;
+    const bool is_x = event->code == INPUT_REL_X;
     if (param1 == KOROBAR_ACCEL_MODE_PRECISION) {
         /* 精密: 加速を切り、ゆっくり動かしたときの倍率（min-factor × 速さ）に精密の割合を掛ける
            （出荷時 0.33 × 33 % ≒ 0.11 倍）。 端数は持ち越す */
-        const int32_t factor = base->min_factor * korobar_profile_get(KOROBAR_P_SPEED) / 100 *
-                               korobar_profile_get(KOROBAR_P_PRECISION) / 100;
-        event->value = accel_scale(event->value, factor,
-                                   event->code == INPUT_REL_X ? &data->rem_x : &data->rem_y);
+        const int32_t factor = base->min_factor * korobar_profile_get(KOROBAR_P_SPEED) / PERCENT *
+                               korobar_profile_get(KOROBAR_P_PRECISION) / PERCENT;
+        event->value = fx_scale_rem(event->value, factor, 1, is_x ? &data->rem_x : &data->rem_y);
         return ZMK_INPUT_PROC_CONTINUE;
     }
     const struct accel_curve curve = curve_of(base);
-    event->value = accel_apply(&curve, data, event->code == INPUT_REL_X, event->value, event->sync,
-                               k_uptime_get());
+    event->value = accel_apply(&curve, data, is_x, event->value, event->sync, k_uptime_get());
     return ZMK_INPUT_PROC_CONTINUE;
 }
 
 static int accel_init_device(const struct device *dev) {
+    /* 立ち上げの直後を「止まっていた」扱いにする */
     accel_init(dev->config, dev->data, -ACCEL_IDLE_MS - 1);
     return 0;
 }

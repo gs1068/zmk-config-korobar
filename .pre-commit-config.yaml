@@ -1,5 +1,5 @@
 # コミットの前に機械で見る（入れるのは `pre-commit install`）。 同じものを CI（.github/workflows/check.yml）が回す。
-# C は ZMK 本家と同じ clang-format 18（.clang-format）、Web は web/ の npm run check。
+# C は ZMK 本家と同じ clang-format 18（.clang-format）と tools/check_repo.py、Web は web/ の npm run check。
 exclude: ^(build|web/node_modules|web/dist|web/src/proto|web/public/model)/
 
 repos:
@@ -21,6 +21,12 @@ repos:
 
   - repo: local
     hooks:
+      - id: repo-rules
+        name: リポジトリの決まり（tools/check_repo.py）
+        language: system
+        files: ^(src|include|dts|Kconfig|tools)/?
+        pass_filenames: false
+        entry: python3 tools/check_repo.py
       - id: web-check
         name: web（型・ESLint・stylelint・Prettier・未使用）
         language: system

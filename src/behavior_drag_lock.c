@@ -2,11 +2,11 @@
  * ドラッグロック（dts/bindings/korobar,behavior-drag-lock.yaml）。
  *
  *   押す        → すぐ bindings を押す（ふつうのクリックとドラッグは遅れない）
- *   長押しの時間（KOROBAR の設定）経つ → 玉が動いていなければ「離せばロック」にする（LED 橙）
+ *   長押しの時間（KOROBAR の設定）経つ → 玉が動いていなければ「離せばロック」にする（LED が点く）
  *   離す        → ロックなら押したまま。 そうでなければ離す
  *   ロック中に押す → 離す（その次の離すは捨てる）
  *
- * 玉の動きは全部の入力装置の REL_X / REL_Y で見る（連携の中央では input-split の先の玉）。
+ * 玉の動きは全部の入力装置の REL_X / REL_Y で見る。
  */
 #define DT_DRV_COMPAT korobar_behavior_drag_lock
 
@@ -17,13 +17,12 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
-#include <drivers/behavior.h>
-#include <zmk/behavior.h>
 #include <zmk/keymap.h>
 
-#include "korobar.h"
-
 #include <dt-bindings/korobar/settings.h>
+
+#include "behavior_common.h"
+#include "korobar.h"
 
 LOG_MODULE_REGISTER(korobar_drag_lock, CONFIG_ZMK_LOG_LEVEL);
 
@@ -98,13 +97,9 @@ static int drag_lock_released(struct zmk_behavior_binding *binding,
     return zmk_behavior_invoke_binding(&cfg->binding, event, false);
 }
 
-static const struct behavior_driver_api drag_lock_api = {
-    .binding_pressed = drag_lock_pressed,
-    .binding_released = drag_lock_released,
-#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
-    .get_parameter_metadata = zmk_behavior_get_empty_param_metadata,
-#endif
-};
+static const struct behavior_driver_api drag_lock_api = {.binding_pressed = drag_lock_pressed,
+                                                         .binding_released = drag_lock_released,
+                                                         KOROBAR_BEHAVIOR_NO_METADATA};
 
 static int drag_lock_init(const struct device *dev) {
     cfg = dev->config;
@@ -119,9 +114,6 @@ void korobar_drag_lock_reset(void) {
     /* 押したままなら、離したときは何も送らない（HID はもう消えている） */
     state = state == DRAG_HELD || state == DRAG_ARMED ? DRAG_UNLOCKING : DRAG_IDLE;
 }
-
-/* LED が無いとき（連携の中央）の受け口 */
-__weak void korobar_led_drag_lock(bool on) {}
 
 #define DRAG_LOCK_INST(n)                                                                          \
     static const struct drag_lock_config drag_lock_config_##n = {                                  \

@@ -1,14 +1,18 @@
 /*
  * Copyright 2024 Google LLC
  * Modifications Copyright 2025 sekigon-gonnoc
+ * Modifications Copyright 2026 The KOROBAR Contributors
  *
  * Original source code:
  * https://github.com/zephyrproject-rtos/zephyr/blob/19c6240b6865bcb28e1d786d4dcadfb3a02067a0/drivers/input/input_paw32xx.c
+ * via https://github.com/sekigon-gonnoc/zmk-driver-paw3222 (df652881)
  *
  * SPDX-License-Identifier: Apache-2.0
  *
- * sekigon-gonnoc/zmk-driver-paw3222（df652881）を取り込み、Y
- * 軸の解像度と、設定の再試行・止めるときの後始末を足した。
+ * 玉のセンサー PAW3222（dts/bindings/pixart,paw3222.yaml）。 元との違い:
+ *   ・Y の分解能を X と別に持てる（res-cpi-y）
+ *   ・分解能などの書き込みを CONFIGURE_TRIES 回まで試し直す
+ *   ・止めるとき（PM の SUSPEND）に動きの読み取りのタイマーと作業も止める
  */
 
 #include <stdint.h>
@@ -24,13 +28,9 @@
 #include <zephyr/pm/device_runtime.h>
 #include <zephyr/sys/util.h>
 
-#include "paw3222.h"
-
 LOG_MODULE_REGISTER(paw32xx, CONFIG_ZMK_LOG_LEVEL);
 
 #define DT_DRV_COMPAT pixart_paw3222
-
-#if DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)
 
 #define PAW32XX_PRODUCT_ID1 0x00
 #define PAW32XX_PRODUCT_ID2 0x01
@@ -66,6 +66,13 @@ LOG_MODULE_REGISTER(paw32xx, CONFIG_ZMK_LOG_LEVEL);
 
 #define RESET_DELAY_MS 50
 #define CONFIGURE_TRIES 3
+#define ID_TRIES 10
+#define ID_RETRY_MS 100
+#define MOTION_POLL_MS 15  /* 動いている間、割り込みを待たずに読む間隔 */
+#define POWER_SETTLE_MS 10 /* 電源を入れる前に切っておく時間 */
+#define POWER_ON_MS 500    /* 電源を入れてから話しかけるまで */
+#define POWER_CYCLE_MS 50  /* 製品の番号が違ったときに電源を切っておく時間 */
+#define CS_RELEASE_MS 50   /* CS を放してから */
 
 #define RES_STEP 38
 #define RES_MIN (16 * RES_STEP)
@@ -87,6 +94,7 @@ struct paw32xx_data {
     struct k_timer motion_timer;
 };
 
+/* 電源を入れ直す間、CS を下げておく（センサーが SPI の線から給電されないように） */
 static int paw32xx_force_cs(const struct device *dev, bool force_low) {
     const struct paw32xx_config *cfg = dev->config;
     const struct gpio_dt_spec *cs = NULL;
@@ -98,7 +106,7 @@ static int paw32xx_force_cs(const struct device *dev, bool force_low) {
 
     if (cs == NULL || cs->port == NULL || !device_is_ready(cs->port)) {
         LOG_ERR("CS GPIO not defined or not ready");
-        return ENODEV;
+        return -ENODEV;
     }
 
     ret = gpio_pin_set_dt(cs, force_low ? 1 : 0);
@@ -108,14 +116,6 @@ static int paw32xx_force_cs(const struct device *dev, bool force_low) {
     }
 
     return 0;
-}
-
-static inline int32_t _sign_extend(uint32_t value, uint8_t index) {
-    __ASSERT_NO_MSG(index <= 31);
-
-    uint8_t shift = 31 - index;
-
-    return (int32_t)(value << shift) >> shift;
 }
 
 static int paw32xx_read_reg(const struct device *dev, uint8_t addr, uint8_t *value) {
@@ -221,11 +221,8 @@ static int paw32xx_read_xy(const struct device *dev, int16_t *x, int16_t *y) {
         return ret;
     }
 
-    *x = rx_data[1];
-    *y = rx_data[3];
-
-    *x = _sign_extend(*x, PAW32XX_DATA_SIZE_BITS - 1);
-    *y = _sign_extend(*y, PAW32XX_DATA_SIZE_BITS - 1);
+    *x = (int16_t)sign_extend(rx_data[1], PAW32XX_DATA_SIZE_BITS - 1);
+    *y = (int16_t)sign_extend(rx_data[3], PAW32XX_DATA_SIZE_BITS - 1);
 
     return 0;
 }
@@ -284,7 +281,7 @@ static void paw32xx_motion_work_handler(struct k_work *work) {
     input_report_rel(data->dev, INPUT_REL_X, x, false, K_FOREVER);
     input_report_rel(data->dev, INPUT_REL_Y, y, true, K_FOREVER);
 
-    k_timer_start(&data->motion_timer, K_MSEC(15), K_NO_WAIT);
+    k_timer_start(&data->motion_timer, K_MSEC(MOTION_POLL_MS), K_NO_WAIT);
 }
 
 static void paw32xx_motion_handler(const struct device *gpio_dev, struct gpio_callback *cb,
@@ -302,7 +299,7 @@ static void paw32xx_motion_handler(const struct device *gpio_dev, struct gpio_ca
     k_work_submit(&data->motion_work);
 }
 
-int paw32xx_set_resolution(const struct device *dev, uint16_t res_cpi, uint16_t res_cpi_y) {
+static int paw32xx_set_resolution(const struct device *dev, uint16_t res_cpi, uint16_t res_cpi_y) {
     int ret;
 
     if (!IN_RANGE(res_cpi, RES_MIN, RES_MAX) || !IN_RANGE(res_cpi_y, RES_MIN, RES_MAX)) {
@@ -333,7 +330,7 @@ int paw32xx_set_resolution(const struct device *dev, uint16_t res_cpi, uint16_t 
     return 0;
 }
 
-int paw32xx_force_awake(const struct device *dev, bool enable) {
+static int paw32xx_force_awake(const struct device *dev, bool enable) {
     uint8_t val = enable ? 0 : OPERATION_MODE_SLP_MASK;
     int ret;
 
@@ -379,9 +376,7 @@ static int paw32xx_configure(const struct device *dev) {
     const struct paw32xx_config *cfg = dev->config;
     uint8_t val;
     int ret;
-    int retry_count = 10;
-
-    ARG_UNUSED(cfg);
+    int retry_count = ID_TRIES;
 
     while (retry_count--) {
         ret = paw32xx_read_reg(dev, PAW32XX_PRODUCT_ID1, &val);
@@ -389,7 +384,7 @@ static int paw32xx_configure(const struct device *dev) {
             if (retry_count == 0) {
                 return ret;
             }
-            k_sleep(K_MSEC(100));
+            k_sleep(K_MSEC(ID_RETRY_MS));
             continue;
         }
 
@@ -399,22 +394,22 @@ static int paw32xx_configure(const struct device *dev) {
             if (retry_count == 0) {
                 return -ENODEV;
             }
-#if DT_INST_NODE_HAS_PROP(0, power_gpios)
-            ret = paw32xx_force_cs(dev, true);
-            if (ret < 0) {
-                return ret;
-            }
+            if (cfg->power_gpio.port != NULL) {
+                ret = paw32xx_force_cs(dev, true);
+                if (ret < 0) {
+                    return ret;
+                }
 
-            gpio_pin_set_dt(&cfg->power_gpio, 0);
-            k_sleep(K_MSEC(50));
-            gpio_pin_set_dt(&cfg->power_gpio, 1);
+                gpio_pin_set_dt(&cfg->power_gpio, 0);
+                k_sleep(K_MSEC(POWER_CYCLE_MS));
+                gpio_pin_set_dt(&cfg->power_gpio, 1);
 
-            ret = paw32xx_force_cs(dev, false);
-            if (ret < 0) {
-                return ret;
+                ret = paw32xx_force_cs(dev, false);
+                if (ret < 0) {
+                    return ret;
+                }
             }
-#endif
-            k_sleep(K_MSEC(100));
+            k_sleep(K_MSEC(ID_RETRY_MS));
             continue;
         } else {
             break;
@@ -455,8 +450,7 @@ static int paw32xx_init(const struct device *dev) {
     k_work_init(&data->motion_work, paw32xx_motion_work_handler);
     k_timer_init(&data->motion_timer, paw32xx_motion_timer_handler, NULL);
 
-#if DT_INST_NODE_HAS_PROP(0, power_gpios)
-    if (gpio_is_ready_dt(&cfg->power_gpio)) {
+    if (cfg->power_gpio.port != NULL && gpio_is_ready_dt(&cfg->power_gpio)) {
         ret = paw32xx_force_cs(dev, true);
         if (ret != 0) {
             return ret;
@@ -468,7 +462,7 @@ static int paw32xx_init(const struct device *dev) {
             return ret;
         }
 
-        k_sleep(K_MSEC(10));
+        k_sleep(K_MSEC(POWER_SETTLE_MS));
 
         ret = gpio_pin_set_dt(&cfg->power_gpio, 1);
         if (ret != 0) {
@@ -476,16 +470,15 @@ static int paw32xx_init(const struct device *dev) {
             return ret;
         }
 
-        k_sleep(K_MSEC(500));
+        k_sleep(K_MSEC(POWER_ON_MS));
 
         ret = paw32xx_force_cs(dev, false);
         if (ret != 0) {
             return ret;
         }
 
-        k_sleep(K_MSEC(50));
+        k_sleep(K_MSEC(CS_RELEASE_MS));
     }
-#endif
 
     if (!gpio_is_ready_dt(&cfg->irq_gpio)) {
         LOG_ERR("%s is not ready", cfg->irq_gpio.port->name);
@@ -615,5 +608,3 @@ static int paw32xx_pm_action(const struct device *dev, enum pm_device_action act
                           &paw32xx_cfg_##n, POST_KERNEL, CONFIG_INPUT_INIT_PRIORITY, NULL);
 
 DT_INST_FOREACH_STATUS_OKAY(PAW32XX_INIT)
-
-#endif // DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)

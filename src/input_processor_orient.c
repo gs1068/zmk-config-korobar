@@ -1,9 +1,7 @@
 /*
  * 置き方に合わせて玉の向きを回す（dts/bindings/korobar,input-processor-orient.yaml）。
- *
- *   横置き・左手: 本体を 180° 回すので X・Y とも符号を返す
- *   縦置き: 本体を時計回りに 90° 回したとみて、画面の X = −本体の Y、画面の Y = 本体の X
- *           （どちら向きに立てるかは決まっていない・policy.operation「縦置きの操作」・未確認）
+ * 変換は src/lib/orient.h。 縦置きでどちら向きに立てるかは決まっていない
+ * （korobar の policy.operation「縦置きの操作」・未確認）。
  */
 #define DT_DRV_COMPAT korobar_input_processor_orient
 
@@ -12,30 +10,15 @@
 
 #include <drivers/input_processor.h>
 
-#include <dt-bindings/korobar/orient.h>
-
 #include "korobar.h"
+#include "lib/orient.h"
 
 static int orient_handle_event(const struct device *dev, struct input_event *event, uint32_t param1,
                                uint32_t param2, struct zmk_input_processor_state *state) {
     if (event->type != INPUT_EV_REL || (event->code != INPUT_REL_X && event->code != INPUT_REL_Y)) {
         return ZMK_INPUT_PROC_CONTINUE;
     }
-    switch (korobar_orient_get()) {
-    case KOROBAR_ORIENT_LEFT:
-        event->value = -event->value;
-        break;
-    case KOROBAR_ORIENT_VERTICAL:
-        if (event->code == INPUT_REL_X) {
-            event->code = INPUT_REL_Y;
-        } else {
-            event->code = INPUT_REL_X;
-            event->value = -event->value;
-        }
-        break;
-    default:
-        break;
-    }
+    orient_rel(korobar_orient_get(), INPUT_REL_X, INPUT_REL_Y, &event->code, &event->value);
     return ZMK_INPUT_PROC_CONTINUE;
 }
 

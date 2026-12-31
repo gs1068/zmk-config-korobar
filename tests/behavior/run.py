@@ -19,6 +19,10 @@ HERE = Path(__file__).resolve().parent
 MODULE = HERE.parents[1]
 APP = Path(os.environ.get("ZMK_FORK_APP", "/ws/zmk/app"))
 BUILD = Path(os.environ.get("TEST_BUILD_DIR", "/ws/build/tests-behavior"))
+# 表明・メモリの誤り（ASAN）・未定義の動作（UBSAN）で止め、KOROBAR のコードは警告もエラーにする
+SANITIZE = ["-DCONFIG_ASSERT=y", "-DCONFIG_ASAN=y", "-DCONFIG_UBSAN=y", "-DCONFIG_KOROBAR_WERROR=y"]
+# UBSAN は KOROBAR のコード（/src）の行だけを見る。 ZMK の試験用の部品（kscan_mock の 1 << 31 など）は対象外
+SANITIZER_ERROR = re.compile(r"^/src/\S+: runtime error:|AddressSanitizer|LeakSanitizer|ASSERTION FAIL")
 
 
 def run_case(case: Path, accept: bool) -> bool:
@@ -29,7 +33,7 @@ def run_case(case: Path, accept: bool) -> bool:
     with log.open("w") as f:
         r = subprocess.run(
             ["west", "build", "-p", "always", "-s", str(APP), "-d", str(out), "-b", "native_sim//zmk_test_mock",
-             "--", "-DCONFIG_ASSERT=y", f"-DZMK_CONFIG={case}", f"-DZMK_EXTRA_MODULES={';'.join(modules)}",
+             "--", *SANITIZE, f"-DZMK_CONFIG={case}", f"-DZMK_EXTRA_MODULES={';'.join(modules)}",
              f"-DEXTRA_CONF_FILE={HERE / 'common.conf'}"],
             stdout=f, stderr=subprocess.STDOUT, check=False,
         )  # fmt: skip
@@ -40,6 +44,12 @@ def run_case(case: Path, accept: bool) -> bool:
     flash.unlink(missing_ok=True)
     full = subprocess.run([str(out / "zephyr" / "zmk.exe"), f"-flash={flash}"],
                           capture_output=True, text=True, timeout=120, check=False)  # fmt: skip
+    bad = [ln for ln in (full.stdout + full.stderr).splitlines() if SANITIZER_ERROR.search(ln)]
+    if bad:
+        (out / "sanitizer.log").write_text(full.stdout + full.stderr)
+        print(f"FAILED: {case.name} で検出（{out / 'sanitizer.log'}）")
+        print("\n".join(bad[:10]))
+        return False
     lines = [re.sub(r".*> ", "", ln) for ln in full.stdout.splitlines()]
     (out / "full.log").write_text("\n".join(lines) + "\n")
     got = subprocess.run(

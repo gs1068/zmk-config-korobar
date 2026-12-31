@@ -8,7 +8,7 @@ description: |
     電池が少ない: low-battery-pct % を切ったら、10 秒ごとに 1 回短く点ける（充電中は点けない）
 
   入力が止まって ZMK が休む（idle）と、充電中のほかは消す。 寝る前に消す（src/sleep.c）。
-  点け方の値は include/dt-bindings/korobar/led.h（KOROBAR_LED_OFF・ON・SLOW・PULSE）。
+  点け方の値は include/dt-bindings/korobar/led.h（KOROBAR_LED_STYLE_OFF・ON・SLOW・PULSE）。
 
 compatible: "korobar,status-led"
 
@@ -44,11 +44,11 @@ properties:
   settings-style:
     type: int
     default: 2
-    description: 設定の層にいる間の点け方（既定 KOROBAR_LED_SLOW。 ほかの点けたままと見分ける）
+    description: 設定の層にいる間の点け方（既定 KOROBAR_LED_STYLE_SLOW。 ほかの点けたままと見分ける）
   charging-style:
     type: int
     default: 1
-    description: 充電中の点け方（既定 KOROBAR_LED_ON。 USB の電源なので電池を使わない）。 満ちたら消える
+    description: 充電中の点け方（既定 KOROBAR_LED_STYLE_ON。 USB の電源なので電池を使わない）。 満ちたら消える
   count-profile:
     type: boolean
     description: 接続先を切り替えたら、その番号（1〜3）の数だけ点滅する

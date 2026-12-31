@@ -34,7 +34,7 @@ LED は手前の長い側面の窓の赤 1 個（D10・ピンを上げると点�
 
 ```dts
 #include <dt-bindings/korobar/led.h>
-&status_led { scroll-style = <KOROBAR_LED_ON>; };  /* OFF・ON・SLOW・PULSE（2 秒ごとに 0.1 秒） */
+&status_led { scroll-style = <KOROBAR_LED_STYLE_ON>; };  /* OFF・ON・SLOW・PULSE（2 秒ごとに 0.1 秒） */
 ```
 
 電池で動く間は点けたままにしない（150 mAh を約 100 時間で使い切る・korobar の `spec.status_led` の LED_DECISION）。

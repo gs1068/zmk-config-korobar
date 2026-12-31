@@ -19,19 +19,25 @@ tasks:
         vars: {SHIELD: korobar_dongle, OUT: korobar_dongle}
 
   check:
-    desc: 機械の検査をまとめて回す（C の整形・web の型と Lint・ピンの照合）。 pre-commit と CI も同じものを見る
+    desc: 機械の検査をまとめて回す（C の整形・リポジトリの決まり・web の型と Lint と単体試験・ピンの照合）。 pre-commit と CI も同じものを見る
     cmds:
       - task: check:c
+      - task: check:repo
       - task: check:web
       - task: check:hw
 
   check:c:
     desc: C と見出しが ZMK 本家と同じ整形（.clang-format・clang-format 18）か
     cmds:
-      - uvx --from clang-format==18.1.8 clang-format --dry-run --Werror src/*.c src/*.h include/dt-bindings/korobar/*.h
+      - uvx --from clang-format==18.1.8 clang-format --dry-run --Werror src/*.[ch] src/lib/*.[ch] include/dt-bindings/korobar/*.h tests/unit/src/*.c
+
+  check:repo:
+    desc: 名前と置き場所の決まり（tools/check_repo.py）
+    cmds:
+      - python3 tools/check_repo.py
 
   check:web:
-    desc: 専用の設定ページ（web/）の型・ESLint・stylelint・Prettier・未使用
+    desc: 専用の設定ページ（web/）の型・ESLint・stylelint・Prettier・未使用・単体試験（vitest）
     dir: web
     cmds:
       - npm run check
@@ -65,6 +71,22 @@ tasks:
         export BSIM_OUT_PATH=/ws/tools/bsim BSIM_COMPONENTS_PATH=/ws/tools/bsim/components &&
         python3 /src/tests/ble/run.py {{.CLI_ARGS}}'
 
+  test:unit:
+    desc: 機器に頼らない計算（src/lib/）の単体試験（tests/unit・ztest・ASAN と UBSAN）
+    cmds:
+      - docker run --rm --platform linux/amd64 -v {{.UPSTREAM_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}} sh /src/tests/unit/run.sh
+
+  check:analyze:
+    desc: KOROBAR のコードを GCC の静的解析（-fanalyzer）に掛け、警告をエラーにして組む
+    cmds:
+      - >-
+        docker run --rm -v {{.FORK_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}} bash -euc '
+        cd /ws && west zephyr-export > /dev/null &&
+        west build -p -s zmk/app -d /ws/build/analyze -b xiao_ble//zmk -S studio-rpc-usb-uart
+        -- -DZMK_CONFIG=/src/config -DSHIELD=korobar -DZMK_EXTRA_MODULES=/src
+        -DCONFIG_KOROBAR_WERROR=y -DCONFIG_KOROBAR_ANALYZER=y > /ws/build/analyze.log 2>&1 ||
+        { grep -A12 "/src/src/.*\(warning\|error\):" /ws/build/analyze.log; exit 1; }'
+
   test:behavior:
     desc: パソコンの上の KOROBAR（native_sim・tests/behavior）で、速さ・加速・置き方・ドラッグロック・つなぎ方ごとの設定が動きを変えるかを照合する
     cmds:
@@ -79,7 +101,7 @@ tasks:
         docker run --rm --platform linux/amd64 -v {{.FORK_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}} bash -euc '
         cd /ws && west zephyr-export > /dev/null &&
         west build -p always -s zmk/app -d /ws/build/studio-sim -b native_sim//zmk_test_mock
-        -- -DZMK_CONFIG=/src/tests/studio/korobar "-DZMK_EXTRA_MODULES=/src;/src/tests/studio/sim_usb" > /ws/build/studio-sim.log 2>&1 &&
+        -- -DZMK_CONFIG=/src/tests/studio/korobar "-DZMK_EXTRA_MODULES=/src;/src/tests/studio/sim_usb" -DCONFIG_KOROBAR_WERROR=y > /ws/build/studio-sim.log 2>&1 &&
         rm -f /ws/build/studio-sim/flash.bin'
       - for: [write, verify]
         cmd: >-
@@ -113,6 +135,14 @@ tasks:
         cd /ws && (test -d .west || west init -l manifest) &&
         west config manifest.group-filter -- +babblesim && west update > /ws/update.log'
 
+  setup:upstream:
+    desc: キーボードの側を組む ZMK 本家（config/upstream.west.yml）を Docker のボリュームに用意する
+    cmds:
+      - >-
+        docker run --rm -v {{.UPSTREAM_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}} bash -euc '
+        mkdir -p /ws/manifest && cp /src/config/upstream.west.yml /ws/manifest/west.yml &&
+        cd /ws && (test -d .west || west init -l manifest) && west update > /ws/update.log'
+
   one:
     internal: true
     cmds:
@@ -121,5 +151,5 @@ tasks:
         docker run --rm -v {{.VOLUME | default .UPSTREAM_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src -v {{.ROOT_DIR}}/build:/out {{.IMAGE}} bash -euc '
         cd /ws && west zephyr-export > /dev/null &&
         west build -p -s zmk/app -d /ws/build/{{.OUT}} -b {{.BOARD | default "xiao_ble//zmk"}} {{if .SNIPPET}}-S {{.SNIPPET}}{{end}}
-        -- -DZMK_CONFIG=/src/{{.CONFIG | default "config"}} -DSHIELD={{.SHIELD}} -DZMK_EXTRA_MODULES=/src > /out/{{.OUT}}.log 2>&1;
+        -- -DZMK_CONFIG=/src/{{.CONFIG | default "config"}} -DSHIELD={{.SHIELD}} -DZMK_EXTRA_MODULES=/src -DCONFIG_KOROBAR_WERROR=y > /out/{{.OUT}}.log 2>&1;
         s=$?; cp /ws/build/{{.OUT}}/zephyr/zmk.uf2 /out/{{.OUT}}.uf2 2>/dev/null || true; exit $s'

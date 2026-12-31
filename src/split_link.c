@@ -1,13 +1,12 @@
 /*
  * 単体のファームを、使い手の ZMK キーボード（分割の中央）の周辺にもする。
  *
- * ZMK 本家の分割の周辺と同じ GATT のサービス（app/src/split/bluetooth/service.c と同じ
- * UUID・並び）を出し、 HID の知らせ（ZMK の ble.c・識別 0）とは別の広告のセットと別の識別（識別
- * 1）で知らせる。 キーボードは KOROBAR を分割の周辺と見てつなぎ、入力の事象（input-split の reg
- * 20）を受ける。 キーボードが入力の事象を受け始めたら、KOROBAR は自分のキーマップで解決した HID
- * の報告を パソコンへ送らずキーボードへ回す（src/hid_forward.c）。 離れたら手元の HID に戻る。
- * キーボードの層は behavior の実行で届き、同じ番号の KOROBAR
- * の層を効かせる（src/behavior_follow_layer.c）。
+ * ZMK 本家の分割の周辺と同じ GATT のサービス（app/src/split/bluetooth/service.c と同じ UUID・並び）を
+ * 出し、HID の知らせ（ZMK の ble.c・識別 0）とは別の広告のセットと別の識別（識別 1）で知らせる。
+ * キーボードは KOROBAR を分割の周辺と見てつなぎ、入力の事象（input-split の reg 20）を受ける。
+ * キーボードが入力の事象を受け始めたら、KOROBAR は自分のキーマップで解決した HID の報告をパソコンへ
+ * 送らずキーボードへ回す（src/hid_forward.c）。 離れたら手元の HID に戻る。 キーボードの層は
+ * behavior の実行で届き、KOROBAR の層を効かせる（src/behavior_follow_layer.c）。
  *
  * 識別を分ける理由: ZMK の ble.c は周辺の役の接続をどれもパソコン（接続先）とみなし、
  *   ・接続先が埋まっていると組を断る（pairing_accept）→ この接続だけ認証のコールバックを差し替える
@@ -19,6 +18,9 @@
  * 置き方（&korobar_orient）・つながり（&korobar_link）・層（&korobar_klayer）はキーボードから
  * behavior の実行（run behavior）で届く。
  */
+#include <stddef.h>
+#include <string.h>
+
 #include <zephyr/kernel.h>
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/conn.h>
@@ -36,9 +38,8 @@
 
 /*
  * ZMK 本家の分割の周辺の約束事（app/include/zmk/split/bluetooth/uuid.h・service.h）の写し。
- * KOROBAR は DYA Studio に対応した ZMK の fork で組み、キーボードは本家の ZMK で組む。 fork
- * の見出しを 読むと fork
- * の変更が混ざるので、本家の値をここに持つ（変えるときは本家の版を見て合わせる）。
+ * KOROBAR は DYA Studio に対応した ZMK の fork で組み、キーボードは本家の ZMK で組む。 fork の
+ * 見出しを読むと fork の変更が混ざるので、本家の値をここに持つ（変えるときは本家の版を見て合わせる）。
  */
 #define KOROBAR_SPLIT_UUID(num) BT_UUID_128_ENCODE(num, 0x0096, 0x7107, 0xc967, 0xc5cfb1c2482a)
 #define ZMK_SPLIT_BT_SERVICE_UUID KOROBAR_SPLIT_UUID(0x00000000)
@@ -81,9 +82,9 @@ LOG_MODULE_REGISTER(korobar_link, CONFIG_ZMK_LOG_LEVEL);
 BUILD_ASSERT(CONFIG_BT_ID_MAX >= 2, "キーボード用の識別が要る（CONFIG_BT_ID_MAX=2）");
 BUILD_ASSERT(CONFIG_BT_EXT_ADV_MAX_ADV_SET >= 2, "HID とキーボードで広告のセットが 2 つ要る");
 
-/* 広告の間隔（0.625 ms 単位）。 500〜600 ms。 キーボードは 60 ms ごとに 30 ms
-   聞くので数秒で見つかる見込み （推測）。 HID の知らせ（100〜150
-   ms）より遅くして、キーボードが無いときの電池の減りを抑える */
+/* 広告の間隔（0.625 ms 単位）。 500〜600 ms。 キーボードは 60 ms ごとに 30 ms 聞くので数秒で
+   見つかる見込み（推測）。 HID の知らせ（100〜150 ms）より遅くして、キーボードが無いときの電池の
+   減りを抑える */
 #define LINK_ADV_INT_MIN 0x0320
 #define LINK_ADV_INT_MAX 0x03C0
 
@@ -117,7 +118,9 @@ static K_WORK_DEFINE(adv_work, adv_cb);
 
 /* ---- GATT のサービス（ZMK の分割の周辺と同じ並び） ---- */
 
-static uint8_t position_state[16];
+/* 本家の position state の大きさ（キーの位置のビット。 KOROBAR は送らないので空のまま） */
+#define POSITION_STATE_LEN 16
+static uint8_t position_state[POSITION_STATE_LEN];
 static uint8_t num_of_positions;
 static struct zmk_split_run_behavior_payload run_payload;
 
@@ -167,8 +170,7 @@ static ssize_t write_run_behavior(struct bt_conn *conn, const struct bt_gatt_att
     return len;
 }
 
-/* 物理の配列の選択。 KOROBAR は 1 つだけなので受けて捨てる（キーボードは見つかるまで探すので置く）
- */
+/* 物理の配列の選択。 KOROBAR は 1 つだけなので受けて捨てる（キーボードは見つかるまで探すので置く） */
 static ssize_t read_phys_layout(struct bt_conn *conn, const struct bt_gatt_attr *attr, void *buf,
                                 uint16_t len, uint16_t offset) {
     uint8_t selected = 0;
@@ -183,8 +185,7 @@ static ssize_t write_phys_layout(struct bt_conn *conn, const struct bt_gatt_attr
     return len;
 }
 
-/* Zephyr の中だけの型の写し（ZMK の service.c と同じ）。 入力の事象の特性の reg を description
- * に載せる */
+/* Zephyr の中だけの型の写し（ZMK の service.c と同じ）。 入力の事象の特性の reg を description に載せる */
 struct gatt_cpf {
     uint8_t format;
     int8_t exponent;
@@ -229,40 +230,32 @@ BT_GATT_SERVICE_DEFINE(
                            BT_GATT_PERM_WRITE_ENCRYPT | BT_GATT_PERM_READ_ENCRYPT, read_phys_layout,
                            write_phys_layout, NULL), );
 
-/* 玉・ボタン・つまみを 1 つの特性で送る（include/dt-bindings/korobar/inputs.h に理由） */
-static const uint8_t input_regs[] = {KOROBAR_SPLIT_INPUT};
-static const struct bt_gatt_attr *input_attrs[ARRAY_SIZE(input_regs)]; /* 値の属性 */
+/* 玉・ボタン・つまみを 1 つの特性で送る（include/dt-bindings/korobar/inputs.h に理由）。
+   入力の事象の特性の値の属性 */
+static const struct bt_gatt_attr *input_attr;
 
-static void find_input_attrs(void) {
-    for (size_t i = 0; i + 3 < link_svc.attr_count; i++) {
-        const struct bt_gatt_attr *a = &link_svc.attrs[i];
-        if (bt_uuid_cmp(a->uuid, BT_UUID_GATT_CHRC) != 0 ||
-            bt_uuid_cmp(((struct bt_gatt_chrc *)a->user_data)->uuid,
-                        BT_UUID_DECLARE_128(ZMK_SPLIT_BT_INPUT_EVENT_UUID)) != 0) {
-            continue;
-        }
-        uint8_t reg = (uint8_t)(uintptr_t)link_svc.attrs[i + 3].user_data;
-        for (size_t r = 0; r < ARRAY_SIZE(input_regs); r++) {
-            if (input_regs[r] == reg) {
-                input_attrs[r] = &link_svc.attrs[i + 1];
-            }
-        }
+static void find_input_attr(void) {
+    input_attr = bt_gatt_find_by_uuid(link_svc.attrs, link_svc.attr_count,
+                                      BT_UUID_DECLARE_128(ZMK_SPLIT_BT_INPUT_EVENT_UUID));
+    if (input_attr == NULL) {
+        LOG_ERR("入力の事象の特性が無い");
     }
 }
 
 /* ---- 入力の事象を送る ---- */
 
 struct notify_item {
-    const struct bt_gatt_attr *attr;
     struct zmk_split_input_event_payload payload;
 };
 
 K_MSGQ_DEFINE(notify_msgq, sizeof(struct notify_item), CONFIG_KOROBAR_LINK_QUEUE_SIZE, 4);
 K_THREAD_STACK_DEFINE(notify_stack, CONFIG_KOROBAR_LINK_STACK_SIZE);
 static struct k_work_q notify_q;
+/* 列の出し入れを 1 本にする（溢れたときの入れ直しの間に、ほかの出し入れが混ざって順番が変わらない） */
+static K_MUTEX_DEFINE(queue_lock);
 
-/* 列が溢れたとき。 捨てるのは移動（REL）を優先し、ボタンとキーの押す・離すを残す
-   （離すを捨てると、キーボードの側で押されたままになる） */
+/* 列が溢れたとき（queue_lock の中で呼ぶ）。 捨てるのは移動（REL）を優先し、ボタンとキーの押す・
+   離すを残す（離すを捨てると、キーボードの側で押されたままになる） */
 static void queue_overflow(const struct notify_item *item) {
     if (item->payload.type == INPUT_EV_REL) {
         LOG_WRN("送る列が溢れた。 この移動を捨てる");
@@ -292,12 +285,18 @@ static void queue_overflow(const struct notify_item *item) {
 
 static void notify_cb(struct k_work *work) {
     struct notify_item item;
-    while (k_msgq_get(&notify_msgq, &item, K_NO_WAIT) == 0) {
+    for (;;) {
+        k_mutex_lock(&queue_lock, K_FOREVER);
+        const int got = k_msgq_get(&notify_msgq, &item, K_NO_WAIT);
+        k_mutex_unlock(&queue_lock);
+        if (got != 0) {
+            break;
+        }
         struct bt_conn *conn = link_conn_get();
         if (conn == NULL) {
             continue;
         }
-        int err = bt_gatt_notify(conn, item.attr, &item.payload, sizeof(item.payload));
+        int err = bt_gatt_notify(conn, input_attr, &item.payload, sizeof(item.payload));
         if (err < 0) {
             LOG_WRN("キーボードへ送れない (%d)", err);
         }
@@ -313,37 +312,29 @@ int korobar_link_report(uint8_t reg, uint8_t type, uint16_t code, int32_t value,
     if (!korobar_link_active()) {
         return -ENOTCONN;
     }
-    for (size_t r = 0; r < ARRAY_SIZE(input_regs); r++) {
-        if (input_regs[r] != reg || input_attrs[r] == NULL) {
-            continue;
-        }
-        struct notify_item item = {
-            .attr = input_attrs[r],
-            .payload = {.type = type, .code = code, .value = value, .sync = sync ? 1 : 0},
-        };
-        if (k_msgq_put(&notify_msgq, &item, K_NO_WAIT) != 0) {
-            queue_overflow(&item);
-        }
-        k_work_submit_to_queue(&notify_q, &notify_work);
-        return 0;
+    if (reg != KOROBAR_SPLIT_INPUT || input_attr == NULL) {
+        return -ENODEV;
     }
-    return -ENODEV;
+    const struct notify_item item = {
+        .payload = {.type = type, .code = code, .value = (uint32_t)value, .sync = sync ? 1 : 0},
+    };
+    k_mutex_lock(&queue_lock, K_FOREVER);
+    if (k_msgq_put(&notify_msgq, &item, K_NO_WAIT) != 0) {
+        queue_overflow(&item);
+    }
+    k_mutex_unlock(&queue_lock);
+    k_work_submit_to_queue(&notify_q, &notify_work);
+    return 0;
 }
 
 /* キーボードがつながり、暗号化され、入力の事象を購読したら真 */
-/* 部品が無いとき（Kconfig で切ったとき）の代わり */
-__weak void korobar_hid_forward_reset(void) {}
-__weak void korobar_follow_layer_link(bool now) {}
 
 static void update_active_cb(struct k_work *work) {
     bool now = false;
     struct bt_conn *conn = link_conn_get();
     if (conn != NULL) {
-        now = bt_conn_get_security(conn) >= BT_SECURITY_L2;
-        for (size_t r = 0; r < ARRAY_SIZE(input_attrs); r++) {
-            now = now && input_attrs[r] != NULL &&
-                  bt_gatt_is_subscribed(conn, input_attrs[r], BT_GATT_CCC_NOTIFY);
-        }
+        now = bt_conn_get_security(conn) >= BT_SECURITY_L2 && input_attr != NULL &&
+              bt_gatt_is_subscribed(conn, input_attr, BT_GATT_CCC_NOTIFY);
         bt_conn_unref(conn);
     }
     bool was = atomic_set(&active, now) != 0;
@@ -356,7 +347,7 @@ static void update_active_cb(struct k_work *work) {
     korobar_hid_forward_reset();
     if (now) {
         /* いる印（押したまま）。 キーボードはこれを見て今の層を送り直す。 離れると ZMK の
-           input-split が 離すので、キーボードは KOROBAR がいなくなったと分かる */
+           input-split が離すので、キーボードは KOROBAR がいなくなったと分かる */
         korobar_link_report(KOROBAR_SPLIT_INPUT, INPUT_EV_KEY, KOROBAR_CODE_PRESENT, 1, true);
     }
     korobar_follow_layer_link(now);
@@ -546,17 +537,24 @@ static struct bt_conn_auth_info_cb link_auth_info_cb = {
 
 /* ---- つなぎ直す・やめる（&korobar_link） ---- */
 
-#define SETTINGS_KEY "korobar_link/enabled"
+/*
+ * &korobar_link はキーボードから behavior の実行（GATT の書き込みの中）で届くので、フラッシュへの
+ * 書き込み・組の削除・切断はシステムの作業列で行う。
+ */
+#define SETTINGS_NAME "korobar_link"
+#define SETTINGS_ENABLED "enabled"
 
-static void save_enabled(void) {
+static void save_cb(struct k_work *work) {
     if (!IS_ENABLED(CONFIG_SETTINGS)) {
         return;
     }
-    int err = settings_save_one(SETTINGS_KEY, &enabled, sizeof(enabled));
+    int err = settings_save_one(SETTINGS_NAME "/" SETTINGS_ENABLED, &enabled, sizeof(enabled));
     if (err < 0) {
         LOG_WRN("つながりの設定を残せない (%d)", err);
     }
 }
+
+static K_WORK_DEFINE(save_work, save_cb);
 
 static void forget_keyboard(void) {
     if (!id_ready) {
@@ -569,17 +567,21 @@ static void forget_keyboard(void) {
     }
 }
 
-void korobar_link_pair(void) {
-    LOG_INF("キーボードとつなぎ直す");
-    enabled = true;
-    save_enabled();
+static void pair_cb(struct k_work *work) {
     forget_keyboard();
     k_work_submit(&adv_work);
 }
 
-/* 離れて知らせるのをやめる。 組は残すので、ON で同じキーボードにまたつながる。
-   キーボードのキーマップから押されると behavior の実行で届く（GATT
-   の書き込みの中なので、切るのは後で） */
+static K_WORK_DEFINE(pair_work, pair_cb);
+
+void korobar_link_pair(void) {
+    LOG_INF("キーボードとつなぎ直す");
+    enabled = true;
+    k_work_submit(&save_work);
+    k_work_submit(&pair_work);
+}
+
+/* 離れて知らせるのをやめる。 組は残すので、ON で同じキーボードにまたつながる */
 static void off_cb(struct k_work *work) {
     struct bt_conn *conn = link_conn_get();
     if (conn != NULL) {
@@ -594,14 +596,14 @@ static K_WORK_DEFINE(off_work, off_cb);
 void korobar_link_off(void) {
     LOG_INF("キーボードから離れる");
     enabled = false;
-    save_enabled();
+    k_work_submit(&save_work);
     k_work_submit(&off_work);
 }
 
 void korobar_link_on(void) {
     LOG_INF("キーボードとつなぐ");
     enabled = true;
-    save_enabled();
+    k_work_submit(&save_work);
     k_work_submit(&adv_work);
 }
 
@@ -610,7 +612,7 @@ void korobar_link_on(void) {
 #if IS_ENABLED(CONFIG_SETTINGS)
 static int link_settings_set(const char *name, size_t len, settings_read_cb read_cb, void *cb_arg) {
     const char *next;
-    if (settings_name_steq(name, "enabled", &next) && next == NULL) {
+    if (settings_name_steq(name, SETTINGS_ENABLED, &next) && next == NULL) {
         bool v;
         if (len != sizeof(v) || read_cb(cb_arg, &v, sizeof(v)) != sizeof(v)) {
             return -EINVAL;
@@ -620,12 +622,11 @@ static int link_settings_set(const char *name, size_t len, settings_read_cb read
     }
     return -ENOENT;
 }
-
-/* 識別 1 を用意する。 Bluetooth の settings（識別の一覧）を読んだ後に呼ばれる。
-   アドレスは識別 0（nRF の工場で書かれた static random）の下位の 1 ビットを反転したもの。
-   settings を消しても同じアドレスになり、キーボードの側の周辺のアドレスの枠が埋まらない */
 #endif
 
+/* キーボード用の識別を用意する。 Bluetooth の settings（識別の一覧）を読んだ後に呼ばれる。
+   アドレスは識別 0（nRF の工場で書かれた static random）の下位の 1 ビットを反転したもの。
+   settings を消しても同じアドレスになり、キーボードの側の周辺のアドレスの枠が埋まらない */
 static int link_settings_commit(void) {
     bt_addr_le_t addrs[CONFIG_BT_ID_MAX];
     size_t count = ARRAY_SIZE(addrs);
@@ -634,10 +635,11 @@ static int link_settings_commit(void) {
         LOG_ERR("識別 0 が無い");
         return 0;
     }
+    int id = 1; /* 前に作った識別（識別の一覧の 2 つ目） */
     if (count < 2) {
         bt_addr_le_t addr = addrs[0];
         addr.a.val[0] ^= 0x01;
-        int id = bt_id_create(&addr, NULL);
+        id = bt_id_create(&addr, NULL);
         if (id < 0) {
             LOG_WRN("識別 0 から識別 1 のアドレスを作れない (%d)。 乱数で作る", id);
             id = bt_id_create(NULL, NULL);
@@ -647,7 +649,7 @@ static int link_settings_commit(void) {
             return 0;
         }
     }
-    link_id = 1;
+    link_id = (uint8_t)id;
     id_ready = true;
     k_work_submit(&adv_work);
     return 0;
@@ -655,7 +657,7 @@ static int link_settings_commit(void) {
 
 #if IS_ENABLED(CONFIG_SETTINGS)
 static struct settings_handler link_settings = {
-    .name = "korobar_link",
+    .name = SETTINGS_NAME,
     .h_set = link_settings_set,
     .h_commit = link_settings_commit,
 };
@@ -666,7 +668,7 @@ static K_WORK_DEFINE(identity_work, identity_cb);
 #endif
 
 static int link_init(void) {
-    find_input_attrs();
+    find_input_attr();
     static const struct k_work_queue_config cfg = {.name = "korobar_link"};
     k_work_queue_start(&notify_q, notify_stack, K_THREAD_STACK_SIZEOF(notify_stack),
                        CONFIG_KOROBAR_LINK_PRIORITY, &cfg);

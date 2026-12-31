@@ -1,0 +1,36 @@
+# ファームの試験（Taskfile と同じ中身）。 ZMK の workspace を Docker のボリュームに用意して回す。
+# BabbleSim（task test）は BabbleSim を組むのに時間がかかるので手元で回す。
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  korobar:
+    name: KOROBAR（警告ゼロ・静的解析・動き・設定ページ）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-task@v2
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci && npm run generate
+        working-directory: web
+      - run: task setup:fork
+      - run: task check:analyze
+      - run: task test:behavior
+      - run: task test:studio
+
+  upstream:
+    name: 単体試験・受信機・連携の例
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-task@v2
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: task setup:upstream
+      - run: task test:unit
+      - run: task examples

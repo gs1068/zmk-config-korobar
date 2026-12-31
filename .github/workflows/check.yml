@@ -1,4 +1,4 @@
-# 機械の検査（Taskfile の check と同じ中身）。 ファームを組むのは build.yml。
+# 機械の検査（Taskfile の check と同じ中身）。 ファームを組むのは build.yml、試験は test.yml。
 on: [push, pull_request, workflow_dispatch]
 
 jobs:
@@ -7,7 +7,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uvx --from clang-format==18.1.8 clang-format --dry-run --Werror src/*.c src/*.h include/dt-bindings/korobar/*.h
+      - run: uvx --from clang-format==18.1.8 clang-format --dry-run --Werror src/*.[ch] src/lib/*.[ch] include/dt-bindings/korobar/*.h tests/unit/src/*.c
+      - run: python3 tools/check_repo.py
 
   web:
     runs-on: ubuntu-latest

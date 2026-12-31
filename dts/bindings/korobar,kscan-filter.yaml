@@ -1,8 +1,7 @@
 description: |
   スイッチのキースキャンを包み、置き方でボタンの役割を入れ替え、押されっぱなしのボタンを無視する
   （src/kscan_filter.c）。 下のキースキャンの (行, 列) を positions で位置の番号にし、置き方の表で
-  役割の位置に移して、その位置の (行, 列) で出す。 単体の matrix-transform と連携の korobar,kscan-input は
-  これを読む。
+  役割の位置に移して、その位置の (行, 列) で出す。 ZMK の matrix-transform はこれを読む。
 
 compatible: "korobar,kscan-filter"
 

@@ -1,27 +1,27 @@
 /*
- * KOROBAR から届いたキーを、キーボードの HID のキーとして押す（キーボード（中央）の側。
+ * KOROBAR から届いたキーを、キーボードの HID のキーにする（キーボードの側・
  * dts/bindings/korobar,input-processor-hid-forward.yaml）。
  *
- * KOROBAR は自分のキーマップで解決した HID の報告の差分を入力の事象で送る（src/hid_forward.c・
- * include/dt-bindings/korobar/inputs.h）。 キー（KOROBAR_CODE_KEYBOARD・KOROBAR_CODE_CONSUMER）は
- * ZMK のキーの事象（zmk_keycode_state_changed）にして、キーボードの HID の報告に混ぜる。
- * マウスのボタン・ 移動・スクロールはそのまま聞き手（zmk,input-listener）がマウスの報告にする。
- * いる印（KOROBAR_CODE_PRESENT）は層を送り直す合図（src/layer_sync.c）。
+ * KOROBAR の input-split（reg KOROBAR_SPLIT_INPUT）の listener に置く。 KOROBAR_CODE_KEYBOARD /
+ * CONSUMER の KEY の事象をキーボードの HID の用途に戻して、ZMK の keycode の事象として流す。
+ * いる印（KOROBAR_CODE_PRESENT）は src/layer_sync.c に渡す。 マウスのボタンと移動はそのまま通す。
  */
 #define DT_DRV_COMPAT korobar_input_processor_hid_forward
 
 #include <zephyr/device.h>
-#include <zephyr/kernel.h>
 #include <zephyr/input/input.h>
+#include <zephyr/kernel.h>
 
 #include <drivers/input_processor.h>
 #include <zmk/events/keycode_state_changed.h>
-#include <zmk/keys.h>
 #include <dt-bindings/zmk/hid_usage_pages.h>
 
 #include <dt-bindings/korobar/inputs.h>
 
 #include "korobar.h"
+
+/* ZMK_HID_USAGE と同じ値。 マクロは引数を括弧で包まないので、式を渡すと -Wparentheses が出る */
+static inline uint32_t usage(uint16_t page, uint16_t id) { return ((uint32_t)page << 16) | id; }
 
 static int hid_forward_handle_event(const struct device *dev, struct input_event *event,
                                     uint32_t param1, uint32_t param2,
@@ -30,16 +30,18 @@ static int hid_forward_handle_event(const struct device *dev, struct input_event
         return ZMK_INPUT_PROC_CONTINUE;
     }
     if (event->code == KOROBAR_CODE_PRESENT) {
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
         korobar_layer_sync_present(event->value != 0);
+#endif
         return ZMK_INPUT_PROC_STOP;
     }
     uint32_t encoded;
     switch (event->code & KOROBAR_CODE_PAGE_MASK) {
     case KOROBAR_CODE_KEYBOARD:
-        encoded = ZMK_HID_USAGE(HID_USAGE_KEY, event->code & 0xFF);
+        encoded = usage(HID_USAGE_KEY, event->code & KOROBAR_KEYBOARD_USAGE_MASK);
         break;
     case KOROBAR_CODE_CONSUMER:
-        encoded = ZMK_HID_USAGE(HID_USAGE_CONSUMER, event->code & 0x0FFF);
+        encoded = usage(HID_USAGE_CONSUMER, event->code & KOROBAR_CONSUMER_USAGE_MASK);
         break;
     default:
         return ZMK_INPUT_PROC_CONTINUE;

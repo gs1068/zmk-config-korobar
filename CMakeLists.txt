@@ -1,109 +1,68 @@
 # KOROBAR のファームの部品。 ZMK のモジュール（zephyr/module.yml）として読まれる。
+# 部品は Kconfig（devicetree にノードがあると入る）で選び、1 つの library にまとめて組む。
 
-# include/dt-bindings/korobar/ を C からも読む
+# include/dt-bindings/korobar/ を devicetree と C から読む
 zephyr_include_directories(include)
-if(CONFIG_PAW3222)
-  zephyr_library_named(korobar_paw3222)
-  zephyr_library_sources(src/paw3222.c)
-endif()
 
-if(CONFIG_KOROBAR_INPUT_PROCESSOR_ACCEL)
-  zephyr_library_named(korobar_input_processor_accel)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/accel.c src/input_processor_accel.c)
-endif()
-
-if(CONFIG_KOROBAR_BEHAVIOR_DRAG_LOCK)
-  zephyr_library_named(korobar_behavior_drag_lock)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/behavior_drag_lock.c)
-endif()
-
-if(CONFIG_KOROBAR_STATUS_LED)
-  zephyr_library_named(korobar_status_led)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/status_led.c)
-endif()
-
-if(CONFIG_KOROBAR_INPUT_PROCESSOR_AXIS_SNAP)
-  zephyr_library_named(korobar_input_processor_axis_snap)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/input_processor_axis_snap.c)
-endif()
-
-if(CONFIG_KOROBAR_ORIENT)
-  zephyr_library_named(korobar_orient)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/behavior_orient.c)
-endif()
-
-if(CONFIG_KOROBAR_INPUT_PROCESSOR_ORIENT)
-  zephyr_library_named(korobar_input_processor_orient)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/input_processor_orient.c)
-endif()
-
-if(CONFIG_KOROBAR_KSCAN_FILTER)
-  zephyr_library_named(korobar_kscan_filter)
-  zephyr_library_sources(src/kscan_filter.c)
-endif()
-
-if(CONFIG_KOROBAR_LINK)
-  zephyr_library_named(korobar_link)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/split_link.c)
-  if(CONFIG_KOROBAR_HID_FORWARD)
-    zephyr_library_sources(src/hid_forward.c)
-    # ZMK が HID の報告を送るところを包む（src/hid_forward.c）
-    zephyr_ld_options(-Wl,--wrap=zmk_endpoint_send_report -Wl,--wrap=zmk_endpoint_send_mouse_report)
+set(korobar_sources)
+macro(korobar_source cfg)
+  if(${cfg})
+    list(APPEND korobar_sources ${ARGN})
   endif()
+endmacro()
+
+korobar_source(CONFIG_KOROBAR_PAW3222 src/paw3222.c)
+korobar_source(CONFIG_KOROBAR_INPUT_PROCESSOR_ACCEL src/lib/accel.c src/input_processor_accel.c)
+korobar_source(CONFIG_KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL src/lib/knob_curve.c src/input_processor_knob_accel.c)
+korobar_source(CONFIG_KOROBAR_INPUT_PROCESSOR_AXIS_SNAP src/lib/axis_snap.c src/input_processor_axis_snap.c)
+korobar_source(CONFIG_KOROBAR_INPUT_PROCESSOR_ORIENT src/lib/orient.c src/input_processor_orient.c)
+korobar_source(CONFIG_KOROBAR_INPUT_PROCESSOR_HID_FORWARD src/input_processor_hid_forward.c)
+korobar_source(CONFIG_KOROBAR_KSCAN_FILTER src/lib/orient.c src/kscan_filter.c)
+korobar_source(CONFIG_KOROBAR_BEHAVIOR_ORIENT src/behavior_orient.c)
+korobar_source(CONFIG_KOROBAR_BEHAVIOR_DRAG_LOCK src/behavior_drag_lock.c)
+korobar_source(CONFIG_KOROBAR_BEHAVIOR_LINK src/behavior_link.c)
+korobar_source(CONFIG_KOROBAR_BEHAVIOR_FOLLOW_LAYER src/behavior_follow_layer.c)
+korobar_source(CONFIG_KOROBAR_BEHAVIOR_SETTING src/behavior_setting.c)
+korobar_source(CONFIG_KOROBAR_BEHAVIOR_HOST_NEXT src/behavior_host_next.c)
+korobar_source(CONFIG_KOROBAR_BEHAVIOR_SOFT_OFF src/behavior_soft_off.c)
+korobar_source(CONFIG_KOROBAR_STATUS_LED src/status_led.c)
+korobar_source(CONFIG_KOROBAR_SLEEP src/sleep.c)
+korobar_source(CONFIG_KOROBAR_LINK src/split_link.c)
+korobar_source(CONFIG_KOROBAR_HID_FORWARD src/lib/key_set.c src/hid_forward.c)
+if(CONFIG_KOROBAR_INPUT_PROCESSOR_HID_FORWARD AND CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+  list(APPEND korobar_sources src/layer_sync.c)
 endif()
 
-if(CONFIG_KOROBAR_BEHAVIOR_LINK)
-  zephyr_library_named(korobar_behavior_link)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/behavior_link.c)
+# 自分のコードだけ警告を広げる（ZMK・Zephyr・ほかのモジュールには掛けない）。 CI と試験は
+# CONFIG_KOROBAR_WERROR=y で、警告を 1 つでも出したら止める
+set(korobar_warnings
+  -Wall -Wextra -Wshadow -Wmissing-prototypes
+  -Wno-unused-parameter -Wno-missing-field-initializers
+)
+if(CONFIG_KOROBAR_WERROR)
+  list(APPEND korobar_warnings -Werror)
+endif()
+# GCC の静的解析（NULL の参照・解放後の使用・漏れ・未初期化の読み出しなど）。 task check:analyze
+if(CONFIG_KOROBAR_ANALYZER)
+  list(APPEND korobar_warnings -fanalyzer)
 endif()
 
-if(CONFIG_KOROBAR_SLEEP)
-  zephyr_library_named(korobar_sleep)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/sleep.c)
-  zephyr_library_sources_ifdef(CONFIG_KOROBAR_BEHAVIOR_SOFT_OFF src/behavior_soft_off.c)
+if(korobar_sources)
+  list(REMOVE_DUPLICATES korobar_sources)
+  zephyr_library_named(korobar)
+  # ZMK の見出し（drivers/input_processor.h・zmk/*.h）は app にだけ付くので、library にも足す
+  zephyr_library_include_directories(include src ${CMAKE_SOURCE_DIR}/include)
+  zephyr_library_sources(${korobar_sources})
+  zephyr_library_compile_options(${korobar_warnings})
 endif()
 
-if(CONFIG_KOROBAR_BEHAVIOR_FOLLOW_LAYER)
-  zephyr_library_named(korobar_behavior_follow_layer)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/behavior_follow_layer.c)
-endif()
-
-if(CONFIG_KOROBAR_INPUT_PROCESSOR_HID_FORWARD)
-  zephyr_library_named(korobar_input_processor_hid_forward)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/input_processor_hid_forward.c)
-  zephyr_library_sources_ifdef(CONFIG_ZMK_SPLIT_ROLE_CENTRAL src/layer_sync.c)
+if(CONFIG_KOROBAR_HID_FORWARD)
+  # ZMK が HID の報告を送るところを包む（src/hid_forward.c）
+  zephyr_ld_options(-Wl,--wrap=zmk_endpoint_send_report -Wl,--wrap=zmk_endpoint_send_mouse_report)
 endif()
 
 # Studio の custom subsystem の proto の見出し（proto/zmk/custom.pb.h）は app にだけ付くので、app で組む
 if(CONFIG_KOROBAR_SETTINGS)
   target_sources(app PRIVATE src/korobar_settings.c)
-endif()
-
-if(CONFIG_KOROBAR_BEHAVIOR_SETTING)
-  zephyr_library_named(korobar_behavior_setting)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/behavior_setting.c)
-endif()
-
-if(CONFIG_KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL)
-  zephyr_library_named(korobar_input_processor_knob_accel)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/input_processor_knob_accel.c)
-endif()
-
-if(CONFIG_KOROBAR_BEHAVIOR_HOST_NEXT)
-  zephyr_library_named(korobar_behavior_host_next)
-  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
-  zephyr_library_sources(src/behavior_host_next.c)
+  set_property(SOURCE src/korobar_settings.c TARGET_DIRECTORY app APPEND PROPERTY COMPILE_OPTIONS ${korobar_warnings})
 endif()

@@ -1,0 +1,13 @@
+# キーボードの側（snippet・examples・受信機・tests/ble・tests/unit）を組む ZMK 本家。 版はコミットで固定する
+# （task setup:upstream が Docker のボリュームに用意する）。
+manifest:
+  remotes:
+    - name: zmkfirmware
+      url-base: https://github.com/zmkfirmware
+  projects:
+    - name: zmk
+      remote: zmkfirmware
+      revision: 603bc3c75759ae59ead26d7e772f91157833a2e8
+      import: app/west.yml
+  self:
+    path: manifest
