@@ -23,5 +23,5 @@
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true
   },
-  "include": ["tools/**/*.ts"]
+  "include": ["tools/**/*.ts", "e2e/**/*.ts"]
 }

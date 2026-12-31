@@ -11,7 +11,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "src/proto"] },
+  { ignores: ["dist", "src/proto", "test-results", "playwright-report"] },
   comments.recommended,
   {
     rules: {
@@ -60,6 +60,11 @@ export default tseslint.config(
     files: ["tools/**/*.{ts,mjs}"],
     languageOptions: { globals: globals.node },
     rules: { "no-console": "off" },
+  },
+  {
+    // 設定ページの見本をブラウザで操作する試験（npm run e2e）
+    files: ["e2e/**/*.ts"],
+    languageOptions: { globals: globals.node },
   },
   {
     files: ["*.config.{js,ts}", "tools/**/*.mjs"],

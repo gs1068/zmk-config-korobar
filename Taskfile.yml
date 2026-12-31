@@ -42,6 +42,12 @@ tasks:
     cmds:
       - npm run check
 
+  test:web:
+    desc: 設定ページの見本（?demo）を本物のブラウザで操作して確かめる（web/e2e・Playwright）
+    dir: web
+    cmds:
+      - npm run e2e
+
   check:hw:
     desc: ファームのピンとスイッチの組が korobar の回路（spec/v1/pins.py）と合っているか（korobar は隣のフォルダ・KOROBAR で変える）
     vars:

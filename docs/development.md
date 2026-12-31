@@ -27,6 +27,7 @@ web/                           専用の設定ページ（React・three.js）
 | `task test:unit` | `src/lib/` の単体試験（ztest・ASAN・UBSAN） | CI |
 | `task test:behavior` | パソコンの上の KOROBAR（native_sim）に玉とボタンの模擬を入れ、設定が HID の出力を変えるかをスナップショットで照合（ASAN・UBSAN） | CI |
 | `task test:studio` | パソコンの上の KOROBAR に設定ページの読み書きのコードをつなぎ、書く・残る・立ち上げ直す・出荷時に戻すを照合 | CI |
+| `task test:web` | 設定ページの見本をブラウザ（Playwright）で操作し、接続先ごとの設定・使う OS・置き方が残るか、出荷時に戻るかを照合 | CI |
 | `task examples` | 連携の例（Corne・REVIUNG41・snippet だけ）が組めるか | CI |
 | `task test` | BabbleSim で KOROBAR・キーボード・パソコンの無線をつないで照合 | CI |
 
