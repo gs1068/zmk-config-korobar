@@ -81,7 +81,7 @@ tasks:
     cmds:
       - >-
         docker run --rm -v {{.FORK_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}} bash -euc '
-        cd /ws && west zephyr-export > /dev/null &&
+        cd /ws && mkdir -p /ws/build && west zephyr-export > /dev/null &&
         west build -p -s zmk/app -d /ws/build/analyze -b xiao_ble//zmk -S studio-rpc-usb-uart
         -- -DZMK_CONFIG=/src/config -DSHIELD=korobar -DZMK_EXTRA_MODULES=/src
         -DCONFIG_KOROBAR_WERROR=y -DCONFIG_KOROBAR_ANALYZER=y > /ws/build/analyze.log 2>&1 ||
@@ -99,7 +99,7 @@ tasks:
     cmds:
       - >-
         docker run --rm --platform linux/amd64 -v {{.FORK_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}} bash -euc '
-        cd /ws && west zephyr-export > /dev/null &&
+        cd /ws && mkdir -p /ws/build && west zephyr-export > /dev/null &&
         west build -p always -s zmk/app -d /ws/build/studio-sim -b native_sim//zmk_test_mock
         -- -DZMK_CONFIG=/src/tests/studio/korobar "-DZMK_EXTRA_MODULES=/src;/src/tests/studio/sim_usb" -DCONFIG_KOROBAR_WERROR=y > /ws/build/studio-sim.log 2>&1 &&
         rm -f /ws/build/studio-sim/flash.bin'

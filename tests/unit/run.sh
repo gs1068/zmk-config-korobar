@@ -3,7 +3,7 @@
 # fork の workspace は Kconfig の警告を出すモジュールを含むので、本家の workspace で組む。
 # native_sim は試験が済んでも止まらないので、終わりの印を見て止める。
 set -eu
-cd /ws && west zephyr-export > /dev/null
+cd /ws && mkdir -p /ws/build && west zephyr-export > /dev/null
 west build -p always -s /src/tests/unit -d /ws/build/unit -b native_sim > /ws/build/unit.log 2>&1 || {
     tail -40 /ws/build/unit.log
     exit 1
