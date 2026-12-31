@@ -18,6 +18,13 @@ tasks:
       - task: one
         vars: {SHIELD: korobar_dongle, OUT: korobar_dongle}
 
+  check:hw:
+    desc: ファームのピンとスイッチの組が korobar の回路（spec/v1/pins.py）と合っているか（korobar は隣のフォルダ・KOROBAR で変える）
+    vars:
+      KOROBAR: '{{.KOROBAR | default "../korobar"}}'
+    cmds:
+      - uv run --project {{.KOROBAR}} python tests/hw/check.py
+
   examples:
     desc: 連携の例（examples/ の Corne・REVIUNG41 のキーボードの側・snippet だけの例も）が組めるか確かめる
     cmds:

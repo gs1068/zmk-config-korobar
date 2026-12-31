@@ -19,7 +19,7 @@
         zmk,physical-layout = &korobar_layout;
     };
 
-    /* キー位置 0〜9（korobar.dtsi の KOROBAR_KEY_RCS） */
+    /* キー位置 0〜7（korobar.dtsi の KOROBAR_KEY_RCS） */
     default_transform: matrix_transform {
         compatible = "zmk,matrix-transform";
         rows = <4>;
@@ -27,21 +27,22 @@
         map = <KOROBAR_KEY_RCS>;
     };
 
+    /* 上から見た横置き・右手。 奥の側面が上、手前の側面が下。 x は korobar の spec/v1/layout.py の
+       ボタンの中心（玉の中心から: クリック ±23.55・側面 −38.15 / −20.55・戻る／進む 19.5 mm）を
+       1u = 10 mm にし、左の端を 0 にした。 DYA Studio の絵にだけ使う */
     korobar_layout: korobar_layout {
         compatible = "zmk,physical-layout";
         display-name = "KOROBAR";
         transform = <&default_transform>;
         keys  //                     w   h    x    y  rot rx ry
-            = <&key_physical_attrs 100 100  200    0  0  0  0>
-            , <&key_physical_attrs 100 100  500    0  0  0  0>
-            , <&key_physical_attrs 100 100  100  150  0  0  0>
-            , <&key_physical_attrs 100 100  200  150  0  0  0>
-            , <&key_physical_attrs 100 100  100 (-150)  0  0  0>
-            , <&key_physical_attrs 100 100  200 (-150)  0  0  0>
-            , <&key_physical_attrs 100 100  450  150  0  0  0>
-            , <&key_physical_attrs 100 100  550  150  0  0  0>
-            , <&key_physical_attrs 100 100  450 (-150)  0  0  0>
-            , <&key_physical_attrs 100 100  550 (-150)  0  0  0>
+            = <&key_physical_attrs 100 100  146  120  0  0  0>
+            , <&key_physical_attrs 100 100  617  120  0  0  0>
+            , <&key_physical_attrs 100 100    0  240  0  0  0>
+            , <&key_physical_attrs 100 100  176  240  0  0  0>
+            , <&key_physical_attrs 100 100    0    0  0  0  0>
+            , <&key_physical_attrs 100 100  176    0  0  0  0>
+            , <&key_physical_attrs 100 100  576  240  0  0  0>
+            , <&key_physical_attrs 100 100  576    0  0  0  0>
             ;
     };
 

@@ -3,7 +3,7 @@
  * ピンは korobar リポジトリの src/kbd/domain/spec/v1/pins.py。
  *
  *   D0 / D1      つまみ A / B（EC05E1220401）
- *   D2〜D5       スイッチ 10 個のチャーリープレックスの線 1〜4
+ *   D2〜D5       スイッチ 8 個のチャーリープレックスの線 1〜4
  *   D6 / D7      センサー MOT / NCS
  *   D8 / D9      センサー SCK / SDIO（3 線 SPI）
  *   D10          状態の LED（P1.15。 手前の側面の窓の赤 1 個）。 NFC1・NFC2 は空ける
@@ -16,19 +16,19 @@
 #include <dt-bindings/korobar/orient.h>
 #include <dt-bindings/korobar/led.h>
 
-/* キー位置 0〜9 のスイッチの (出す線, 読む線)。 左クリック・右クリック・手前の側面 左/右・奥の側面 左/右・
-   手前の丸 戻る/進む・奥の丸 戻る/進む */
+/* キー位置 0〜7 のスイッチの (出す線, 読む線)。 左クリック・右クリック・手前の側面 左/右・奥の側面 左/右・
+   進む（手前）・戻る（奥） */
 /* matrix_transform.h の RC と同じ。 keys.h（modifiers.h）が RC を右 Ctrl の修飾に置き換えるので、自分の名前で持つ */
 #define KOROBAR_RC(row, col) (((row) << 8) + (col))
 
 #define KOROBAR_KEY_RCS \
     KOROBAR_RC(2,1) KOROBAR_RC(0,1) \
     KOROBAR_RC(3,1) KOROBAR_RC(3,2) KOROBAR_RC(2,3) KOROBAR_RC(2,0) \
-    KOROBAR_RC(1,0) KOROBAR_RC(1,2) KOROBAR_RC(0,2) KOROBAR_RC(0,3)
+    KOROBAR_RC(1,3) KOROBAR_RC(0,2)
 
 
 / {
-    /* スイッチ 10 個。 線どうしの向きつきの組 1 つにスイッチ 1 つ（RC(出す線, 読む線)） */
+    /* スイッチ 8 個。 線どうしの向きつきの組 1 つにスイッチ 1 つ（RC(出す線, 読む線)） */
     charlieplex: charlieplex {
         compatible = "zmk,kscan-gpio-charlieplex";
         /* 割り込みの線が無く読み続けるので、寝ている間は起こせない。 起こすのは click_waker */
@@ -46,8 +46,8 @@
      * 線 2（D3）を読むのは 左クリック（線 3 から）・右クリック（線 1 から）・手前の側面 左（線 4 から）の 3 つだけ
      * （spec/v1/pins.py の SWITCHES）。 寝る前に線 1・線 3（D2・D4）を上げ、線 4（D5）は外したままにして、
      * 線 2 を下げて（プルダウン）待つ。 左右クリックは線 2 を上げて起こし、手前の側面 左は線 4 が浮いているので
-     * 起こさない。 ほかのスイッチは線 2 へ行かないか、ダイオードが逆向きになる。 奥の側面 左（線 3 → 線 4）か
-     * 奥の丸 進む（線 1 → 線 4）と、手前の側面 左を同時に押したときだけ、線 4 を通って起きる
+     * 起こさない。 ほかのスイッチは線 2 へ行かないか、ダイオードが逆向きになる。 奥の側面 左（線 3 → 線 4）と
+     * 手前の側面 左を同時に押したときだけ、線 4 を通って起きる
      */
     wake_keys: wake_keys {
         compatible = "gpio-keys";
@@ -107,13 +107,14 @@
         kscan = <&charlieplex>;
         positions = <KOROBAR_KEY_RCS>;
         /* 横置き・左手: 本体を 180° 回すと右手の鏡写しになる（policy.operation「側面の操作部」）。
-           左右クリックを入れ替え、奥の側面と丸が手前の役割に、手前が奥の役割になる */
-        left-hand = <1 0  4 5 2 3  8 9 6 7>;
-        /* 縦置き: 両側とも手前の役割（policy.operation「置き方の設定」）。 クリックはそのまま */
-        vertical = <0 1  2 3 2 3  6 7 6 7>;
-        /* 側面の 8 つ。 3 秒押されたままなら指を離すまで無視する（policy.operation「押されっぱなしの無視」）。
+           左右クリックを入れ替え、奥の側面と戻るが手前の役割に、手前の側面と進むが奥の役割になる */
+        left-hand = <1 0  4 5 2 3  7 6>;
+        /* 縦置き: 側面のボタンは両側とも手前の役割（policy.operation「置き方の設定」）。 クリックと
+           戻る／進むはそのまま（縦置きの操作は korobar で未決） */
+        vertical = <0 1  2 3 2 3  6 7>;
+        /* 側面の 6 つ。 3 秒押されたままなら指を離すまで無視する（policy.operation「押されっぱなしの無視」）。
            上面のクリックはドラッグで長く押すので外す */
-        ignore-held = <2 3 4 5 6 7 8 9>;
+        ignore-held = <2 3 4 5 6 7>;
         ignore-held-ms = <3000>;
     };
 

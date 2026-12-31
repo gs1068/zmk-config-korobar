@@ -3,7 +3,7 @@
  *
  *   キー位置: 0 左クリック（長押しで離すとドラッグロック）  1 右クリック
  *             2 / 3 手前の側面 左 / 右     4 / 5 奥の側面 左（長押しで押して話す） / 右
- *             6 / 7 手前の丸 戻る / 進む   8 / 9 奥の丸 戻る / 進む
+ *             6 進む（手前の側面の右寄り）   7 戻る（奥の側面の右寄り）
  *   つまみ: 縦スクロール（精密モードでは Ctrl＋ホイールでズーム）
  *
  * ファームの出荷時の値。 買い手は DYA Studio（USB か Bluetooth）で変え、KOROBAR の中に残る（README）。
@@ -127,7 +127,7 @@
             bindings = <
                 &drag  &mkp RCLK
                 &tog SCROLL  &tog PREC  &ptt PTT_KEY LC(C)  &kp LC(V)
-                &mkp MB4  &mkp MB5  &kp LC(Z)  &kp LC(Y)
+                &mkp MB5  &mkp MB4
             >;
             sensor-bindings = <&wheel>;
         };
@@ -138,7 +138,7 @@
             bindings = <
                 &trans &trans
                 &trans &trans &trans &trans
-                &trans &trans &trans &trans
+                &trans &trans
             >;
             sensor-bindings = <&wheel>;
         };
@@ -149,7 +149,7 @@
             bindings = <
                 &trans &trans
                 &trans &trans &trans &trans
-                &trans &trans &trans &trans
+                &trans &trans
             >;
             sensor-bindings = <&wheel>;
         };
@@ -160,7 +160,7 @@
             bindings = <
                 &trans &trans
                 &trans &trans &trans &trans
-                &trans &trans &trans &trans
+                &trans &trans
             >;
             sensor-bindings = <&wheel>;
         };
@@ -171,7 +171,7 @@
             bindings = <
                 &trans &trans
                 &trans &trans &trans &trans
-                &trans &trans &trans &trans
+                &trans &trans
             >;
             sensor-bindings = <&wheel>;
         };
@@ -180,7 +180,7 @@
             bindings = <
                 &trans &trans
                 &trans &trans &trans &trans
-                &trans &trans &trans &trans
+                &trans &trans
             >;
             sensor-bindings = <&wheel>;
         };
@@ -189,21 +189,20 @@
             bindings = <
                 &trans &trans
                 &trans &trans &trans &trans
-                &trans &trans &trans &trans
+                &trans &trans
             >;
             sensor-bindings = <&zoom>;
         };
 
         /* 設定: 左右クリック・手前の側面 左 = 接続先 1〜3、手前の側面 右 = 接続先を消す、
-           手前の丸 戻る / 進む = 横置き右手 / 横置き左手、奥の丸 戻る = 縦置き（再起動しても残る）、
-           奥の側面 右 = キーボードとつなぐ（KOROBAR_LINK_OFF の後）、
-           奥の丸 進む = キーボードとつなぎ直す（組を消して、どの ZMK キーボードからも見つかるようにする） */
+           戻る = 置き方を 横置き右手 → 横置き左手 → 縦置き の順に回す（LED がその番号の数だけ点滅・
+           再起動しても残る）、奥の側面 右 = キーボードとつなぐ（KOROBAR_LINK_OFF の後）、
+           進む = キーボードとつなぎ直す（組を消して、どの ZMK キーボードからも見つかるようにする） */
         settings {
             bindings = <
                 &bt BT_SEL 0  &bt BT_SEL 1
                 &bt BT_SEL 2  &bt BT_CLR  &trans  &korobar_link KOROBAR_LINK_ON
-                &korobar_orient KOROBAR_ORIENT_RIGHT  &korobar_orient KOROBAR_ORIENT_LEFT
-                &korobar_orient KOROBAR_ORIENT_VERTICAL  &korobar_link KOROBAR_LINK_PAIR
+                &korobar_link KOROBAR_LINK_PAIR  &korobar_orient KOROBAR_ORIENT_NEXT
             >;
             sensor-bindings = <&wheel>;
         };

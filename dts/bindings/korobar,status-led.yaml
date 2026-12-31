@@ -42,16 +42,16 @@ properties:
     description: 設定のレイヤー。 -1 で使わない
   drag-lock-style:
     type: int
-    default: 1
-    description: ドラッグロック中の点け方（既定 KOROBAR_LED_ON）
+    default: 3
+    description: ドラッグロック中の点け方（既定 KOROBAR_LED_PULSE。 電池で点けたままにしない・korobar の spec.status_led の LED_DECISION）
   scroll-style:
     type: int
-    default: 1
-    description: 玉スクロール中の点け方（既定 KOROBAR_LED_ON）
+    default: 3
+    description: 玉スクロール中の点け方（既定 KOROBAR_LED_PULSE。 電池で点けたままにしない・korobar の spec.status_led の LED_DECISION）
   precision-style:
     type: int
-    default: 1
-    description: 精密モード中の点け方（既定 KOROBAR_LED_ON）
+    default: 3
+    description: 精密モード中の点け方（既定 KOROBAR_LED_PULSE。 電池で点けたままにしない・korobar の spec.status_led の LED_DECISION）
   settings-style:
     type: int
     default: 2
