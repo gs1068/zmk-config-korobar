@@ -1,5 +1,4 @@
 # ファームの試験（Taskfile と同じ中身）。 ZMK の workspace を Docker のボリュームに用意して回す。
-# BabbleSim（task test）は BabbleSim を組むのに時間がかかるので手元で回す。
 on: [push, pull_request, workflow_dispatch]
 
 jobs:
@@ -34,3 +33,16 @@ jobs:
       - run: task setup:upstream
       - run: task test:unit
       - run: task examples
+
+  ble:
+    name: Bluetooth の模擬（単体・キーボードの子機・離れたときの戻り）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-task@v2
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: task setup:fork
+      - run: task setup:upstream
+      - run: task test:setup
+      - run: task test

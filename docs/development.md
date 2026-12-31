@@ -28,7 +28,7 @@ web/                           専用の設定ページ（React・three.js）
 | `task test:behavior` | パソコンの上の KOROBAR（native_sim）に玉とボタンの模擬を入れ、設定が HID の出力を変えるかをスナップショットで照合（ASAN・UBSAN） | CI |
 | `task test:studio` | パソコンの上の KOROBAR に設定ページの読み書きのコードをつなぎ、書く・残る・立ち上げ直す・出荷時に戻すを照合 | CI |
 | `task examples` | 連携の例（Corne・REVIUNG41・snippet だけ）が組めるか | CI |
-| `task test` | BabbleSim で KOROBAR・キーボード・パソコンの無線をつないで照合 | 手元 |
+| `task test` | BabbleSim で KOROBAR・キーボード・パソコンの無線をつないで照合 | CI |
 
 警告を広げてエラーにするのは KOROBAR のコードだけ（`CONFIG_KOROBAR_WERROR`）。 ZMK や他のモジュールの警告では止めない。
 
