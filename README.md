@@ -70,6 +70,7 @@ task check        # 整形・Lint・単体試験・ピンの照合
 | [本体の操作](docs/operation.md) | 出荷時の割り当て・LED・切る／寝る／起きる・押して話す |
 | [キーボードとつなぐ](docs/keyboard.md) | 子機にする手順と仕組み |
 | [USB の受信機](docs/dongle.md) | もう 1 枚の XIAO を受信機にする |
+| [基板が届いたら](docs/bringup.md) | 最初に電源を入れるときの確かめの順と期待の値 |
 | [開発](docs/development.md) | 置き場所・検査と試験 |
 
 <sub>PAW3222 のドライバ（`src/paw3222.c`）は sekigon-gonnoc/zmk-driver-paw3222 の写しに手を加えたもの（Apache-2.0）。 ほかは MIT。</sub>

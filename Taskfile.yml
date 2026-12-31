@@ -18,6 +18,12 @@ tasks:
       - task: one
         vars: {SHIELD: korobar_dongle, OUT: korobar_dongle}
 
+  build:log:
+    desc: 基板を確かめるときの KOROBAR（USB の端末にログを出す・build/korobar_log.uf2。 docs/bringup.md）
+    cmds:
+      - task: one
+        vars: {SHIELD: korobar, OUT: korobar_log, VOLUME: "{{.FORK_VOLUME}}", SNIPPET: zmk-usb-logging}
+
   check:
     desc: 機械の検査をまとめて回す（C の整形・リポジトリの決まり・web の型と Lint と単体試験・ピンの照合）。 pre-commit と CI も同じものを見る
     cmds:
