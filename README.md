@@ -1,21 +1,46 @@
-# zmk-config-korobar
+<p align="center">
+  <img src="docs/images/hero.png" alt="KOROBAR" width="100%">
+</p>
 
-KOROBAR（キーボードの手前や分割キーボードの左右の間に置く、無線の小型トラックボール）の ZMK ファームと設定ページ。
+<h1 align="center">KOROBAR</h1>
+
+<p align="center">
+  <b>ZMK キーボードの一部になる、無線の小型トラックボール</b><br>
+  キーボードの手前に。 分割キーボードなら左右の間に。
+</p>
+
+<p align="center">
+  <a href="https://gs1068.github.io/zmk-config-korobar/?demo"><b>▶ 設定ページを触ってみる</b></a>
+  &nbsp;·&nbsp;
+  <a href="#zmk-キーボードの子機にする">キーボードとつなぐ</a>
+  &nbsp;·&nbsp;
+  <a href="#組む">組む</a>
+</p>
+
+<br>
+
+|  |  |
+|---|---|
+| 🎯 **何でも割り当てる** | 全キー・ショートカット・マウス・メディア・層。 Mac と Windows の組み合わせもそのまま選べる |
+| 🎚️ **無段階** | 玉とつまみの速さ・加速を、スライダーで好きなだけ細かく |
+| ⌨️ **キーボードの子機になる** | ZMK で動くキーボードなら、一体型でも分割でも。 キーボードの層に合わせてボタンも変わる |
+| 🔀 **つなぎ方で振る舞いを分ける** | パソコンに直接つないだときと、キーボードの子機のときで、別々の設定 |
+| 💾 **設定は本体に** | ブラウザで変えた設定は KOROBAR の中に残る。 キーボードの側に何も持たない |
+
+> [!NOTE]
+> 開発中。 実機ではまだ確かめていない。
+
+## 設定ページ
+
+ブラウザ（Chrome / Edge）で開いて、USB か Bluetooth でつなぐだけ。 アプリのインストールは要らない。
 
 [![設定ページ](docs/images/settings.png)](https://gs1068.github.io/zmk-config-korobar/?demo)
 
-**設定ページ → https://gs1068.github.io/zmk-config-korobar/** （Chrome / Edge・機器なしで触るなら [見本](https://gs1068.github.io/zmk-config-korobar/?demo)）
-
-- ボタンにどんなキーでもショートカットでも割り当てられる
-- 玉とつまみの速さ・加速は無段階
-- パソコンに直接つなぐときと、キーボードの子機のときで、別々に設定できる
-- 設定は KOROBAR の中に残る
-
-> 実機ではまだ確かめていない。
+**https://gs1068.github.io/zmk-config-korobar/**
 
 ## ZMK キーボードの子機にする
 
-キーボードの zmk-config に 2 行足すだけ。 キーマップはそのまま。
+キーボードの zmk-config に 2 か所足すだけ。 キーマップはそのまま。
 
 ```yaml
 # config/west.yml
@@ -25,11 +50,9 @@ KOROBAR（キーボードの手前や分割キーボードの左右の間に置�
 ```
 
 ```yaml
-# build.yaml（中央になる側に）
+# build.yaml（分割なら中央になる側に）
     snippet: korobar
 ```
-
-キーボードの層に合わせて KOROBAR のボタンも変わる。
 
 ## 組む
 
@@ -49,4 +72,4 @@ task check        # 整形・Lint・ピンの照合
 | [キーボードとつなぐ](docs/keyboard.md) | 子機にする手順と仕組み |
 | [USB の受信機](docs/dongle.md) | もう 1 枚の XIAO を受信機にする |
 
-設計は korobar リポジトリ。 PAW3222 のドライバ（`src/paw3222.c`）は sekigon-gonnoc/zmk-driver-paw3222 の写しに手を加えたもの（Apache-2.0・`LICENSES/Apache-2.0.txt`）。 ほかは MIT。
+<sub>PAW3222 のドライバ（`src/paw3222.c`）は sekigon-gonnoc/zmk-driver-paw3222 の写しに手を加えたもの（Apache-2.0）。 ほかは MIT。</sub>
