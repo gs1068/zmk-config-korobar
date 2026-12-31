@@ -168,6 +168,11 @@ void korobar_led_off(void) {
     led_off(leds, 0);
 }
 
+void korobar_led_resume(void) {
+    atomic_set(&stopped, 0);
+    k_work_submit(&kick_work);
+}
+
 #if HAS_CHARGING
 static void charging_poll(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(charging_work, charging_poll);
@@ -200,7 +205,13 @@ static int on_event(const zmk_event_t *eh) {
 #if IS_ENABLED(CONFIG_ZMK_BLE) && DT_PROP(NODE, count_profile)
     const struct zmk_ble_active_profile_changed *prof = as_zmk_ble_active_profile_changed(eh);
     if (prof != NULL) {
-        korobar_led_count(prof->index + 1);
+        /* ZMK はいまの接続先がつながる・切れるときにも出す */
+        static int shown = -1;
+        const int last = shown;
+        shown = (int)prof->index;
+        if (last >= 0 && last != shown) {
+            korobar_led_count(prof->index + 1);
+        }
         return ZMK_EV_EVENT_BUBBLE;
     }
 #endif

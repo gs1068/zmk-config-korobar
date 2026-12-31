@@ -76,11 +76,10 @@
         positions = <KOROBAR_KEY_RCS>;
         left-hand = <1 0  4 5 2 3  7 6>;
         vertical = <0 1  2 3 2 3  6 7>;
-        ignore-held = <2 3 4 5 6 7>;
+        ignore-held = <2 3 5 6 7>; /* 4 は押して話す */
         ignore-held-ms = <3000>;
     };
 
-    /* 中央から届けるので、ノード名は 8 文字以内で dts/korobar/central.dtsi と同じにする */
     korobar_orient: kbr_ori {
         compatible = "korobar,behavior-orient";
         #binding-cells = <1>;

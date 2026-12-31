@@ -50,6 +50,11 @@ int korobar_sleep_now(void) {
     }
     const int err = zmk_pm_soft_off();
     if (err < 0) {
+        LOG_ERR("寝られない (%d)", err);
+        for (size_t i = 0; i < ARRAY_SIZE(suspend_first); i++) {
+            pm_device_action_run(suspend_first[i], PM_DEVICE_ACTION_RESUME);
+        }
+        korobar_led_resume();
         atomic_set(&started, 0);
     }
     return err;

@@ -24,7 +24,7 @@ properties:
   ignore-held:
     type: array
     default: []
-    description: 押されっぱなしを無視する位置（スイッチの位置）
+    description: 押されっぱなしを無視する役割（置き方を当てた後の位置）。 長く押すのが正しい役割（押して話すなど）は入れない
   ignore-held-ms:
     type: int
     default: 3000

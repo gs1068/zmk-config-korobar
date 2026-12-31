@@ -56,9 +56,9 @@ static void emit(uint8_t role, bool pressed) {
     }
 }
 
-static bool ignores_held(uint8_t pos) {
+static bool ignores_held(uint8_t role) {
     for (size_t i = 0; i < ARRAY_SIZE(ignore_held); i++) {
-        if (ignore_held[i] == pos) {
+        if (ignore_held[i] == role) {
             return true;
         }
     }
@@ -90,7 +90,7 @@ static void on_inner(const struct device *dev, uint32_t row, uint32_t column, bo
             k->ignored = false;
             k->role = orient_role(korobar_orient_get(), pos, left_hand, vertical);
             emit(k->role, true);
-            if (ignores_held(pos)) {
+            if (ignores_held(k->role)) {
                 k_work_reschedule(&k->held_work, K_MSEC(DT_PROP(NODE, ignore_held_ms)));
             }
         } else {

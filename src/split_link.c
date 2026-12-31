@@ -52,6 +52,7 @@ BUILD_ASSERT(sizeof(struct zmk_split_input_event_payload) == 8, "本家の入力
 #include <dt-bindings/korobar/inputs.h>
 
 #include "korobar.h"
+#include "lib/link_drop.h"
 
 LOG_MODULE_REGISTER(korobar_link, CONFIG_ZMK_LOG_LEVEL);
 
@@ -226,31 +227,30 @@ static struct k_work_q notify_q;
 /* 溢れたときの入れ直しに、ほかの出し入れが混ざって順番が変わらないよう 1 本にする */
 static K_MUTEX_DEFINE(queue_lock);
 
-/* REL を先に捨てる（離すを捨てるとキーボードで押されたままになる） */
+static struct link_event event_of(const struct notify_item *item) {
+    return (struct link_event){item->payload.type, item->payload.code, item->payload.value};
+}
+
 static void queue_overflow(const struct notify_item *item) {
-    if (item->payload.type == INPUT_EV_REL) {
-        LOG_WRN("送る列が溢れた。 この移動を捨てる");
-        return;
-    }
     struct notify_item held[CONFIG_KOROBAR_LINK_QUEUE_SIZE];
+    struct link_event events[CONFIG_KOROBAR_LINK_QUEUE_SIZE];
     size_t n = 0;
     while (n < ARRAY_SIZE(held) && k_msgq_get(&notify_msgq, &held[n], K_NO_WAIT) == 0) {
+        events[n] = event_of(&held[n]);
         n++;
     }
-    size_t drop = 0;
+    const struct link_event incoming = event_of(item);
+    size_t drop[2];
+    const size_t drops = link_drop(events, n, &incoming, INPUT_EV_REL, INPUT_EV_KEY, drop);
+    LOG_WRN("送る列が溢れた。 %d 個捨てる", (int)drops);
     for (size_t i = 0; i < n; i++) {
-        if (held[i].payload.type == INPUT_EV_REL) {
-            drop = i;
-            break;
-        }
-    }
-    LOG_WRN("送る列が溢れた。 古い事象を 1 つ捨てる（type %d）", held[drop].payload.type);
-    for (size_t i = 0; i < n; i++) {
-        if (i != drop) {
+        if (i != drop[0] && (drops < 2 || i != drop[1])) {
             k_msgq_put(&notify_msgq, &held[i], K_NO_WAIT);
         }
     }
-    k_msgq_put(&notify_msgq, item, K_NO_WAIT);
+    if (drop[0] != LINK_DROP_INCOMING) {
+        k_msgq_put(&notify_msgq, item, K_NO_WAIT);
+    }
 }
 
 static void notify_cb(struct k_work *work) {
@@ -339,6 +339,14 @@ static void adv_stop(void) {
     }
 }
 
+static bool is_link_identity(struct bt_conn *conn);
+
+static void find_link_identity(struct bt_conn *conn, void *found) {
+    if (is_link_identity(conn)) {
+        *(bool *)found = true;
+    }
+}
+
 static void adv_cb(struct k_work *work) {
     adv_stop();
     if (!id_ready || !enabled) {
@@ -347,6 +355,12 @@ static void adv_cb(struct k_work *work) {
     struct bt_conn *conn = link_conn_get();
     if (conn != NULL) {
         bt_conn_unref(conn);
+        return;
+    }
+    /* on_connected は別のスレッドなので、link_conn より先につながっていることがある */
+    bool connecting = false;
+    bt_conn_foreach(BT_CONN_TYPE_LE, find_link_identity, &connecting);
+    if (connecting) {
         return;
     }
 
@@ -418,6 +432,7 @@ static void on_connected(struct bt_conn *conn, uint8_t err) {
         link_conn = bt_conn_ref(conn);
     }
     k_mutex_unlock(&conn_lock);
+    k_work_submit(&adv_work);
     int ret = bt_conn_auth_cb_overlay(conn, &link_auth_cb);
     if (ret < 0) {
         LOG_WRN("キーボードの接続の認証を差し替えられない (%d)", ret);

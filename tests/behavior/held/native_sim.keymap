@@ -1,0 +1,24 @@
+#include "../common.dtsi"
+
+/* 役割 4（押して話す）と役割 2 を 4 秒押したまま。 2 だけが 3 秒で離れる */
+&kscan {
+    events = <ZMK_MOCK_PRESS(1,0,10) ZMK_MOCK_PRESS(0,2,4000) ZMK_MOCK_RELEASE(1,0,10) ZMK_MOCK_RELEASE(0,2,10)>;
+};
+
+&kscan_filter {
+    ignore-held = <2 3 5 6 7>;
+};
+
+/ {
+    keymap {
+        compatible = "zmk,keymap";
+        base { bindings = <&none &none &kp A &none &kp B &none &none &none>; };
+        l1 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l2 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l3 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l4 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l5 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l6 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        prec { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+    };
+};

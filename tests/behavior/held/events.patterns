@@ -1,0 +1,1 @@
+s/.*hid_listener_keycode_\(pressed\|released\): usage_page 0x07 keycode 0x\([0-9A-Fa-f]*\).*/\1 \2/p

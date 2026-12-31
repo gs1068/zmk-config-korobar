@@ -9,6 +9,7 @@ target_sources(app PRIVATE
   ${ROOT}/src/lib/axis_snap.c
   ${ROOT}/src/lib/key_set.c
   ${ROOT}/src/lib/knob_curve.c
+  ${ROOT}/src/lib/link_drop.c
   ${ROOT}/src/lib/orient.c
   src/test_fixed.c
   src/test_accel.c
@@ -17,5 +18,6 @@ target_sources(app PRIVATE
   src/test_orient.c
   src/test_key_set.c
   src/test_host.c
+  src/test_link_drop.c
 )
 target_compile_options(app PRIVATE -Wall -Wextra -Werror -Wno-unused-parameter)

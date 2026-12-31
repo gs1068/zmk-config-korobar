@@ -11,12 +11,14 @@ void korobar_led_count(uint8_t n);
 void korobar_led_refresh(void);
 void korobar_led_orient(uint8_t orient);
 void korobar_led_off(void);
+void korobar_led_resume(void);
 #else
 static inline void korobar_led_drag_lock(bool on) {}
 static inline void korobar_led_count(uint8_t n) {}
 static inline void korobar_led_refresh(void) {}
 static inline void korobar_led_orient(uint8_t orient) {}
 static inline void korobar_led_off(void) {}
+static inline void korobar_led_resume(void) {}
 #endif
 
 bool korobar_kscan_pressed(uint8_t pos);
