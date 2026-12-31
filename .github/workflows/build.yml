@@ -1,6 +1,33 @@
 # ZMK 本家の組み方（build.yaml の組み合わせを全部組み、UF2 を成果物にする）。
-on: [push, pull_request, workflow_dispatch]
+# v で始まるタグ（v0.1.0 など）を push すると、組んだ UF2 を GitHub の Releases に置く。
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
     uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@main
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Releases に UF2 を置く
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s globstar
+          files=(artifacts/**/*.uf2)
+          test -e "${files[0]}" || { echo "UF2 が無い"; ls -R artifacts; exit 1; }
+          gh release create "${GITHUB_REF_NAME}" "${files[@]}" --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" --generate-notes --prerelease
