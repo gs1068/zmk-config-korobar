@@ -10,6 +10,7 @@ import { call_rpc, create_rpc_connection, type RpcConnection } from "@zmkfirmwar
 
 import { deviceBackend } from "../src/korobar/device";
 import { deviceKeymap, LAYER_BASE, LAYER_LINKED } from "../src/korobar/keymap";
+import { deviceKnob, KNOB_DEFAULT, type KnobBinding } from "../src/korobar/knob";
 import { resetAll } from "../src/korobar/reset";
 import { DEFAULTS, type KorobarSettings, type SettingKey } from "../src/korobar/settings";
 
@@ -18,6 +19,14 @@ const WRITES: Partial<KorobarSettings> = { speed: 175, kb_speed: 60, accel: 0, k
 /* 範囲の外は端に丸めて書く（ページの clamp）。 速さの上限は 400 */
 const CLAMPED: [SettingKey, number, number] = ["precision", 5, 10];
 const KEY_POS = 4;
+const sameKnob = (a: KnobBinding, b: KnobBinding) => JSON.stringify(a) === JSON.stringify(b);
+/* 出荷時のつまみ（&msc SCRL_DOWN / SCRL_UP） */
+const isScroll = (k: KnobBinding) => k.cw.param1 === 0xfff6 && k.ccw.param1 === 10;
+/* つまみ: 層 1（KB接続時）を音量にする（Key Press の id は読んでから入れる） */
+const volume = (kp: number): KnobBinding => ({
+  cw: { behaviorId: kp, param1: 0x000c00e9, param2: 0 },
+  ccw: { behaviorId: kp, param1: 0x000c00ea, param2: 0 },
+});
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -84,7 +93,8 @@ async function main() {
   const info = (await call_rpc(connection, { core: { getDeviceInfo: true } })).core?.getDeviceInfo;
   check("KOROBAR とつながる", info?.name === "KOROBAR", `name=${info?.name}`);
 
-  const settings = deviceBackend(await appOf(connection));
+  const app = await appOf(connection);
+  const settings = deviceBackend(app);
   const keymap = deviceKeymap(connection);
 
   if (phase === "write") {
@@ -126,6 +136,19 @@ async function main() {
       const b = again.keymap.layers[LAYER_LINKED]?.bindings[KEY_POS];
       check("割り当てを書いて読める", b?.behaviorId === kp.id && b.param1 === binding.param1, JSON.stringify(b));
     }
+    const knob = deviceKnob(app);
+    check("つまみの割り当ての窓口がある", Boolean(knob));
+    if (knob && kp) {
+      const k0 = await knob.get(LAYER_LINKED);
+      /* 出荷時はスクロール（&msc SCRL_DOWN / SCRL_UP） */
+      check(
+        "つまみは出荷時の割り当て（スクロール）",
+        k0.cw.param1 === 0xfff6 && k0.ccw.param1 === 10,
+        JSON.stringify(k0),
+      );
+      await knob.set(LAYER_LINKED, volume(kp.id));
+      check("つまみの割り当てを書いて読める（音量）", sameKnob(await knob.get(LAYER_LINKED), volume(kp.id)));
+    }
     const v = await Promise.race([heard, new Promise<null>((r) => setTimeout(() => r(null), 30_000))]);
     check("本体で変えた値がページに届く（つまみの加速 50 → 60）", v === 60, `${v}`);
   } else {
@@ -136,8 +159,15 @@ async function main() {
     const b = km.keymap.layers[LAYER_LINKED]?.bindings[KEY_POS];
     check("立ち上げ直しても割り当てが残る", b?.param1 === (0x03070000 | 0x1d), JSON.stringify(b));
 
+    const knob = deviceKnob(app);
+    const kpId = km.behaviors.find((x) => x.displayName === "Key Press")?.id ?? 0;
+    check(
+      "立ち上げ直してもつまみの割り当てが残る",
+      Boolean(knob) && sameKnob(await knob!.get(LAYER_LINKED), volume(kpId)),
+    );
+
     /* ページの「出荷時に戻す」 */
-    await resetAll("device", connection);
+    await resetAll("device", connection, knob);
     const reset = await settings.readAll();
     const left = (Object.keys(DEFAULTS) as SettingKey[]).filter((k) => reset[k] !== DEFAULTS[k]);
     check(
@@ -147,6 +177,7 @@ async function main() {
     );
     const rb = (await keymap.load()).keymap.layers[LAYER_LINKED]?.bindings[KEY_POS];
     check("出荷時に戻すと割り当てが戻る", rb?.param1 !== (0x03070000 | 0x1d), JSON.stringify(rb));
+    check("出荷時に戻すとつまみの割り当てが戻る", isScroll(knob ? await knob.get(LAYER_LINKED) : KNOB_DEFAULT));
   }
   console.log(failed ? `${failed} 件 FAIL` : "ALL PASS");
   process.exit(failed ? 1 : 0);

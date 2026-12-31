@@ -51,6 +51,29 @@
             ;
     };
 
+    /* つまみ（模擬・回さない）。 割り当ては本物と同じ runtime sensor rotate（config/korobar.keymap の wheel） */
+    mock_encoder: mock_encoder {
+        compatible = "zmk,sensor-encoder-mock";
+        status = "okay";
+        event-startup-delay = <600000>;
+        event-period = <1000>;
+        events = <1>;
+    };
+
+    sensors: sensors {
+        compatible = "zmk,keymap-sensors";
+        sensors = <&mock_encoder>;
+        triggers-per-rotation = <24>;
+    };
+
+    wheel: wheel {
+        compatible = "zmk,behavior-runtime-sensor-rotate";
+        #sensor-binding-cells = <0>;
+        cw-binding = <&msc SCRL_DOWN>;
+        ccw-binding = <&msc SCRL_UP>;
+        tap-ms = <20>;
+    };
+
     korobar_orient: kbr_ori {
         compatible = "korobar,behavior-orient";
         #binding-cells = <1>;
@@ -72,18 +95,19 @@
     keymap {
         compatible = "zmk,keymap";
         base { display-name = "基本"; bindings = <&mkp LCLK &mkp RCLK &mo 6 &mo 7 &kp LC(C) &kp LC(V) &mkp MB5
-                           &korobar_set KOROBAR_P_KNOB_ACCEL 10>; };
-        linked { display-name = "KB接続時"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
-        kb1 { display-name = "KB1"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
-        kb2 { display-name = "KB2"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
-        kb3 { display-name = "KB3"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
-        kb4 { display-name = "KB4"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
-        scroll { display-name = "玉スクロール"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
-        prec { display-name = "精密"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+                           &korobar_set KOROBAR_P_KNOB_ACCEL 10>; sensor-bindings = <&wheel>; };
+        linked { display-name = "KB接続時"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; sensor-bindings = <&wheel>; };
+        kb1 { display-name = "KB1"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; sensor-bindings = <&wheel>; };
+        kb2 { display-name = "KB2"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; sensor-bindings = <&wheel>; };
+        kb3 { display-name = "KB3"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; sensor-bindings = <&wheel>; };
+        kb4 { display-name = "KB4"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; sensor-bindings = <&wheel>; };
+        scroll { display-name = "玉スクロール"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; sensor-bindings = <&wheel>; };
+        prec { display-name = "精密"; bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; sensor-bindings = <&wheel>; };
         set {
             display-name = "設定";
             bindings = <&korobar_orient KOROBAR_ORIENT_NEXT &none &korobar_set KOROBAR_P_ACCEL KOROBAR_SET_UP
                         &korobar_set KOROBAR_P_ACCEL KOROBAR_SET_DOWN &none &none &none &none>;
+            sensor-bindings = <&wheel>;
         };
     };
 };

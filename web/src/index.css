@@ -1117,3 +1117,39 @@ button:disabled {
   color: #ff6b6b;
   border-color: rgb(255 107 107 / 50%);
 }
+
+/* つまみの割り当て */
+
+.knob-presets {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.knob-preset {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: rgb(255 255 255 / 3%);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.knob-preset small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.knob-preset:hover {
+  border-color: var(--line-strong);
+}
+
+.knob-preset.on {
+  background: rgb(255 255 255 / 9%);
+  border-color: rgb(255 255 255 / 40%);
+}

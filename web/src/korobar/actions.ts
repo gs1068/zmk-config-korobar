@@ -38,6 +38,9 @@ function kp(ctx: Ctx, c: string, mods = 0): BehaviorBinding | null {
   return b ? { behaviorId: b.id, param1: encodeUsage({ page: PAGE_KEYBOARD, id: code(c), mods }), param2: 0 } : null;
 }
 
+/* つまみの組（knob.ts）でも使う */
+export const kpBinding = kp;
+
 function consumer(ctx: Ctx, id: number): BehaviorBinding | null {
   const b = byName(ctx, "Key Press");
   return b ? { behaviorId: b.id, param1: encodeUsage({ page: PAGE_CONSUMER, id, mods: 0 }), param2: 0 } : null;

@@ -179,6 +179,13 @@ const DEMO_BEHAVIORS: Behavior[] = [
       },
     ],
   },
+  {
+    id: 11,
+    displayName: "Mouse Scroll",
+    metadata: [{ param1: [{ name: "量", range: { min: 0, max: 0xffffffff } }], param2: nil }],
+  },
+  { id: 12, displayName: "zoom_in", metadata: [{ param1: nil, param2: nil }] },
+  { id: 13, displayName: "zoom_out", metadata: [{ param1: nil, param2: nil }] },
 ];
 
 const kp = (id: number, mods = 0) => ({

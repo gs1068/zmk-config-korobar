@@ -2,6 +2,7 @@ import { useZMKApp } from "@cormoran/zmk-studio-react-hook";
 import { useEffect, useState } from "react";
 
 import type { BodyColour } from "./device/views";
+import { deviceKnob } from "./korobar/knob";
 import { type PartId, PARTS } from "./korobar/parts";
 import { resetAll } from "./korobar/reset";
 import { useHosts } from "./korobar/useHosts";
@@ -30,7 +31,7 @@ export default function App() {
   const reset = async () => {
     korobar.report({ kind: "saving" });
     try {
-      await resetAll(korobar.mode, app.state.connection);
+      await resetAll(korobar.mode, app.state.connection, korobar.mode === "device" ? deviceKnob(app) : null);
       await korobar.reload();
       km.reload();
       korobar.report({ kind: "saved", at: Date.now() });
@@ -72,6 +73,7 @@ export default function App() {
 
       {live ? (
         <Workspace
+          app={app}
           korobar={korobar}
           km={km}
           hosts={hosts}

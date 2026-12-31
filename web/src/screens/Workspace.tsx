@@ -1,19 +1,26 @@
+import type { UseZMKAppReturn } from "@cormoran/zmk-studio-react-hook";
 import { useState } from "react";
 
 import { Korobar3D } from "../device/Korobar3D";
 import { type BodyColour, type View, VIEW_LABELS, viewOf } from "../device/views";
+import { detectOs } from "../korobar/actions";
+import { LAYER_BASE, LAYER_LINKED } from "../korobar/keymap";
+import { knobPresets, presetOf } from "../korobar/knob";
 import { type PartId, PARTS } from "../korobar/parts";
 import { type Profile, PROFILES } from "../korobar/settings";
 import { useBindings } from "../korobar/useBindings";
 import type { useHosts } from "../korobar/useHosts";
 import type { useKeymap } from "../korobar/useKeymap";
+import { useKnob } from "../korobar/useKnob";
 import type { useKorobar } from "../korobar/useKorobar";
 import { Segmented } from "../panels/controls";
 import { Inspector } from "../panels/Inspector";
+import { KnobAssign } from "../panels/KnobAssign";
 import { Overview } from "../panels/Overview";
 import { useAssign } from "./Assign";
 
 interface Props {
+  app: UseZMKAppReturn;
   korobar: ReturnType<typeof useKorobar>;
   km: ReturnType<typeof useKeymap>;
   hosts: ReturnType<typeof useHosts>;
@@ -25,7 +32,7 @@ interface Props {
 }
 
 /* つないだ後の画面。 左に 3D、右に選んだ所の設定 */
-export function Workspace({ korobar, km, hosts, onReset, colour, setColour, initialPart }: Props) {
+export function Workspace({ app, korobar, km, hosts, onReset, colour, setColour, initialPart }: Props) {
   /* どのつなぎ方の振る舞いを見ているか。 設定の値と、割り当てを書く層（基本 / KB接続時）が切り替わる */
   const [profile, setProfile] = useState<Profile>("direct");
   const [selected, setSelectedState] = useState<PartId | null>(initialPart);
@@ -35,8 +42,17 @@ export function Workspace({ korobar, km, hosts, onReset, colour, setColour, init
     setSelectedState(next);
     setView(viewOf(next));
   };
-  const { labels, base, editLayer } = useBindings(km.keymap, km.behaviors, profile, korobar.settings.orient);
+  const bound = useBindings(km.keymap, km.behaviors, profile, korobar.settings.orient);
+  const { base, editLayer } = bound;
 
+  /* つまみの割り当ては、いまのつなぎ方の層（基本 / KB接続時）に書く */
+  const knob = useKnob(app, korobar.mode, profile === "linked" ? LAYER_LINKED : LAYER_BASE, korobar.report);
+  const presets = km.keymap ? knobPresets({ behaviors: km.behaviors, keymap: km.keymap, os: detectOs() }) : [];
+  /* つまみの札は、選んでいる組の名前にする */
+  const knobLabel = knob ? presetOf(presets, knob.value)?.label : undefined;
+  const labels = knobLabel ? { ...bound.labels, knob: knobLabel } : bound.labels;
+  const knobPanel =
+    knob && km.keymap ? <KnobAssign presets={presets} value={knob.value} onPick={(v) => void knob.set(v)} /> : null;
   const assign = useAssign({
     km,
     selected,
@@ -105,7 +121,7 @@ export function Workspace({ korobar, km, hosts, onReset, colour, setColour, init
             settings={korobar.settings}
             set={korobar.set}
             onClose={() => setSelected(null)}
-            binding={assign.summary}
+            binding={selected === "knob" ? knobPanel : assign.summary}
           />
         ) : (
           <Overview settings={korobar.settings} set={korobar.set} hosts={hosts} onReset={onReset} />
