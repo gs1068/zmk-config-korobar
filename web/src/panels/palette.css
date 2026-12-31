@@ -1,0 +1,254 @@
+/* 割り当ての一覧（3D の下の区画）。 index.css の色と角の段（--line・--radius）に合わせる */
+
+.palette {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  left: 24px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  height: min(46vh, 460px);
+  background: rgb(22 23 26 / 86%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 -20px 60px rgb(0 0 0 / 35%);
+  backdrop-filter: blur(22px) saturate(1.2);
+  animation: palette-up 0.22s ease-out both;
+}
+
+@keyframes palette-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.palette-head {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 14px 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.palette-title {
+  flex: none;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.palette-title .muted,
+.kb-tools .muted {
+  margin-right: 6px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.palette-tabs {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  overflow-x: auto;
+}
+
+.palette-tabs button {
+  flex: none;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 9px;
+}
+
+.palette-tabs button:hover {
+  color: inherit;
+}
+
+.palette-tabs button.on {
+  color: #111111;
+  background: #f2f2f0;
+}
+
+.palette-tools {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+}
+
+.segmented.mini button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.palette-body {
+  flex: 1;
+  padding: 14px 20px 20px;
+  overflow-y: auto;
+}
+
+.tile-group + .tile-group {
+  margin-top: 14px;
+}
+
+.tile-group-name {
+  margin: 0 0 8px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+}
+
+.tiles + .tile-group {
+  margin-top: 14px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  justify-content: center;
+  min-height: 54px;
+  padding: 8px 12px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: rgb(255 255 255 / 4%);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    transform 0.12s;
+}
+
+.tile:hover {
+  background: rgb(255 255 255 / 8%);
+  border-color: var(--line-strong);
+}
+
+.tile:active {
+  transform: scale(0.98);
+}
+
+.tile.on {
+  color: #111111;
+  background: #f2f2f0;
+  border-color: #f2f2f0;
+}
+
+.tile-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tile-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tile.on .tile-sub {
+  color: #555555;
+}
+
+/* キーボードの絵 */
+
+.kb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+}
+
+.kb-tools .btn.capture {
+  width: auto;
+  padding: 7px 14px;
+  margin-left: auto;
+}
+
+.kb-board {
+  display: flex;
+  gap: 14px;
+}
+
+.kb-main {
+  flex: 15;
+}
+
+.kb-nav {
+  flex: 3.2;
+}
+
+.krow {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.krow.fn {
+  margin-bottom: 10px;
+}
+
+.krow.wrap {
+  flex-wrap: wrap;
+}
+
+.krow.wrap .kcap {
+  flex: 0 0 auto;
+  min-width: 52px;
+}
+
+.kgap {
+  flex-basis: 0;
+}
+
+.kcap {
+  flex-basis: 0;
+  min-width: 0;
+  height: 36px;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: inherit;
+  font-size: 11.5px;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  background: linear-gradient(#2c2d31, #202124);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 50%);
+}
+
+.kcap:hover {
+  border-color: rgb(255 255 255 / 32%);
+}
+
+.kcap.on {
+  color: #111111;
+  background: #f2f2f0;
+}
+
+/* 一覧を開いている間は、3D を上の残りに収め、向きのボタンを隠す */
+.stage.with-palette .korobar-3d-wrap {
+  bottom: calc(min(46vh, 460px) + 24px);
+}
+
+.stage.with-palette .segmented.views,
+.stage.with-palette .colour-toggle,
+.stage.with-palette .stage-hint {
+  display: none;
+}
