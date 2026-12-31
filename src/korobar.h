@@ -72,6 +72,10 @@ uint8_t korobar_orient_get(void);
  */
 bool korobar_link_active(void);
 
+/* 直接つないでいるときの接続先（0 始まり・KOROBAR_HOST_COUNT 未満）。 玉の設定の組を選ぶ。
+ * 試験（tests/behavior/hosts）は差し替えて時間で切り替える */
+uint8_t korobar_active_host(void);
+
 #if IS_ENABLED(CONFIG_KOROBAR_LINK)
 /* 入力の事象をキーボードへ送る。 reg は include/dt-bindings/korobar/inputs.h の
    KOROBAR_SPLIT_INPUT。 つながっていなければ -ENOTCONN（呼ぶ側は手元の HID に回す） */

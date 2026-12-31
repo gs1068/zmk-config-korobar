@@ -88,7 +88,7 @@ tasks:
         { grep -A12 "/src/src/.*\(warning\|error\):" /ws/build/analyze.log; exit 1; }'
 
   test:behavior:
-    desc: パソコンの上の KOROBAR（native_sim・tests/behavior）で、速さ・加速・置き方・ドラッグロック・つなぎ方ごとの設定が動きを変えるかを照合する
+    desc: パソコンの上の KOROBAR（native_sim・tests/behavior）で、速さ・加速・置き方・ドラッグロック・つなぎ方と接続先ごとの設定が動きを変えるかを照合する
     cmds:
       - >-
         docker run --rm --platform linux/amd64 -v {{.FORK_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}} bash -euc '

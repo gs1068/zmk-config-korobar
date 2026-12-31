@@ -80,8 +80,9 @@ uint8_t korobar_orient_get(void) { return (uint8_t)korobar_setting_get(KOROBAR_S
 /* つながりの部品が無いファームではいつも直接。 tests/behavior/linked が差し替える */
 __weak bool korobar_link_active(void) { return false; }
 
-/* いまの接続先（0 始まり）。 Bluetooth が無いファームと、4 つ目からの接続先は接続先 1 */
-static uint8_t active_host(void) {
+/* いまの接続先（0 始まり）。 Bluetooth が無いファームと、4 つ目からの接続先は接続先 1。
+ * tests/behavior/hosts が差し替える */
+__weak uint8_t korobar_active_host(void) {
 #if IS_ENABLED(CONFIG_ZMK_BLE)
     const int i = zmk_ble_active_profile_index();
     return i >= 0 && i < KOROBAR_HOST_COUNT ? (uint8_t)i : 0;
@@ -91,7 +92,8 @@ static uint8_t active_host(void) {
 }
 
 static uint8_t profile_slot(uint8_t p) {
-    return korobar_link_active() ? KOROBAR_SET_LINKED(p) : KOROBAR_SET_HOST(active_host(), p);
+    return korobar_link_active() ? KOROBAR_SET_LINKED(p)
+                                 : KOROBAR_SET_HOST(korobar_active_host(), p);
 }
 
 /* つなぎ方ごとの設定の番号なら、その KOROBAR_P_*。 本体全体の設定なら -1 */

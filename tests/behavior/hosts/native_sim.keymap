@@ -1,0 +1,38 @@
+/*
+ * 接続先ごとの玉の設定。 3 秒まで接続先 1、3〜6 秒は接続先 2、6 秒から接続先 1（module/ の korobar_active_host）。
+ * 接続先 1 の速さを 200 % にしても、接続先 2 は 100 % のまま。 接続先 1 に戻ると 200 % に戻る（どれも加速 0 %）
+ *   0 秒 接続先 1 の加速 −50  0.1 秒 接続先 1 の速さ +100  3.2 秒 接続先 2 の加速 −50
+ *   玉: 1 秒（接続先 1）・4 秒（接続先 2）・7 秒（接続先 1）に同じ動き
+ */
+#include "../common.dtsi"
+
+&kscan {
+    events = <ZMK_MOCK_PRESS(0,0,10) ZMK_MOCK_RELEASE(0,0,90)
+              ZMK_MOCK_PRESS(0,1,10) ZMK_MOCK_RELEASE(0,1,3090)
+              ZMK_MOCK_PRESS(0,0,10) ZMK_MOCK_RELEASE(0,0,5000)>;
+};
+
+/ {
+    ball_a: ball_a { compatible = "zmk,input-mock"; event-startup-delay = <1000>; event-period = <50>;
+        events = MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0); };
+    ball_b: ball_b { compatible = "zmk,input-mock"; event-startup-delay = <4000>; event-period = <50>;
+        events = MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0); };
+    ball_c: ball_c { compatible = "zmk,input-mock"; event-startup-delay = <7000>; event-period = <50>;
+        events = MOVE(30, 0), MOVE(30, 0), MOVE(30, 0), MOVE(30, 0); };
+    BALL_LISTENER(la, ball_a)
+    BALL_LISTENER(lb, ball_b)
+    BALL_LISTENER(lc, ball_c)
+
+    keymap {
+        compatible = "zmk,keymap";
+        base { bindings = <&korobar_set KOROBAR_P_ACCEL (-50) &korobar_set KOROBAR_P_SPEED 100 &none &none
+                           &none &none &none &none>; };
+        l1 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l2 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l3 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l4 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l5 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        l6 { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+        prec { bindings = <&trans &trans &trans &trans &trans &trans &trans &trans>; };
+    };
+};
