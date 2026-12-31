@@ -1,16 +1,18 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 4174;
+const CI = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  workers: 2,
+  workers: CI ? 1 : 2,
   // three.js をソフトウェアで描くので、開くまでが遅い
-  expect: { timeout: 15_000 },
-  forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? "github" : "list",
+  timeout: 120_000,
+  expect: { timeout: 30_000 },
+  forbidOnly: CI,
+  retries: CI ? 1 : 0,
+  reporter: CI ? "github" : "list",
   use: {
     baseURL: `http://localhost:${PORT}/`,
     viewport: { width: 1440, height: 880 },
@@ -28,9 +30,12 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
+    command: CI
+      ? `npx vite build && npx vite preview --port ${PORT} --strictPort`
+      : `npx vite --port ${PORT} --strictPort`,
     env: { VITE_BASE: "/" },
     port: PORT,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !CI,
+    timeout: 180_000,
   },
 });
