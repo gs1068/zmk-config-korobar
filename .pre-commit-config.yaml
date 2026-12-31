@@ -33,7 +33,7 @@ repos:
       - id: settings-sync
         name: ファームとページの設定の値（tools/check_sync.py）
         language: system
-        files: ^(src/korobar_settings\.c|web/src/korobar/settings\.ts)$
+        files: ^(src/korobar_settings\.c|web/src/korobar/settings\.ts|config/upstream\.west\.yml|\.github/workflows/build\.yml)$
         pass_filenames: false
         entry: python3 tools/check_sync.py
       - id: repo-rules

@@ -28,8 +28,16 @@ def ts_prefixes() -> set[str]:
     return {f"{p}_" for p in found} | {""}
 
 
+def zmk_pins() -> set[str]:
+    west = re.findall(r"revision:\s*([0-9a-f]{40})", (ROOT / "config/upstream.west.yml").read_text())
+    build = re.findall(r"build-user-config\.yml@([0-9a-f]{40})", (ROOT / ".github/workflows/build.yml").read_text())
+    return set(west[:1]) ^ set(build)
+
+
 def main() -> None:
     errors = []
+    if zmk_pins():
+        errors.append("build.yml の ZMK の版を config/upstream.west.yml の zmk の revision と同じにする")
     if c_params() != ts_params():
         errors.append(f"つなぎ方ごとの設定の鍵・範囲・既定が違う\n  C : {c_params()}\n  TS: {ts_params()}")
     if set(c_prefixes()) != ts_prefixes():
