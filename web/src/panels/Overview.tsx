@@ -1,12 +1,16 @@
 import { type KorobarSettings, LEDS, ORIENTS, type SettingKey } from "../korobar/settings";
+import type { useHosts } from "../korobar/useHosts";
 import { Section, Segmented } from "./controls";
+import { HostsSection } from "./Hosts";
 
 interface Props {
   settings: KorobarSettings;
   set: (key: SettingKey, value: number) => void;
+  hosts: ReturnType<typeof useHosts>;
+  onReset: () => Promise<void>;
 }
 
-export function Overview({ settings, set }: Props) {
+export function Overview({ settings, set, hosts, onReset }: Props) {
   return (
     <div className="panel-body">
       <Section title="置き方" note="選ぶと、ボタンの役割と玉の向きがその置き方に合わせて入れ替わります。">
@@ -26,6 +30,7 @@ export function Overview({ settings, set }: Props) {
           ))}
         </div>
       </Section>
+      {hosts && <HostsSection hosts={hosts} />}
       <Section
         title="状態の LED"
         note="ドラッグロック・玉スクロール・精密モードの間の光り方。充電中と設定の層は別に光ります。"
@@ -34,6 +39,19 @@ export function Overview({ settings, set }: Props) {
           <span className={`led-preview led-${settings.led}`} aria-hidden />
           <Segmented label="状態の LED" value={settings.led} options={LEDS} onChange={(v) => set("led", v)} />
         </div>
+      </Section>
+      <Section
+        title="出荷時に戻す"
+        note="ボタンの割り当てと、速さ・置き方・LED などの設定をファームの値に戻します。接続先は消えません。"
+      >
+        <button
+          className="btn ghost danger-btn"
+          onClick={() => {
+            if (window.confirm("割り当てと設定を出荷時に戻します。よろしいですか？")) void onReset();
+          }}
+        >
+          出荷時に戻す
+        </button>
       </Section>
     </div>
   );

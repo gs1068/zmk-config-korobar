@@ -101,9 +101,15 @@ export function useKorobar(app: UseZMKAppReturn) {
     );
   }, []);
 
+  /* 出荷時に戻した後など、KOROBAR の値を読み直す */
+  const reload = useCallback(async () => {
+    if (!backend.current) return;
+    setSettings(await backend.current.readAll());
+  }, []);
+
   /* 機器が離れたら、つないでいない画面に戻す */
   const shownMode: Mode = mode === "device" && !connected ? "none" : mode;
   const shownError = device && "error" in device ? device.error : loadError;
 
-  return { mode: shownMode, settings, set, save, report: setSave, loadError: shownError, startDemo, leave };
+  return { mode: shownMode, settings, set, save, report: setSave, loadError: shownError, startDemo, leave, reload };
 }

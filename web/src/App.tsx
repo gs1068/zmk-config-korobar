@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 
 import type { BodyColour } from "./device/views";
 import { type PartId, PARTS } from "./korobar/parts";
+import { resetAll } from "./korobar/reset";
+import { useHosts } from "./korobar/useHosts";
 import { useKeymap } from "./korobar/useKeymap";
 import { useKorobar } from "./korobar/useKorobar";
 import { SaveBadge } from "./panels/SaveBadge";
@@ -22,7 +24,20 @@ export default function App() {
   const app = useZMKApp();
   const korobar = useKorobar(app);
   const km = useKeymap(app, korobar.mode, korobar.report);
+  const hosts = useHosts(app, korobar.mode);
   const [colour, setColour] = useState<BodyColour>(savedColour);
+  /* 割り当てと KOROBAR の設定を出荷時に戻して、読み直す */
+  const reset = async () => {
+    korobar.report({ kind: "saving" });
+    try {
+      await resetAll(korobar.mode, app.state.connection);
+      await korobar.reload();
+      km.reload();
+      korobar.report({ kind: "saved", at: Date.now() });
+    } catch (e) {
+      korobar.report({ kind: "error", message: e instanceof Error ? e.message : String(e) });
+    }
+  };
   useEffect(() => localStorage.setItem("korobar-body", colour), [colour]);
 
   useEffect(() => {
@@ -56,7 +71,15 @@ export default function App() {
       </header>
 
       {live ? (
-        <Workspace korobar={korobar} km={km} colour={colour} setColour={setColour} initialPart={DEMO_PART} />
+        <Workspace
+          korobar={korobar}
+          km={km}
+          hosts={hosts}
+          onReset={reset}
+          colour={colour}
+          setColour={setColour}
+          initialPart={DEMO_PART}
+        />
       ) : (
         <Welcome app={app} colour={colour} loadError={korobar.loadError} onDemo={() => void korobar.startDemo()} />
       )}

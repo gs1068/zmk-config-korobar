@@ -10,6 +10,7 @@ import { call_rpc, create_rpc_connection, type RpcConnection } from "@zmkfirmwar
 
 import { deviceBackend } from "../src/korobar/device";
 import { deviceKeymap, LAYER_BASE, LAYER_LINKED } from "../src/korobar/keymap";
+import { resetAll } from "../src/korobar/reset";
 import { DEFAULTS, type KorobarSettings, type SettingKey } from "../src/korobar/settings";
 
 const phase = process.argv[2] ?? "write";
@@ -46,17 +47,35 @@ function open(): Promise<RpcConnection> {
   });
 }
 
-/* ページの useZMKApp が返すもののうち、device.ts が使う分だけを作る */
+type CustomListener = (n: { subsystemIndex: number; payload: Uint8Array }) => void;
+
+/* ページの useZMKApp が返すもののうち、device.ts が使う分だけを作る。 知らせは useZMKApp と同じく
+   notification_readable を読み続け、custom の知らせを購読した相手へ配る */
 async function appOf(connection: RpcConnection) {
   const list = (await call_rpc(connection, { custom: { listCustomSubsystems: {} } })).custom?.listCustomSubsystems;
   const subsystems = list?.subsystems ?? [];
+  const listeners = new Map<number, Set<CustomListener>>();
+  void (async () => {
+    const reader = connection.notification_readable.getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      const n = value.custom?.customNotification;
+      if (n) listeners.get(n.subsystemIndex)?.forEach((cb) => cb(n));
+    }
+  })();
   return {
     state: { connection },
     findSubsystem: (id: string) => {
       const s = subsystems.find((x) => x.identifier === id);
       return s ? { index: s.index, identifier: s.identifier } : null;
     },
-    onNotification: () => () => undefined,
+    onNotification: ({ subsystemIndex, callback }: { subsystemIndex: number; callback: CustomListener }) => {
+      const set = listeners.get(subsystemIndex) ?? new Set<CustomListener>();
+      set.add(callback);
+      listeners.set(subsystemIndex, set);
+      return () => set.delete(callback);
+    },
   } as unknown as Parameters<typeof deviceBackend>[0];
 }
 
@@ -69,6 +88,12 @@ async function main() {
   const keymap = deviceKeymap(connection);
 
   if (phase === "write") {
+    /* 15 秒目に本体でつまみの加速を +10 する（tests/studio/korobar/native_sim.keymap）。 その知らせを待つ */
+    const heard = new Promise<number>((resolve) => {
+      settings.subscribe((key, value) => {
+        if (key === "knob_accel") resolve(value);
+      });
+    });
     const before = await settings.readAll();
     const diff = (Object.keys(DEFAULTS) as SettingKey[]).filter((k) => before[k] !== DEFAULTS[k]);
     check(
@@ -101,6 +126,8 @@ async function main() {
       const b = again.keymap.layers[LAYER_LINKED]?.bindings[KEY_POS];
       check("割り当てを書いて読める", b?.behaviorId === kp.id && b.param1 === binding.param1, JSON.stringify(b));
     }
+    const v = await Promise.race([heard, new Promise<null>((r) => setTimeout(() => r(null), 30_000))]);
+    check("本体で変えた値がページに届く（つまみの加速 50 → 60）", v === 60, `${v}`);
   } else {
     const after = await settings.readAll();
     for (const [k, v] of Object.entries(WRITES) as [SettingKey, number][])
@@ -108,6 +135,18 @@ async function main() {
     const km = await keymap.load();
     const b = km.keymap.layers[LAYER_LINKED]?.bindings[KEY_POS];
     check("立ち上げ直しても割り当てが残る", b?.param1 === (0x03070000 | 0x1d), JSON.stringify(b));
+
+    /* ページの「出荷時に戻す」 */
+    await resetAll("device", connection);
+    const reset = await settings.readAll();
+    const left = (Object.keys(DEFAULTS) as SettingKey[]).filter((k) => reset[k] !== DEFAULTS[k]);
+    check(
+      "出荷時に戻すと KOROBAR の設定が既定に戻る",
+      left.length === 0,
+      left.map((k) => `${k}=${reset[k]}`).join(" "),
+    );
+    const rb = (await keymap.load()).keymap.layers[LAYER_LINKED]?.bindings[KEY_POS];
+    check("出荷時に戻すと割り当てが戻る", rb?.param1 !== (0x03070000 | 0x1d), JSON.stringify(rb));
   }
   console.log(failed ? `${failed} 件 FAIL` : "ALL PASS");
   process.exit(failed ? 1 : 0);

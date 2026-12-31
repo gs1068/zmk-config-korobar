@@ -27,6 +27,8 @@ export function useKeymap(app: UseZMKAppReturn, mode: Mode, onSave: (s: SaveStat
   /* 読んだ結果は、どの相手から読んだかと一緒に持つ。 相手が替わったら古い結果は使わない */
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState<{ from: KeymapBackend; message: string } | null>(null);
+  /* 数を進めると読み直す（出荷時に戻した後） */
+  const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
     if (!backend) return;
@@ -42,7 +44,7 @@ export function useKeymap(app: UseZMKAppReturn, mode: Mode, onSave: (s: SaveStat
     return () => {
       live = false;
     };
-  }, [backend]);
+  }, [backend, nonce]);
 
   const current = backend && loaded?.from === backend ? loaded : null;
 
@@ -77,5 +79,6 @@ export function useKeymap(app: UseZMKAppReturn, mode: Mode, onSave: (s: SaveStat
     behaviors: current?.behaviors ?? [],
     error: backend && failed?.from === backend && !current ? failed.message : null,
     setBinding,
+    reload: () => setNonce((n) => n + 1),
   };
 }

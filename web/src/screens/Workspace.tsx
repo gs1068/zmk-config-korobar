@@ -5,6 +5,7 @@ import { type BodyColour, type View, VIEW_LABELS, viewOf } from "../device/views
 import { type PartId, PARTS } from "../korobar/parts";
 import { type Profile, PROFILES } from "../korobar/settings";
 import { useBindings } from "../korobar/useBindings";
+import type { useHosts } from "../korobar/useHosts";
 import type { useKeymap } from "../korobar/useKeymap";
 import type { useKorobar } from "../korobar/useKorobar";
 import { Segmented } from "../panels/controls";
@@ -15,6 +16,8 @@ import { useAssign } from "./Assign";
 interface Props {
   korobar: ReturnType<typeof useKorobar>;
   km: ReturnType<typeof useKeymap>;
+  hosts: ReturnType<typeof useHosts>;
+  onReset: () => Promise<void>;
   colour: BodyColour;
   setColour: (c: BodyColour) => void;
   /* はじめに選んでおく所（?demo&part=ball） */
@@ -22,7 +25,7 @@ interface Props {
 }
 
 /* つないだ後の画面。 左に 3D、右に選んだ所の設定 */
-export function Workspace({ korobar, km, colour, setColour, initialPart }: Props) {
+export function Workspace({ korobar, km, hosts, onReset, colour, setColour, initialPart }: Props) {
   /* どのつなぎ方の振る舞いを見ているか。 設定の値と、割り当てを書く層（基本 / KB接続時）が切り替わる */
   const [profile, setProfile] = useState<Profile>("direct");
   const [selected, setSelectedState] = useState<PartId | null>(initialPart);
@@ -105,7 +108,7 @@ export function Workspace({ korobar, km, colour, setColour, initialPart }: Props
             binding={assign.summary}
           />
         ) : (
-          <Overview settings={korobar.settings} set={korobar.set} />
+          <Overview settings={korobar.settings} set={korobar.set} hosts={hosts} onReset={onReset} />
         )}
         {km.error && <p className="error">{km.error}</p>}
       </aside>
