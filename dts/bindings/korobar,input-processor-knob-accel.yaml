@@ -1,0 +1,26 @@
+description: |
+  つまみを速く回したときだけホイールの送りを大きくする（src/input_processor_knob_accel.c）。
+  &msc_input_listener に置く。 window-ms の間の WHEEL の事象の数で速さを見る。 倍率は 1000 分率。
+  KOROBAR の設定の knob_accel が 0 なら何もしない。
+
+compatible: "korobar,input-processor-knob-accel"
+
+include: ip_zero_param.yaml
+
+properties:
+  window-ms:
+    type: int
+    default: 200
+    description: 速さを見る時間（ミリ秒）
+  slow-count:
+    type: int
+    default: 4
+    description: この数以下なら 1 倍
+  fast-count:
+    type: int
+    default: 12
+    description: この数以上なら max-factor 倍（32 まで）
+  max-factor:
+    type: int
+    default: 2000
+    description: 速いときの倍率（1000 分率・2000 で 2 倍）

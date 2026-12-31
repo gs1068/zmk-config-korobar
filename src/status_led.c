@@ -1,12 +1,14 @@
 /*
  * 状態の LED（dts/bindings/korobar,status-led.yaml）。 手前の長い側面の窓の、赤の LED 1 個。
  *
- *   続く状態   ドラッグロック ＞ 設定 ＞ 玉スクロール ＞ 精密 ＞ 充電中 の、上にあるものの点け方（*-style）
- *   数の点滅   接続先・置き方を切り替えたら、その番号の数だけ点滅する（korobar_led_count）
- *   電池       low-battery-pct % を切ったら、LOW_EVERY_MS ごとに 1 回短く点ける（充電中は点けない）
+ *   続く状態   ドラッグロック ＞ 設定 ＞ 玉スクロール ＞ 精密 ＞ 充電中
+ * の、上にあるものの点け方（*-style） 数の点滅
+ * 接続先・置き方を切り替えたら、その番号の数だけ点滅する（korobar_led_count） 電池 low-battery-pct
+ * % を切ったら、LOW_EVERY_MS ごとに 1 回短く点ける（充電中は点けない）
  *
- * 数の点滅の間は続く状態を止め、終わったら戻す。 入力が止まって ZMK が休む（idle）と、充電中のほかは消す。
- * 寝る前に korobar_led_off で消す（System OFF でもピンの出力は残るので、点いたまま寝ると点きっぱなしになる）。
+ * 数の点滅の間は続く状態を止め、終わったら戻す。 入力が止まって ZMK
+ * が休む（idle）と、充電中のほかは消す。 寝る前に korobar_led_off で消す（System OFF
+ * でもピンの出力は残るので、点いたまま寝ると点きっぱなしになる）。
  *
  * 連携の周辺はレイヤーを持たない（キーマップは中央）ので、レイヤーは見ない。
  * 点滅の長さは実機で詰める（未確認）。
@@ -35,6 +37,8 @@
 #endif
 
 #include "korobar.h"
+
+#include <dt-bindings/korobar/settings.h>
 
 BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) == 1, "korobar,status-led は 1 個だけ");
 
@@ -82,21 +86,33 @@ static void light(bool on) {
 static bool layer_on(int layer) { return layer >= 0 && zmk_keymap_layer_active(layer); }
 #endif
 
+/* ドラッグロック・玉スクロール・精密の点け方（KOROBAR の設定の LED） */
+static int state_style(void) {
+    switch (korobar_setting_get(KOROBAR_SET_LED)) {
+    case KOROBAR_LED_STATE_OFF:
+        return KOROBAR_LED_OFF;
+    case KOROBAR_LED_STATE_ON:
+        return KOROBAR_LED_ON;
+    default:
+        return KOROBAR_LED_PULSE;
+    }
+}
+
 /* 今の続く状態の点け方 */
 static int base_style(void) {
     if (atomic_get(&awake)) {
         if (atomic_get(&drag_locked)) {
-            return DT_PROP(NODE, drag_lock_style);
+            return state_style();
         }
 #if HAS_LAYERS
         if (layer_on(DT_PROP(NODE, settings_layer))) {
             return DT_PROP(NODE, settings_style);
         }
         if (layer_on(DT_PROP(NODE, scroll_layer))) {
-            return DT_PROP(NODE, scroll_style);
+            return state_style();
         }
         if (layer_on(DT_PROP(NODE, precision_layer))) {
-            return DT_PROP(NODE, precision_style);
+            return state_style();
         }
 #endif
     }

@@ -4,6 +4,7 @@ korobar: キーボードがつながった
 korobar: キーボードと組んだ
 korobar: キーボードを接続先 0 から外した
 korobar: キーボードとつながった。 入力をキーボードへ回す
+korobar: キーボード接続時の層を効かせる
 korobar hid zmk_hid_mouse_movement_set: Mouse movement set to 40/20
 korobar hid zmk_hid_mouse_movement_set: Mouse movement set to 0/0
 keyboard zmk_hid_mouse_movement_set: Mouse movement set to 40/20
@@ -79,6 +80,7 @@ host notify_func: payload
 host:                    00 28 00 14 00 00 00 00  00                      |.(...... .       
 korobar: キーボードが離れた (0x16)
 korobar: キーボードと離れた。 手元の HID に戻す
+korobar: キーボード接続時の層を外す
 korobar hid zmk_hid_mouse_movement_set: Mouse movement set to 40/20
 korobar hid zmk_hid_mouse_movement_set: Mouse movement set to 0/0
 korobar hid zmk_hid_mouse_movement_set: Mouse movement set to 40/20

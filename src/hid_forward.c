@@ -1,19 +1,22 @@
 /*
  * キーボードとつながっている間、KOROBAR の HID の報告をキーボードへ回す（KOROBAR の側）。
  *
- * KOROBAR は連携中も自分のキーマップ・コンボ・behavior・玉の設定（DYA Studio で変えたもの）で解決する。
- * ZMK が HID の報告を送るところ（zmk_endpoint_send_report・zmk_endpoint_send_mouse_report）をリンカの
+ * KOROBAR は連携中も自分のキーマップ・コンボ・behavior・玉の設定（DYA Studio
+ * で変えたもの）で解決する。 ZMK が HID
+ * の報告を送るところ（zmk_endpoint_send_report・zmk_endpoint_send_mouse_report）をリンカの
  * --wrap で包み、つながっている間はパソコンへ送らず、報告の差分を入力の事象にしてキーボードへ送る。
- * どのキー・どの behavior でも、HID の報告になったものはそのまま届く（使い手ごとの設定は要らない）。
+ * どのキー・どの behavior でも、HID
+ * の報告になったものはそのまま届く（使い手ごとの設定は要らない）。
  *
  *   マウス: ボタン → INPUT_EV_KEY の INPUT_BTN_0 + n（押す 1・離す 0）
  *           移動・スクロール → INPUT_EV_REL の REL_X・REL_Y・REL_WHEEL・REL_HWHEEL（最後に sync）
- *   キー:   キーボードのページ（0x07・修飾キー 0xE0〜0xE7 を含む）→ INPUT_EV_KEY の KOROBAR_CODE_KEYBOARD | 用途
- *           コンシューマーのページ（0x0C）→ INPUT_EV_KEY の KOROBAR_CODE_CONSUMER | 用途（0x000〜0xFFF）
- *   （include/dt-bindings/korobar/inputs.h。 受けるのはキーボードの側の src/input_processor_hid_forward.c）
+ *   キー:   キーボードのページ（0x07・修飾キー 0xE0〜0xE7 を含む）→ INPUT_EV_KEY の
+ * KOROBAR_CODE_KEYBOARD | 用途 コンシューマーのページ（0x0C）→ INPUT_EV_KEY の
+ * KOROBAR_CODE_CONSUMER | 用途（0x000〜0xFFF） （include/dt-bindings/korobar/inputs.h。
+ * 受けるのはキーボードの側の src/input_processor_hid_forward.c）
  *
- * KEY の事象にするのは、KOROBAR が離れたとき ZMK の input-split が押したままの KEY を離してくれるから
- * （CONFIG_ZMK_INPUT_SPLIT_MAX_TRACKED_KEYS 個まで）。
+ * KEY の事象にするのは、KOROBAR が離れたとき ZMK の input-split が押したままの KEY
+ * を離してくれるから （CONFIG_ZMK_INPUT_SPLIT_MAX_TRACKED_KEYS 個まで）。
  */
 #include <zephyr/kernel.h>
 #include <zephyr/input/input.h>
@@ -154,7 +157,8 @@ int __wrap_zmk_endpoint_send_mouse_report(void) {
     return 0;
 }
 
-/* つながった・離れたとき（src/split_link.c）。 手元の HID の状態を消してパソコンへも離し、送った記録を空にする */
+/* つながった・離れたとき（src/split_link.c）。 手元の HID
+ * の状態を消してパソコンへも離し、送った記録を空にする */
 void korobar_hid_forward_reset(void) {
     k_mutex_lock(&lock, K_FOREVER);
     zmk_endpoint_clear_reports();

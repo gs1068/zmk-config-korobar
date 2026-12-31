@@ -4,18 +4,18 @@
  *
  *   マウスのボタン  INPUT_EV_KEY  INPUT_BTN_0 + n         1 押す・0 離す
  *   移動・スクロール INPUT_EV_REL  REL_X・REL_Y・REL_WHEEL・REL_HWHEEL
- *   キー           INPUT_EV_KEY  KOROBAR_CODE_KEYBOARD | 用途（0x00〜0xFF・修飾キー 0xE0〜0xE7 を含む）
- *                                KOROBAR_CODE_CONSUMER | 用途（0x000〜0xFFF）
- *   いる印         INPUT_EV_KEY  KOROBAR_CODE_PRESENT     つながっている間 1。 離れると ZMK が 0 を出す
+ *   キー           INPUT_EV_KEY  KOROBAR_CODE_KEYBOARD | 用途（0x00〜0xFF・修飾キー 0xE0〜0xE7
+ * を含む） KOROBAR_CODE_CONSUMER | 用途（0x000〜0xFFF） いる印         INPUT_EV_KEY
+ * KOROBAR_CODE_PRESENT     つながっている間 1。 離れると ZMK が 0 を出す
  */
 #pragma once
 
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 
 /* input-split の reg。 使い手のキーボードの他の input-split と重ならない大きめの番号にする。
-   全部を 1 つの reg（GATT の特性 1 つ）で送る。 ZMK の中央は周辺の入力の特性の CCC を Read By Type で
-   探すので、1 つの周辺に特性が 2 つ以上あると 2 つ目の CCC を CPF と読み違え、1 つ目しか購読しない
-   （BabbleSim で確かめた） */
+   全部を 1 つの reg（GATT の特性 1 つ）で送る。 ZMK の中央は周辺の入力の特性の CCC を Read By Type
+   で 探すので、1 つの周辺に特性が 2 つ以上あると 2 つ目の CCC を CPF と読み違え、1
+   つ目しか購読しない （BabbleSim で確かめた） */
 #define KOROBAR_SPLIT_INPUT 20
 
 /* キーの番号の範囲。 Linux の入力の番号（〜0x2FF）と重ならない上の方を使う。 KEY の事象にするのは、

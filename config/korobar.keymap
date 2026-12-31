@@ -9,9 +9,10 @@
  * ファームの出荷時の値。 買い手は DYA Studio（USB か Bluetooth）で変え、KOROBAR の中に残る（README）。
  * 単体でもキーボードとつながっていても、このキーマップで解決する。
  *
- *   層 0       基本
- *   層 1〜4    キーボードの層 1〜4 に合わせて効く（つながっている間・出荷時は全部 &trans）
- *   層 5〜7    KOROBAR の自分の層（玉スクロール・精密・設定）。 合わせた層の上に重なる
+ *   層 0       基本（パソコンやタブレットに直接つないだとき）
+ *   層 1       キーボード接続時（キーボードの子機の間だけ効く・出荷時は全部 &trans で基本のまま）
+ *   層 2〜5    キーボードの層 1〜4 に合わせて効く（つながっている間・出荷時は全部 &trans）
+ *   層 6〜8    KOROBAR の自分の層（玉スクロール・精密・設定）。 合わせた層の上に重なる
  */
 
 #include <behaviors.dtsi>
@@ -21,6 +22,7 @@
 #include <dt-bindings/zmk/pointing.h>
 #include <dt-bindings/korobar/orient.h>
 #include <dt-bindings/korobar/link.h>
+#include <dt-bindings/korobar/settings.h>
 
 /*
  * 押して話す（音声入力）。 奥の側面 左（キー位置 4）を長押ししている間、PTT_KEY を押し続ける。
@@ -33,9 +35,10 @@
 /* #define PTT_KEY LG(H) */
 
 #define BASE 0
-#define SCROLL 5
-#define PREC 6
-#define SET 7
+#define LINKED 1
+#define SCROLL 6
+#define PREC 7
+#define SET 8
 
 / {
     behaviors {
@@ -80,6 +83,14 @@
             bindings = <&mkp LCLK>;
         };
 
+        /* 設定の層のつまみ = 玉の加速の強さ（いまのつなぎ方の値を 10 % ずつ）。 LED が強さに応じて 1〜5 回点滅する */
+        accel_knob: accel_knob {
+            compatible = "zmk,behavior-runtime-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            cw-binding = <&korobar_set KOROBAR_P_ACCEL KOROBAR_SET_UP>;
+            ccw-binding = <&korobar_set KOROBAR_P_ACCEL KOROBAR_SET_DOWN>;
+        };
+
         wheel: wheel {
             compatible = "zmk,behavior-runtime-sensor-rotate";
             #sensor-binding-cells = <0>;
@@ -94,7 +105,7 @@
         /* 左右クリックの同時押し = 中クリック（設定の層では切る） */
         middle {
             timeout-ms = <50>;
-            layers = <BASE 1 2 3 4 SCROLL PREC>;
+            layers = <BASE LINKED 2 3 4 5 SCROLL PREC>;
             key-positions = <0 1>;
             bindings = <&mkp MCLK>;
         };
@@ -124,10 +135,22 @@
         compatible = "zmk,keymap";
 
         base {
+            display-name = "基本";
             bindings = <
                 &drag  &mkp RCLK
                 &tog SCROLL  &tog PREC  &ptt PTT_KEY LC(C)  &kp LC(V)
                 &mkp MB5  &mkp MB4
+            >;
+            sensor-bindings = <&wheel>;
+        };
+
+        /* キーボードの子機の間だけ効く。 直接つないだときと分けたいボタンだけ変える */
+        linked {
+            display-name = "KB接続時"; /* 層の名前は 20 バイトまで（ZMK_KEYMAP_LAYER_NAME_MAX_LEN） */
+            bindings = <
+                &trans &trans
+                &trans &trans &trans &trans
+                &trans &trans
             >;
             sensor-bindings = <&wheel>;
         };
@@ -177,6 +200,7 @@
         };
 
         scroll {
+            display-name = "玉スクロール";
             bindings = <
                 &trans &trans
                 &trans &trans &trans &trans
@@ -186,6 +210,7 @@
         };
 
         precision {
+            display-name = "精密";
             bindings = <
                 &trans &trans
                 &trans &trans &trans &trans
@@ -197,14 +222,22 @@
         /* 設定: 左右クリック・手前の側面 左 = 接続先 1〜3、手前の側面 右 = 接続先を消す、
            戻る = 置き方を 横置き右手 → 横置き左手 → 縦置き の順に回す（LED がその番号の数だけ点滅・
            再起動しても残る）、奥の側面 右 = キーボードとつなぐ（KOROBAR_LINK_OFF の後）、
-           進む = キーボードとつなぎ直す（組を消して、どの ZMK キーボードからも見つかるようにする） */
+           進む = キーボードとつなぎ直す（組を消して、どの ZMK キーボードからも見つかるようにする）、
+           つまみ = 玉の加速の強さ（10 % ずつ。 LED が強さに応じて 1〜5 回点滅） */
         settings {
+            display-name = "設定";
             bindings = <
                 &bt BT_SEL 0  &bt BT_SEL 1
                 &bt BT_SEL 2  &bt BT_CLR  &trans  &korobar_link KOROBAR_LINK_ON
                 &korobar_link KOROBAR_LINK_PAIR  &korobar_orient KOROBAR_ORIENT_NEXT
             >;
-            sensor-bindings = <&wheel>;
+            sensor-bindings = <&accel_knob>;
         };
     };
+};
+
+/* つまみの送り（&wheel の &msc）に、速く回したときの加速を掛ける（korobar の policy.operation「長い送り」）。
+   &msc_input_listener は behaviors.dtsi が作るので、シールドの .overlay ではなくここで足す */
+&msc_input_listener {
+    input-processors = <&knob_accel>;
 };

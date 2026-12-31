@@ -6,7 +6,8 @@
  *           12 秒目に左クリック、13.2 秒目と 17.4 秒目に (0,1)。 kscan-mock は事象の後にその事象の時間だけ待つ
  *           （6 秒目の (1,1) は 12 秒目まで待つためのもの）
  *   玉:     input-mock。 8 秒目から 2 秒ごとに (40, 20) を 16 回
- *   層:     1 はキーボードの層 1 に合わせて効く（&korobar_klayer）
+ *   層:     1 はキーボードとつながっている間だけ効く（キーボード接続時）。 2 はキーボードの層 1 に合わせて効く
+ *           （&korobar_klayer・config/korobar.keymap と同じ並び）
  */
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/keys.h>
@@ -82,6 +83,8 @@
     korobar_klayer: kbr_klay {
         compatible = "korobar,behavior-follow-layer";
         #binding-cells = <1>;
+        link-layer = <1>;
+        first-layer = <2>;
         max-layer = <4>;
     };
 
@@ -89,6 +92,9 @@
         compatible = "zmk,keymap";
         default_layer {
             bindings = <&mkp LCLK &kp LC(C) &korobar_link KOROBAR_LINK_PAIR &none>;
+        };
+        linked {
+            bindings = <&trans &trans &trans &trans>;
         };
         keyboard_1 {
             bindings = <&trans &kp LC(V) &trans &trans>;

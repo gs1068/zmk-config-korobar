@@ -95,3 +95,17 @@ config KOROBAR_INPUT_PROCESSOR_HID_FORWARD
 	bool "KOROBAR から届いたキーをキーボードの HID のキーにする（キーボードの側）"
 	default y
 	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_HID_FORWARD_ENABLED
+
+config KOROBAR_SETTINGS
+	bool "KOROBAR だけの設定（置き方・加速の段・精密・つまみの加速・LED・ドラッグロック）を持つ"
+	default y if KOROBAR_ORIENT || KOROBAR_INPUT_PROCESSOR_ACCEL || KOROBAR_BEHAVIOR_DRAG_LOCK || KOROBAR_STATUS_LED || KOROBAR_BEHAVIOR_SETTING || KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL
+
+config KOROBAR_BEHAVIOR_SETTING
+	bool "KOROBAR の設定を 1 段ずつ変える behavior（&korobar_set）"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_SETTING_ENABLED
+
+config KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL
+	bool "つまみを速く回したときだけホイールの送りを大きくする入力プロセッサ"
+	default y
+	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL_ENABLED

@@ -4,8 +4,8 @@
  *
  * KOROBAR は自分のキーマップで解決した HID の報告の差分を入力の事象で送る（src/hid_forward.c・
  * include/dt-bindings/korobar/inputs.h）。 キー（KOROBAR_CODE_KEYBOARD・KOROBAR_CODE_CONSUMER）は
- * ZMK のキーの事象（zmk_keycode_state_changed）にして、キーボードの HID の報告に混ぜる。 マウスのボタン・
- * 移動・スクロールはそのまま聞き手（zmk,input-listener）がマウスの報告にする。
+ * ZMK のキーの事象（zmk_keycode_state_changed）にして、キーボードの HID の報告に混ぜる。
+ * マウスのボタン・ 移動・スクロールはそのまま聞き手（zmk,input-listener）がマウスの報告にする。
  * いる印（KOROBAR_CODE_PRESENT）は層を送り直す合図（src/layer_sync.c）。
  */
 #define DT_DRV_COMPAT korobar_input_processor_hid_forward

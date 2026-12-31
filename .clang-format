@@ -1,0 +1,5 @@
+# ZMK 本家（zmk/.clang-format）と同じ。 版は本家の pre-commit と同じ clang-format 18 にそろえる
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+SortIncludes: false

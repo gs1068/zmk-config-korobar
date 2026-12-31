@@ -84,3 +84,20 @@ if(CONFIG_KOROBAR_INPUT_PROCESSOR_HID_FORWARD)
   zephyr_library_sources(src/input_processor_hid_forward.c)
   zephyr_library_sources_ifdef(CONFIG_ZMK_SPLIT_ROLE_CENTRAL src/layer_sync.c)
 endif()
+
+# Studio の custom subsystem の proto の見出し（proto/zmk/custom.pb.h）は app にだけ付くので、app で組む
+if(CONFIG_KOROBAR_SETTINGS)
+  target_sources(app PRIVATE src/korobar_settings.c)
+endif()
+
+if(CONFIG_KOROBAR_BEHAVIOR_SETTING)
+  zephyr_library_named(korobar_behavior_setting)
+  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+  zephyr_library_sources(src/behavior_setting.c)
+endif()
+
+if(CONFIG_KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL)
+  zephyr_library_named(korobar_input_processor_knob_accel)
+  zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+  zephyr_library_sources(src/input_processor_knob_accel.c)
+endif()

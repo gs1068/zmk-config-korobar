@@ -6,8 +6,8 @@ KOROBAR（キーボードの手前や分割キーボードの左右の間に置�
   （下の「キーボードとつなぐ」の 2 行）があれば、書き換えずにキーボードの一部にもなる（実機では未確認）
 - USB の受信機（`korobar_dongle.uf2`）: もう 1 枚の XIAO を PC に挿して KOROBAR を受ける
 
-KOROBAR の設定（ボタンの割り当て・コンボ・マクロ・つまみ・玉の速さ）は KOROBAR の中にあり、DYA Studio で変える。
-単体でもキーボードとつながっていても同じ設定で動く。 キーボードの側に KOROBAR の設定は無い。
+KOROBAR の設定（ボタンの割り当て・玉とつまみの速さと加速・置き方・LED）は KOROBAR の中にあり、専用の設定ページ（`web/`）か
+DYA Studio で変える。 割り当てと速さは、直接つないだときとキーボードの子機のときで別々に持てる。 キーボードの側に KOROBAR の設定は無い。
 
 設計（値と判断）は korobar リポジトリ（`src/kbd/domain/spec/v1/pins.py`・`src/kbd/domain/policy/operation.py`）。
 
@@ -24,6 +24,31 @@ zmk-config-aun44 と同じ版）で組む。 キーボードの側（`snippets/k
 `src/input_processor_hid_forward.c`・`src/layer_sync.c`）は ZMK 本家で組めるように保つ。
 
 GitHub に push すると `.github/workflows/build.yml` が `build.yaml` の組み合わせを組む（未確認）。
+
+## KOROBAR の設定を変える（専用の設定ページ）
+
+`web/` は KOROBAR 専用の設定ページ（Vite・React・three.js の静的なサイト）。 Chrome / Edge で開き、KOROBAR に USB か
+Bluetooth でつなぐ。 3D の本体の上でボタン・玉・つまみを選び、その場で変えると KOROBAR の中に残る。
+
+```sh
+cd web && npm install
+npm run dev     # http://localhost:5173/ （?demo で機器なしの見本）
+npm run check   # 型・ESLint・stylelint・Prettier・未使用の検査
+```
+
+| 変えられるもの | 中身 |
+|---|---|
+| 割り当て | ボタンごとに、キー（全キー・修飾キーとの組み合わせ）・ショートカット（Mac / Windows）・マウス・メディア・層・接続・ファームの全 behavior |
+| 玉 | 速さ 25〜400 %・加速の強さ 0〜100 %・精密モードの速さ 10〜100 %（無段階） |
+| つまみ | 加速の強さ 0〜100 % |
+| 左クリック | ドラッグロックに入る長押しの時間 200〜1000 ms |
+| 本体 | 置き方・状態の LED |
+
+- 「つなぎ方」を **直接** と **キーボードの子機** で切り替える。 速さと加速は別々に残り（`include/dt-bindings/korobar/settings.h`）、
+  割り当ては直接が層 0（基本）、キーボードの子機が層 1（KB接続時・キーボードとつながっている間だけ効く）に入る。
+  層 1 の「直接と同じ」（&trans）は層 0 の割り当てが効く
+- 設定は ZMK の派生版の custom settings に「korobar」の名前で載る（`src/korobar_settings.c`）。 DYA Studio の設定の欄にも出る
+- 設定の層でつまみを回すと、いまのつなぎ方の加速が 10 % ずつ変わる（`&korobar_set KOROBAR_P_ACCEL KOROBAR_SET_UP`・LED が強さに応じて 1〜5 回点滅）
 
 ## KOROBAR の設定を変える（DYA Studio）
 
@@ -45,12 +70,13 @@ GitHub に push すると `.github/workflows/build.yml` が `build.yaml` の組�
 
 ### キーボードの層に合わせる
 
-つながっている間、キーボードのいちばん上の層の番号が KOROBAR に届き、KOROBAR の同じ番号の層（1〜4）が効く。
-出荷時は層 1〜4 を全部 &trans にしてあるので何も変わらない。 DYA Studio で KOROBAR の層 1〜4 に割り当てを置くと、
+つながっている間、KOROBAR の層 1（KB接続時）が効き、キーボードのいちばん上の層の番号 n が KOROBAR に届いて、
+KOROBAR の層 n + 1（KB1〜KB4 = 層 2〜5）が効く。
+出荷時は層 1〜5 を全部 &trans にしてあるので何も変わらない。 DYA Studio で KOROBAR の層 2〜5 に割り当てを置くと、
 キーボードの層ごとに KOROBAR のボタンが変わる（例: キーボードの LOWER（層 1）を押している間、側面のボタンを
 コピー・貼り付けにする）。 玉を層でスクロールにするには、DYA Studio の scroll の効く層にその番号を足す。
 
-- KOROBAR の層 0 は基本、1〜4 はキーボードの層 1〜4、5〜7 は KOROBAR の自分の層（玉スクロール・精密・設定）。
+- KOROBAR の層 0 は基本、1 は KB接続時、2〜5 はキーボードの層 1〜4、6〜8 は KOROBAR の自分の層（玉スクロール・精密・設定）。
   自分の層は番号が大きいので、合わせた層の上に重なる
 - キーボードの層 5 以上と層 0 では、合わせた層を外す。 単体のときは合わせない（自分の層だけ）
 - キーボードの層が変わってから KOROBAR に届くまで、接続の間隔と待ち（キーボードが決める・7.5 ms × 最大 30 回）の
@@ -71,7 +97,7 @@ GitHub に push すると `.github/workflows/build.yml` が `build.yaml` の組�
 | 操作 | 動き |
 |---|---|
 | 左クリックを玉を動かさずに 0.4 秒押して離す | ドラッグロック（左ボタンを押したまま・LED が 2 秒ごとに光る）。 次の左クリックで離す。 押している間に玉が動いたらロックしない（もう片方の手で押さえたドラッグ） |
-| 手前の側面 左 / 右 | 玉スクロール / 精密モード（どちらも LED が 2 秒ごとに光る・精密は加速なしで 1/3）を切り替える |
+| 手前の側面 左 / 右 | 玉スクロール / 精密モード（どちらも LED が 2 秒ごとに光る・精密は加速なしで玉の速さの 33 %）を切り替える |
 | 玉スクロール | 縦に寄せて軸を固定する。 48 カウントで 1 ノッチ（DYA Studio の scroll で変える） |
 | 精密モードでつまみ | Ctrl＋ホイール（ズーム） |
 | 奥の側面 左 / 右 | コピー / 貼り付け |

@@ -1,10 +1,12 @@
 /*
- * キーボードの層に合わせる（dts/bindings/korobar,behavior-follow-layer.yaml）。 &korobar_klayer <層>。
+ * キーボードの層に合わせる（dts/bindings/korobar,behavior-follow-layer.yaml）。 &korobar_klayer
+ * <層>。
  *
- * キーボード（中央）の src/layer_sync.c が、いちばん上の層が変わるたびに押す。 ふるまいの場所は GLOBAL なので、
- * キーボードでは何もせず、KOROBAR へ behavior の実行で届く。 KOROBAR は同じ番号の自分の層を効かせる
- * （1〜max-layer の間だけ。 0 や範囲の外なら合わせた層を外す）。 KOROBAR の自分の層（玉スクロール・精密・
- * 設定）は max-layer より上の番号に置くので、合わせた層の上に重なる。 離れたら合わせた層を外す。
+ * キーボード（中央）の src/layer_sync.c が、いちばん上の層が変わるたびに押す。 ふるまいの場所は
+ * GLOBAL なので、 キーボードでは何もせず、KOROBAR へ behavior の実行で届く。 KOROBAR
+ * は同じ番号の自分の層を効かせる （1〜max-layer の間だけ。 0 や範囲の外なら合わせた層を外す）。
+ * KOROBAR の自分の層（玉スクロール・精密・ 設定）は max-layer
+ * より上の番号に置くので、合わせた層の上に重なる。 離れたら合わせた層を外す。
  */
 #define DT_DRV_COMPAT korobar_behavior_follow_layer
 
@@ -20,20 +22,42 @@
 
 LOG_MODULE_REGISTER(korobar_follow_layer, CONFIG_ZMK_LOG_LEVEL);
 
-BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) <= 1, "korobar,behavior-follow-layer は 1 個だけ");
+BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) <= 1,
+             "korobar,behavior-follow-layer は 1 個だけ");
 
 #if IS_ENABLED(CONFIG_KOROBAR_LINK)
 
 #define NODE DT_DRV_INST(0)
 #define NONE 0xFF
 
-static uint8_t wanted = NONE;     /* キーボードの層（合わせる番号） */
-static uint8_t followed = NONE;   /* 効かせている KOROBAR の層の id */
+static uint8_t wanted = NONE;   /* キーボードの層（合わせる番号） */
+static uint8_t followed = NONE; /* 効かせている KOROBAR の層の id */
+static bool linked; /* キーボードとつながっている（キーボード接続時の層を効かせる） */
+static bool link_layer_on;
+
+static void apply_link_layer(void) {
+    if (linked == link_layer_on) {
+        return;
+    }
+    zmk_keymap_layer_id_t id = zmk_keymap_layer_index_to_id(DT_PROP(NODE, link_layer));
+    if (id == ZMK_KEYMAP_LAYER_ID_INVAL) {
+        return;
+    }
+    link_layer_on = linked;
+    if (linked) {
+        zmk_keymap_layer_activate(id, false);
+    } else {
+        zmk_keymap_layer_deactivate(id, false);
+    }
+    LOG_INF("キーボード接続時の層を%s", linked ? "効かせる" : "外す");
+}
 
 static void apply_cb(struct k_work *work) {
+    apply_link_layer();
     uint8_t want = NONE;
     if (wanted >= 1 && wanted <= DT_PROP(NODE, max_layer)) {
-        zmk_keymap_layer_id_t id = zmk_keymap_layer_index_to_id(wanted);
+        zmk_keymap_layer_id_t id =
+            zmk_keymap_layer_index_to_id(DT_PROP(NODE, first_layer) + wanted - 1);
         if (id != ZMK_KEYMAP_LAYER_ID_INVAL) {
             want = id;
         }
@@ -53,8 +77,11 @@ static void apply_cb(struct k_work *work) {
 
 static K_WORK_DEFINE(apply_work, apply_cb);
 
-void korobar_follow_layer_reset(void) {
-    wanted = NONE;
+void korobar_follow_layer_link(bool now) {
+    linked = now;
+    if (!now) {
+        wanted = NONE;
+    }
     k_work_submit(&apply_work);
 }
 

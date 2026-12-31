@@ -2,7 +2,8 @@ description: |
   状態の LED（src/status_led.c）。 手前の長い側面の窓の、赤の LED 1 個（korobar の spec.status_led）。
   点け方は割り当てが決まるまでの仮（korobar の policy.product「状態の知らせ」は未決）。
 
-    続く状態: ドラッグロック ＞ 設定 ＞ 玉スクロール ＞ 精密 ＞ 充電中 の、上にあるものの *-style で点ける
+    続く状態: ドラッグロック ＞ 設定 ＞ 玉スクロール ＞ 精密 ＞ 充電中 の、上にあるもので点ける。
+    ドラッグロック・玉スクロール・精密は KOROBAR の設定の led（消す・控えめ・点けたまま）、設定と充電中は *-style
     切り替えたとき: 接続先 1〜3・置き方（横置き右手 1・左手 2・縦置き 3）を、その数だけ点滅させる
     電池が少ない: low-battery-pct % を切ったら、10 秒ごとに 1 回短く点ける（充電中は点けない）
 
@@ -40,18 +41,6 @@ properties:
     type: int
     default: -1
     description: 設定のレイヤー。 -1 で使わない
-  drag-lock-style:
-    type: int
-    default: 3
-    description: ドラッグロック中の点け方（既定 KOROBAR_LED_PULSE。 電池で点けたままにしない・korobar の spec.status_led の LED_DECISION）
-  scroll-style:
-    type: int
-    default: 3
-    description: 玉スクロール中の点け方（既定 KOROBAR_LED_PULSE。 電池で点けたままにしない・korobar の spec.status_led の LED_DECISION）
-  precision-style:
-    type: int
-    default: 3
-    description: 精密モード中の点け方（既定 KOROBAR_LED_PULSE。 電池で点けたままにしない・korobar の spec.status_led の LED_DECISION）
   settings-style:
     type: int
     default: 2

@@ -1,6 +1,7 @@
 /*
- * 切る（dts/bindings/korobar,behavior-soft-off.yaml）。 hold-time-ms より長く押して離すと、起こし手の
- * スイッチ（wait-release の位置・上面の左右クリック）が離れるのを待ってから寝る（src/sleep.c）。
+ * 切る（dts/bindings/korobar,behavior-soft-off.yaml）。 hold-time-ms
+ * より長く押して離すと、起こし手の スイッチ（wait-release
+ * の位置・上面の左右クリック）が離れるのを待ってから寝る（src/sleep.c）。
  *
  * ZMK の &soft_off をそのまま使わない理由:
  *   ・左右クリックの同時押しで切ると、片方を離した時点で切れ、もう片方が押されたままなので起こし手が
@@ -77,7 +78,8 @@ static const struct behavior_driver_api off_api = {
 
 static int off_init(const struct device *dev) {
     static const struct k_work_queue_config cfg = {.name = "korobar_off"};
-    k_work_queue_start(&off_q, off_stack, K_THREAD_STACK_SIZEOF(off_stack), K_LOWEST_APPLICATION_THREAD_PRIO, &cfg);
+    k_work_queue_start(&off_q, off_stack, K_THREAD_STACK_SIZEOF(off_stack),
+                       K_LOWEST_APPLICATION_THREAD_PRIO, &cfg);
     return 0;
 }
 

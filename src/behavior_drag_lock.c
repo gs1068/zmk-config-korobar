@@ -2,7 +2,7 @@
  * ドラッグロック（dts/bindings/korobar,behavior-drag-lock.yaml）。
  *
  *   押す        → すぐ bindings を押す（ふつうのクリックとドラッグは遅れない）
- *   hold-ms 経つ → 玉が動いていなければ「離せばロック」にする（LED 橙）
+ *   長押しの時間（KOROBAR の設定）経つ → 玉が動いていなければ「離せばロック」にする（LED 橙）
  *   離す        → ロックなら押したまま。 そうでなければ離す
  *   ロック中に押す → 離す（その次の離すは捨てる）
  *
@@ -23,21 +23,22 @@
 
 #include "korobar.h"
 
+#include <dt-bindings/korobar/settings.h>
+
 LOG_MODULE_REGISTER(korobar_drag_lock, CONFIG_ZMK_LOG_LEVEL);
 
 BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) <= 1, "korobar,behavior-drag-lock は 1 個だけ");
 
 enum drag_state {
     DRAG_IDLE,
-    DRAG_HELD,      /* 押している。 長押しになっていない、または玉が動いた */
-    DRAG_ARMED,     /* 押している。 離せばロック */
-    DRAG_LOCKED,    /* 離したが押したまま */
+    DRAG_HELD,   /* 押している。 長押しになっていない、または玉が動いた */
+    DRAG_ARMED,  /* 押している。 離せばロック */
+    DRAG_LOCKED, /* 離したが押したまま */
     DRAG_UNLOCKING, /* ロック中に押して離した。 次の離すを捨てる */
 };
 
 struct drag_lock_config {
     struct zmk_behavior_binding binding;
-    uint32_t hold_ms;
     int32_t move_threshold;
 };
 
@@ -72,7 +73,7 @@ static int drag_lock_pressed(struct zmk_behavior_binding *binding,
     }
     atomic_set(&moved, 0);
     state = DRAG_HELD;
-    k_work_reschedule(&arm_work, K_MSEC(cfg->hold_ms));
+    k_work_reschedule(&arm_work, K_MSEC(korobar_profile_get(KOROBAR_P_DRAG_MS)));
     return zmk_behavior_invoke_binding(&cfg->binding, event, true);
 }
 
@@ -116,10 +117,9 @@ __weak void korobar_led_drag_lock(bool on) {}
 #define DRAG_LOCK_INST(n)                                                                          \
     static const struct drag_lock_config drag_lock_config_##n = {                                  \
         .binding = ZMK_KEYMAP_EXTRACT_BINDING(0, DT_DRV_INST(n)),                                  \
-        .hold_ms = DT_INST_PROP(n, hold_ms),                                                       \
         .move_threshold = DT_INST_PROP(n, move_threshold),                                         \
     };                                                                                             \
-    BEHAVIOR_DT_INST_DEFINE(n, drag_lock_init, NULL, NULL, &drag_lock_config_##n, POST_KERNEL, \
+    BEHAVIOR_DT_INST_DEFINE(n, drag_lock_init, NULL, NULL, &drag_lock_config_##n, POST_KERNEL,     \
                             CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &drag_lock_api);
 
 DT_INST_FOREACH_STATUS_OKAY(DRAG_LOCK_INST)

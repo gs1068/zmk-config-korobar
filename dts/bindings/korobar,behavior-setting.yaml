@@ -1,0 +1,7 @@
+description: |
+  KOROBAR の設定を 1 段ずつ変える（src/behavior_setting.c）。 値は 2 つ: 設定の番号（KOROBAR_SET_*）と
+  進める量（KOROBAR_SET_UP・KOROBAR_SET_DOWN）。 include/dt-bindings/korobar/settings.h
+
+compatible: "korobar,behavior-setting"
+
+include: two_param.yaml

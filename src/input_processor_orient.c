@@ -16,9 +16,8 @@
 
 #include "korobar.h"
 
-static int orient_handle_event(const struct device *dev, struct input_event *event,
-                               uint32_t param1, uint32_t param2,
-                               struct zmk_input_processor_state *state) {
+static int orient_handle_event(const struct device *dev, struct input_event *event, uint32_t param1,
+                               uint32_t param2, struct zmk_input_processor_state *state) {
     if (event->type != INPUT_EV_REL || (event->code != INPUT_REL_X && event->code != INPUT_REL_Y)) {
         return ZMK_INPUT_PROC_CONTINUE;
     }

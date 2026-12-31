@@ -1,19 +1,22 @@
 /*
  * 寝る手順を 1 つにする（dts/bindings/korobar,sleep.yaml）。
  *
- * KOROBAR には電源のスイッチが無い。 切る（&korobar_off）も、操作が無くて寝る（CONFIG_ZMK_IDLE_SLEEP_TIMEOUT）も、
- * ZMK の soft off（zmk_pm_soft_off）で System OFF にし、zmk,soft-off-wakeup-sources の起こし手
- * （korobar.dtsi の click_waker・上面の左右クリック）だけで起きる。
+ * KOROBAR には電源のスイッチが無い。
+ * 切る（&korobar_off）も、操作が無くて寝る（CONFIG_ZMK_IDLE_SLEEP_TIMEOUT）も、 ZMK の soft
+ * off（zmk_pm_soft_off）で System OFF にし、zmk,soft-off-wakeup-sources の起こし手 （korobar.dtsi
+ * の click_waker・上面の左右クリック）だけで起きる。
  *
- *   ・ZMK の寝る（activity.c）は起こし手を用意しないので、寝る前の知らせ（ZMK_ACTIVITY_SLEEP）で soft off に回す
- *   ・zmk_pm_soft_off は装置を初期化の順に止めるので、SPI がセンサーより先に止まり、センサーに Power down を
- *     書けない。 suspend-first の装置（センサー）を先に止める。 止めると MOT のピンも外れ、玉では起きない
+ *   ・ZMK の寝る（activity.c）は起こし手を用意しないので、寝る前の知らせ（ZMK_ACTIVITY_SLEEP）で
+ * soft off に回す ・zmk_pm_soft_off は装置を初期化の順に止めるので、SPI
+ * がセンサーより先に止まり、センサーに Power down を 書けない。 suspend-first
+ * の装置（センサー）を先に止める。 止めると MOT のピンも外れ、玉では起きない
  *
  * 無線（HID とキーボード向けの知らせ）は System OFF で止まる。 起きると最初から立ち上がる。
- * 状態の LED は寝る前に消す（korobar_led_off）。 System OFF でもピンの出力は残るので、点いたまま寝ると点きっぱなしになる。
- * 電池の電圧の分圧（XIAO の P0.14・VBAT_ENABLE）は、測る間だけ下げて分圧をつなぐ。 測っている途中で寝ると
- * つないだままになるので、寝る前に放して（オープンドレインの非アクティブ）分圧を切る。 System OFF でもピンの
- * 設定は残る。
+ * 状態の LED は寝る前に消す（korobar_led_off）。 System OFF
+ * でもピンの出力は残るので、点いたまま寝ると点きっぱなしになる。 電池の電圧の分圧（XIAO の
+ * P0.14・VBAT_ENABLE）は、測る間だけ下げて分圧をつなぐ。 測っている途中で寝ると
+ * つないだままになるので、寝る前に放して（オープンドレインの非アクティブ）分圧を切る。 System OFF
+ * でもピンの 設定は残る。
  */
 #define DT_DRV_COMPAT korobar_sleep
 

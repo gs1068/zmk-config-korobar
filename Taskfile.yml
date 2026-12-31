@@ -18,6 +18,24 @@ tasks:
       - task: one
         vars: {SHIELD: korobar_dongle, OUT: korobar_dongle}
 
+  check:
+    desc: 機械の検査をまとめて回す（C の整形・web の型と Lint・ピンの照合）。 pre-commit と CI も同じものを見る
+    cmds:
+      - task: check:c
+      - task: check:web
+      - task: check:hw
+
+  check:c:
+    desc: C と見出しが ZMK 本家と同じ整形（.clang-format・clang-format 18）か
+    cmds:
+      - uvx --from clang-format==18.1.8 clang-format --dry-run --Werror src/*.c src/*.h include/dt-bindings/korobar/*.h
+
+  check:web:
+    desc: 専用の設定ページ（web/）の型・ESLint・stylelint・Prettier・未使用
+    dir: web
+    cmds:
+      - npm run check
+
   check:hw:
     desc: ファームのピンとスイッチの組が korobar の回路（spec/v1/pins.py）と合っているか（korobar は隣のフォルダ・KOROBAR で変える）
     vars:

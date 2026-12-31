@@ -1,7 +1,8 @@
 /*
  * キーボードとのつながりを操作する（dts/bindings/korobar,behavior-link.yaml）。
- * 中身は src/split_link.c。 キーボードのキーマップ（dts/korobar/central.dtsi）で押すと、キーボードでは何もせず
- * KOROBAR へ behavior の実行で届く。 連携の周辺のファーム（CONFIG_KOROBAR_LINK が無い）でも何もしない。
+ * 中身は src/split_link.c。
+ * キーボードのキーマップ（dts/korobar/central.dtsi）で押すと、キーボードでは何もせず KOROBAR へ
+ * behavior の実行で届く。 連携の周辺のファーム（CONFIG_KOROBAR_LINK が無い）でも何もしない。
  */
 #define DT_DRV_COMPAT korobar_behavior_link
 

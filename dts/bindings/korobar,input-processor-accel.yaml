@@ -2,10 +2,13 @@ description: |
   ボールの速さで移動量に倍率を掛ける（src/input_processor_accel.c）。
   遅いときは min-factor、速いときは max-factor。 その間は速さに比例して上がる。
   倍率は 1000 分率。 速さはセンサーのカウント毎秒（CPI に比例する）。
+  値は 1 つ: KOROBAR_ACCEL_MODE_NORMAL（加速の段で max-factor の上げ幅を 1/2・1・2 倍）・
+  KOROBAR_ACCEL_MODE_PRECISION（加速を切り、KOROBAR の設定の精密の分の 1）。
+  include/dt-bindings/korobar/settings.h
 
 compatible: "korobar,input-processor-accel"
 
-include: ip_zero_param.yaml
+include: ip_one_param.yaml
 
 properties:
   min-factor:

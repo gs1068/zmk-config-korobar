@@ -15,6 +15,7 @@
 #include <physical_layouts.dtsi>
 #include <dt-bindings/korobar/orient.h>
 #include <dt-bindings/korobar/led.h>
+#include <dt-bindings/korobar/settings.h>
 
 /* キー位置 0〜7 のスイッチの (出す線, 読む線)。 左クリック・右クリック・手前の側面 左/右・奥の側面 左/右・
    進む（手前）・戻る（奥） */
@@ -132,12 +133,28 @@
         #binding-cells = <1>;
     };
 
-    /* キーボードの層に合わせる（キーボードの src/layer_sync.c から届く）。 KOROBAR の層 1〜4 を
-       キーボードの層 1〜4 に合わせて効かせる。 KOROBAR の自分の層（玉スクロール・精密・設定）は 5〜7 */
+    /* キーボードの層に合わせる（キーボードの src/layer_sync.c から届く）。 キーボードとつながっている間は
+       層 1（キーボード接続時）を効かせ、キーボードの層 1〜4 には KOROBAR の層 2〜5 を合わせて効かせる。
+       KOROBAR の自分の層（玉スクロール・精密・設定）は 6〜8 */
     korobar_klayer: kbr_klay {
         compatible = "korobar,behavior-follow-layer";
         #binding-cells = <1>;
+        link-layer = <1>;
+        first-layer = <2>;
         max-layer = <4>;
+    };
+
+    /* いまのつなぎ方の KOROBAR の設定を少しずつ変える（&korobar_set KOROBAR_P_ACCEL KOROBAR_SET_UP など）。
+       設定そのものは専用の設定ページと DYA Studio からも変わる（src/korobar_settings.c） */
+    korobar_set: kbr_set {
+        compatible = "korobar,behavior-setting";
+        #binding-cells = <2>;
+    };
+
+    /* つまみを速く回したときだけホイールの送りを大きくする（&msc_input_listener・最大 2 倍・実機で詰める） */
+    knob_accel: knob_accel {
+        compatible = "korobar,input-processor-knob-accel";
+        #input-processor-cells = <0>;
     };
 
     /* 置き方に合わせて玉の向きを回す */
@@ -146,9 +163,11 @@
         #input-processor-cells = <0>;
     };
 
+    /* 玉の加速。 &zip_accel KOROBAR_ACCEL_MODE_NORMAL（加速の段は KOROBAR の設定）・
+       KOROBAR_ACCEL_MODE_PRECISION（精密） */
     zip_accel: zip_accel {
         compatible = "korobar,input-processor-accel";
-        #input-processor-cells = <0>;
+        #input-processor-cells = <1>;
         min-factor = <330>;
         max-factor = <570>;
         speed-low = <1000>;

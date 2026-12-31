@@ -1,0 +1,27 @@
+# 機械の検査（Taskfile の check と同じ中身）。 ファームを組むのは build.yml。
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx --from clang-format==18.1.8 clang-format --dry-run --Werror src/*.c src/*.h include/dt-bindings/korobar/*.h
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run generate
+      - run: npm run check
+      - run: npm run build
