@@ -96,10 +96,6 @@ static uint8_t profile_slot(uint8_t p) {
                                  : KOROBAR_SET_HOST(korobar_active_host(), p);
 }
 
-/* つなぎ方ごとの設定の番号なら、その KOROBAR_P_*。 本体全体の設定なら -1 */
-static int param_of(uint8_t id) {
-    return id < KOROBAR_SET_GLOBAL_COUNT ? -1 : (id - KOROBAR_SET_GLOBAL_COUNT) % KOROBAR_P_COUNT;
-}
 
 int32_t korobar_profile_get(uint8_t p) { return p < KOROBAR_P_COUNT ? cache[profile_slot(p)] : 0; }
 
@@ -111,7 +107,7 @@ static void on_changed(uint8_t id, int32_t v) {
     } else if (id == KOROBAR_SET_LED) {
         /* 点けたまま・消すは次の決め直しを予約しないので、すぐ決め直す */
         korobar_led_refresh();
-    } else if (param_of(id) == KOROBAR_P_ACCEL) {
+    } else if (id == profile_slot(KOROBAR_P_ACCEL)) {
         /* 0〜100 % を 1〜5 回の点滅で示す（設定の層でつまみを回したときの手応え） */
         LOG_INF("加速 %d%%", v);
         korobar_led_count((uint8_t)(1 + v / 25));

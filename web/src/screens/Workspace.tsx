@@ -156,7 +156,7 @@ export function Workspace(props: Props) {
             binding={selected === "knob" ? knobPanel : target && <AssignSummary target={target} km={km} />}
           />
         ) : (
-          <Overview settings={korobar.settings} set={korobar.set} hosts={hosts} km={km} onReset={onReset} />
+          <Overview settings={korobar.settings} set={korobar.set} hosts={hosts} km={km} knob={knob} onReset={onReset} />
         )}
         {km.error && <p className="error">{km.error}</p>}
       </aside>

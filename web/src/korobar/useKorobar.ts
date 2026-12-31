@@ -33,14 +33,26 @@ export function useKorobar(app: UseZMKAppReturn): KorobarState {
   const [loadError, setLoadError] = useState<string | null>(null);
   const backend = useRef<SettingsBackend | null>(null);
   const pending = useRef(new Map<SettingKey, ReturnType<typeof setTimeout>>());
+  const pendingWrites = useRef(new Map<SettingKey, () => Promise<void>>());
   const saver = useSaver(setSave);
 
   /* まだ送っていない値を捨てる（相手が替わる・離れるとき。 前の相手の値を次の相手に書かない） */
   const dropPending = useCallback(() => {
     for (const t of pending.current.values()) clearTimeout(t);
     pending.current.clear();
+    pendingWrites.current.clear();
   }, []);
   useEffect(() => dropPending, [dropPending]);
+  useEffect(() => {
+    const flush = () => {
+      for (const t of pending.current.values()) clearTimeout(t);
+      pending.current.clear();
+      for (const write of pendingWrites.current.values()) void write();
+      pendingWrites.current.clear();
+    };
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, []);
 
   const attach = useCallback(
     async (b: SettingsBackend, m: Mode) => {
@@ -121,11 +133,14 @@ export function useKorobar(app: UseZMKAppReturn): KorobarState {
       const b = backend.current;
       if (!b) return;
       const timers = pending.current;
+      const writes = pendingWrites.current;
       clearTimeout(timers.get(key));
+      writes.set(key, () => b.write(key, v));
       timers.set(
         key,
         setTimeout(() => {
           timers.delete(key);
+          writes.delete(key);
           void saver(() => b.write(key, v));
         }, WRITE_DELAY_MS),
       );

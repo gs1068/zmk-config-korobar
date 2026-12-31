@@ -13,7 +13,7 @@ import { deviceBackend } from "../src/korobar/device";
 import { CONSUMER, encodeUsage, MOD, PAGE_CONSUMER, PAGE_KEYBOARD } from "../src/korobar/hid";
 import { BEHAVIOR, deviceKeymap, findBehavior, LAYER_BASE, LAYER_LINKED } from "../src/korobar/keymap";
 import { deviceKnob, isScroll, KNOB_DEFAULT, type KnobBinding, sameKnob } from "../src/korobar/knob";
-import { osOfKeymap, swapKeymap } from "../src/korobar/os";
+import { convertKeymap, osOfKeymap } from "../src/korobar/os";
 import { resetAll } from "../src/korobar/reset";
 import { DEFAULTS, KEYS, type SettingKey } from "../src/korobar/settings";
 import type { StudioApp } from "../src/korobar/types";
@@ -146,13 +146,13 @@ async function writeKeymap(keymap: KeymapRpc) {
   check("behavior の一覧が読める", Boolean(kp), `${km.behaviors.length} 個`);
   const linked = km.keymap.layers[LAYER_LINKED];
   if (kp && linked) {
+    await checkOsSwap(keymap);
     /* 層 1（KB接続時）の手前の左に Ctrl+Shift+Z（やり直す）を置いて残す */
     const binding = { behaviorId: kp.id, param1: REDO, param2: 0 };
     await keymap.setBinding(linked.id, KEY_POS, binding);
     const again = await keymap.load();
     const b = again.keymap.layers[LAYER_LINKED]?.bindings[KEY_POS];
     check("割り当てを書いて読める", b?.behaviorId === kp.id && b.param1 === binding.param1, JSON.stringify(b));
-    await checkOsSwap(keymap);
   }
   return kp;
 }
@@ -161,20 +161,25 @@ async function writeKeymap(keymap: KeymapRpc) {
 async function checkOsSwap(keymap: KeymapRpc) {
   const km = await keymap.load();
   const before = osOfKeymap(km.keymap, km.behaviors);
-  const apply = async (k: typeof km) => {
-    for (const c of swapKeymap(k.keymap, k.behaviors)) await keymap.setBinding(c.layerId, c.position, c.binding);
+  const apply = async (k: typeof km, os: "mac" | "win") => {
+    for (const c of convertKeymap(k.keymap, k.behaviors, os)) await keymap.setBinding(c.layerId, c.position, c.binding);
   };
-  await apply(km);
+  if (!before) {
+    check("割り当てから使う OS が読める", false);
+    return;
+  }
+  await apply(km, before === "win" ? "mac" : "win");
   const swapped = await keymap.load();
   const after = osOfKeymap(swapped.keymap, swapped.behaviors);
   check(
-    "使う OS を替えると Ctrl と ⌘ が入れ替わる",
-    before !== null && after !== null && before !== after,
+    "使う OS を替えると割り当てがその OS の組み合わせになる",
+    after !== null && before !== after,
     `${before} → ${after}`,
   );
-  await apply(swapped);
+  await apply(swapped, before);
   const back = await keymap.load();
-  check("もう一度替えると元に戻る", osOfKeymap(back.keymap, back.behaviors) === before);
+  const settled = convertKeymap(back.keymap, back.behaviors, before).length === 0;
+  check("もう一度替えると元の OS の組み合わせに戻る", osOfKeymap(back.keymap, back.behaviors) === before && settled);
 }
 
 /* つまみの割り当てを書いて読む */

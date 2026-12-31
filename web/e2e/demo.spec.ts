@@ -75,3 +75,20 @@ test("置き方を選ぶと残る", async ({ page }) => {
   await expect(left).toHaveAttribute("aria-checked", "true");
   expect(errors).toEqual([]);
 });
+
+test("Mac にすると、つまみの「元に戻す・やり直す」も Mac の組み合わせになる", async ({ page }) => {
+  const errors = await openDemo(page, "knob");
+  const undo = radio(page, "回したときの動き", /元に戻す・やり直す/);
+  await undo.click();
+  await expect(undo).toContainText("Ctrl+Y");
+
+  await page.goto("?demo");
+  await radio(page, "使う OS", "Mac").click();
+  await expect(radio(page, "使う OS", "Mac")).toHaveAttribute("aria-checked", "true");
+
+  await expect(page.locator(".save.saving")).toHaveCount(0);
+  await page.goto("?demo&part=knob");
+  await expect(undo).toHaveAttribute("aria-checked", "true");
+  await expect(undo).toContainText("⌘⇧Z");
+  expect(errors).toEqual([]);
+});
