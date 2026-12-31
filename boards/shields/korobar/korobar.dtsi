@@ -151,6 +151,15 @@
         #binding-cells = <2>;
     };
 
+    /* 接続先を 1 → 2 → 3 と次へ（設定の層の左クリック）。 切り替えたら設定の層（8・korobar.overlay の
+       KOROBAR_SET_LAYER）を出る */
+    korobar_host: kbr_host {
+        compatible = "korobar,behavior-host-next";
+        #binding-cells = <0>;
+        count = <3>;
+        exit-layer = <8>;
+    };
+
     /* つまみを速く回したときだけホイールの送りを大きくする（&msc_input_listener・最大 2 倍・実機で詰める） */
     knob_accel: knob_accel {
         compatible = "korobar,input-processor-knob-accel";

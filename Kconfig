@@ -105,6 +105,11 @@ config KOROBAR_BEHAVIOR_SETTING
 	default y
 	depends on DT_HAS_KOROBAR_BEHAVIOR_SETTING_ENABLED
 
+config KOROBAR_BEHAVIOR_HOST_NEXT
+	bool "接続先を 1 → 2 → 3 と次へ進める behavior（&korobar_host）"
+	default y
+	depends on DT_HAS_KOROBAR_BEHAVIOR_HOST_NEXT_ENABLED && ZMK_BLE
+
 config KOROBAR_INPUT_PROCESSOR_KNOB_ACCEL
 	bool "つまみを速く回したときだけホイールの送りを大きくする入力プロセッサ"
 	default y

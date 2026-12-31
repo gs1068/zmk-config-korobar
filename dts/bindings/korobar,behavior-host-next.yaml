@@ -1,0 +1,18 @@
+description: |
+  パソコンやタブレットの接続先を、押すたびに 1 → 2 → 3 → 1 と次へ進める（src/behavior_host_next.c）。
+  切り替えると LED がその番号の数だけ点滅する（src/status_led.c）。 exit-layer を書くと、切り替えたらその層を
+  出る（設定の層から自動で戻る）。
+
+compatible: "korobar,behavior-host-next"
+
+include: zero_param.yaml
+
+properties:
+  count:
+    type: int
+    default: 3
+    description: 回す接続先の数（ZMK の接続先の 1 番目から）
+  exit-layer:
+    type: int
+    default: -1
+    description: 切り替えたら出る層。 -1 なら層はそのまま
