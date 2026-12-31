@@ -65,6 +65,24 @@ tasks:
         export BSIM_OUT_PATH=/ws/tools/bsim BSIM_COMPONENTS_PATH=/ws/tools/bsim/components &&
         python3 /src/tests/ble/run.py {{.CLI_ARGS}}'
 
+  test:studio:
+    desc: パソコンの上の KOROBAR（native_sim・tests/studio）に設定ページの読み書きのコードをつなぎ、書く・残る・立ち上げ直しても読めるを照合する
+    cmds:
+      - >-
+        docker run --rm --platform linux/amd64 -v {{.FORK_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}} bash -euc '
+        cd /ws && west zephyr-export > /dev/null &&
+        west build -p always -s zmk/app -d /ws/build/studio-sim -b native_sim//zmk_test_mock
+        -- -DZMK_CONFIG=/src/tests/studio/korobar "-DZMK_EXTRA_MODULES=/src;/src/tests/studio/sim_usb" > /ws/build/studio-sim.log 2>&1 &&
+        rm -f /ws/build/studio-sim/flash.bin'
+      - for: [write, verify]
+        cmd: >-
+          docker rm -f korobar-studio-sim > /dev/null 2>&1 || true;
+          docker run -d --name korobar-studio-sim --platform linux/amd64 -p 127.0.0.1:7777:7777 -v {{.FORK_VOLUME}}:/ws -v {{.ROOT_DIR}}:/src {{.IMAGE}}
+          python3 -u /src/tests/studio/bridge.py /ws/build/studio-sim/zephyr/zmk.exe /ws/build/studio-sim/flash.bin > /dev/null &&
+          until docker logs korobar-studio-sim 2>&1 | grep -q READY; do sleep 0.5; done &&
+          (cd web && npx tsx --import ./tools/protobuf-shim.mjs tools/studio-check.ts {{.ITEM}}); s=$?;
+          sleep 1; docker stop -t 2 korobar-studio-sim > /dev/null; docker rm korobar-studio-sim > /dev/null; exit $s
+
   test:accept:
     desc: tests/ble のスナップショットを今の結果で書き直す
     cmds:
