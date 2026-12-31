@@ -15,6 +15,8 @@
   <a href="#zmk-キーボードの子機にする">キーボードとつなぐ</a>
   &nbsp;·&nbsp;
   <a href="#組む">組む</a>
+  &nbsp;·&nbsp;
+  <a href="README.en.md">English</a>
 </p>
 
 <br>
