@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { type PartId, PARTS } from "../korobar/parts";
 import {
+  type HostIndex,
   keyOf,
   type KorobarSettings,
   type Profile,
@@ -15,6 +16,7 @@ interface Props {
   part: PartId;
   label: string;
   profile: Profile;
+  host: HostIndex;
   settings: KorobarSettings;
   set: (key: SettingKey, value: number) => void;
   onClose: () => void;
@@ -80,10 +82,10 @@ const SLIDERS: Partial<Record<PartId, readonly SliderSpec[]>> = {
   ],
 };
 
-export function Inspector({ part, label, profile, settings, set, onClose, binding }: Props) {
+export function Inspector({ part, label, profile, host, settings, set, onClose, binding }: Props) {
   const p = PARTS[part];
   /* いまのつなぎ方の値を読み書きする */
-  const val = (k: ProfileParam) => settings[keyOf(profile, k)];
+  const val = (k: ProfileParam) => settings[keyOf(profile, host, k)];
 
   return (
     <div className="panel-body">
@@ -98,7 +100,7 @@ export function Inspector({ part, label, profile, settings, set, onClose, bindin
       </div>
 
       {(SLIDERS[part] ?? []).map((s) => {
-        const key = keyOf(profile, s.param);
+        const key = keyOf(profile, host, s.param);
         return (
           <Section key={s.param} title={s.title} note={s.note}>
             {s.curve && <AccelCurve speed={val("speed")} strength={val("accel")} />}

@@ -1078,3 +1078,46 @@ button:disabled {
   background: rgb(255 255 255 / 9%);
   border-color: var(--line-on);
 }
+
+/* 直接のときの接続先（どの接続先の玉の設定か） */
+
+.host-pick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.host-pick button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.host-pick button b {
+  font-weight: 600;
+}
+
+.host-pick button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.host-pick button:hover {
+  border-color: var(--line-strong);
+}
+
+.host-pick button.on {
+  color: var(--ink);
+  border-color: rgb(255 255 255 / 40%);
+}

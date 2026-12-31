@@ -20,12 +20,22 @@
 
 #include "korobar.h"
 
+#if IS_ENABLED(CONFIG_ZMK_BLE)
+#include <zmk/ble.h>
+#endif
+
 LOG_MODULE_REGISTER(korobar_settings, CONFIG_ZMK_LOG_LEVEL);
 
 /*
  * 番号・鍵（専用ページの web/src/korobar/settings.ts と同じ）・最小・最大・既定。
- * つなぎ方ごとの設定は、直接は鍵そのまま、キーボードの子機は鍵に kb_ を付けて残す
+ * つなぎ方ごとの設定は、接続先 1 は鍵そのまま、接続先 2・3 は h2_・h3_、キーボードの子機は kb_ を
+ * 付けて残す
  */
+#define HOST_1(p) KOROBAR_SET_HOST(0, p)
+#define HOST_2(p) KOROBAR_SET_HOST(1, p)
+#define HOST_3(p) KOROBAR_SET_HOST(2, p)
+BUILD_ASSERT(KOROBAR_HOST_COUNT == 3, "KOROBAR_SETTINGS_LIST の接続先の数と合わせる");
+
 /* clang-format off */
 #define KOROBAR_PROFILE_LIST(X, SLOT, PRE)                                  \
     X(SLOT(KOROBAR_P_SPEED),      PRE##speed,      25,  400,  100)          \
@@ -39,7 +49,9 @@ LOG_MODULE_REGISTER(korobar_settings, CONFIG_ZMK_LOG_LEVEL);
       KOROBAR_ORIENT_RIGHT)                                                 \
     X(KOROBAR_SET_LED, led, KOROBAR_LED_STATE_OFF, KOROBAR_LED_STATE_ON,    \
       KOROBAR_LED_STATE_PULSE)                                              \
-    KOROBAR_PROFILE_LIST(X, KOROBAR_SET_DIRECT, )                           \
+    KOROBAR_PROFILE_LIST(X, HOST_1, )                                       \
+    KOROBAR_PROFILE_LIST(X, HOST_2, h2_)                                    \
+    KOROBAR_PROFILE_LIST(X, HOST_3, h3_)                                    \
     KOROBAR_PROFILE_LIST(X, KOROBAR_SET_LINKED, kb_)
 /* clang-format on */
 
@@ -68,31 +80,39 @@ uint8_t korobar_orient_get(void) { return (uint8_t)korobar_setting_get(KOROBAR_S
 /* つながりの部品が無いファームではいつも直接。 tests/behavior/linked が差し替える */
 __weak bool korobar_link_active(void) { return false; }
 
+/* いまの接続先（0 始まり）。 Bluetooth が無いファームと、4 つ目からの接続先は接続先 1 */
+static uint8_t active_host(void) {
+#if IS_ENABLED(CONFIG_ZMK_BLE)
+    const int i = zmk_ble_active_profile_index();
+    return i >= 0 && i < KOROBAR_HOST_COUNT ? (uint8_t)i : 0;
+#else
+    return 0;
+#endif
+}
+
 static uint8_t profile_slot(uint8_t p) {
-    return korobar_link_active() ? KOROBAR_SET_LINKED(p) : KOROBAR_SET_DIRECT(p);
+    return korobar_link_active() ? KOROBAR_SET_LINKED(p) : KOROBAR_SET_HOST(active_host(), p);
+}
+
+/* つなぎ方ごとの設定の番号なら、その KOROBAR_P_*。 本体全体の設定なら -1 */
+static int param_of(uint8_t id) {
+    return id < KOROBAR_SET_GLOBAL_COUNT ? -1 : (id - KOROBAR_SET_GLOBAL_COUNT) % KOROBAR_P_COUNT;
 }
 
 int32_t korobar_profile_get(uint8_t p) { return p < KOROBAR_P_COUNT ? cache[profile_slot(p)] : 0; }
 
 /* 値が変わったときに目に見える知らせ */
 static void on_changed(uint8_t id, int32_t v) {
-    switch (id) {
-    case KOROBAR_SET_ORIENT:
+    if (id == KOROBAR_SET_ORIENT) {
         LOG_INF("置き方 %d", v);
         korobar_led_orient((uint8_t)v);
-        break;
-    case KOROBAR_SET_DIRECT(KOROBAR_P_ACCEL):
-    case KOROBAR_SET_LINKED(KOROBAR_P_ACCEL):
+    } else if (id == KOROBAR_SET_LED) {
+        /* 点けたまま・消すは次の決め直しを予約しないので、すぐ決め直す */
+        korobar_led_refresh();
+    } else if (param_of(id) == KOROBAR_P_ACCEL) {
         /* 0〜100 % を 1〜5 回の点滅で示す（設定の層でつまみを回したときの手応え） */
         LOG_INF("加速 %d%%", v);
         korobar_led_count((uint8_t)(1 + v / 25));
-        break;
-    case KOROBAR_SET_LED:
-        /* 点けたまま・消すは次の決め直しを予約しないので、すぐ決め直す */
-        korobar_led_refresh();
-        break;
-    default:
-        break;
     }
 }
 

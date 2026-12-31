@@ -13,6 +13,7 @@ import { deviceBackend } from "../src/korobar/device";
 import { CONSUMER, encodeUsage, MOD, PAGE_CONSUMER, PAGE_KEYBOARD } from "../src/korobar/hid";
 import { BEHAVIOR, deviceKeymap, findBehavior, LAYER_BASE, LAYER_LINKED } from "../src/korobar/keymap";
 import { deviceKnob, isScroll, KNOB_DEFAULT, type KnobBinding, sameKnob } from "../src/korobar/knob";
+import { osOfKeymap, swapKeymap } from "../src/korobar/os";
 import { resetAll } from "../src/korobar/reset";
 import { DEFAULTS, KEYS, type SettingKey } from "../src/korobar/settings";
 import type { StudioApp } from "../src/korobar/types";
@@ -20,6 +21,8 @@ import type { StudioApp } from "../src/korobar/types";
 const phase = process.argv[2] ?? "write";
 const WRITES: readonly [SettingKey, number][] = [
   ["speed", 175],
+  ["h2_speed", 250],
+  ["h3_precision", 20],
   ["kb_speed", 60],
   ["accel", 0],
   ["kb_drag_ms", 900],
@@ -125,7 +128,10 @@ async function writeSettings(settings: Settings) {
   const after = await settings.readAll();
   for (const [k, v] of WRITES) check(`書いて読める ${k}`, after[k] === v, `${after[k]}`);
   check(`範囲の外は端に丸まる ${CLAMPED[0]}`, after[CLAMPED[0]] === CLAMPED[2], `${after[CLAMPED[0]]}`);
-  check("直接とキーボードの子機が別々に残る", after.speed === 175 && after.kb_speed === 60);
+  check(
+    "接続先ごとと、キーボードの子機が別々に残る",
+    after.speed === 175 && after.h2_speed === 250 && after.h3_speed === DEFAULTS.h3_speed && after.kb_speed === 60,
+  );
 }
 
 /* 割り当てを書いて残す。 Key Press の behavior を返す */
@@ -146,8 +152,29 @@ async function writeKeymap(keymap: KeymapRpc) {
     const again = await keymap.load();
     const b = again.keymap.layers[LAYER_LINKED]?.bindings[KEY_POS];
     check("割り当てを書いて読める", b?.behaviorId === kp.id && b.param1 === binding.param1, JSON.stringify(b));
+    await checkOsSwap(keymap);
   }
   return kp;
+}
+
+/* 「使う OS」: Ctrl と ⌘ を入れ替えて書き、もう一度入れ替えて戻す */
+async function checkOsSwap(keymap: KeymapRpc) {
+  const km = await keymap.load();
+  const before = osOfKeymap(km.keymap, km.behaviors);
+  const apply = async (k: typeof km) => {
+    for (const c of swapKeymap(k.keymap, k.behaviors)) await keymap.setBinding(c.layerId, c.position, c.binding);
+  };
+  await apply(km);
+  const swapped = await keymap.load();
+  const after = osOfKeymap(swapped.keymap, swapped.behaviors);
+  check(
+    "使う OS を替えると Ctrl と ⌘ が入れ替わる",
+    before !== null && after !== null && before !== after,
+    `${before} → ${after}`,
+  );
+  await apply(swapped);
+  const back = await keymap.load();
+  check("もう一度替えると元に戻る", osOfKeymap(back.keymap, back.behaviors) === before);
 }
 
 /* つまみの割り当てを書いて読む */

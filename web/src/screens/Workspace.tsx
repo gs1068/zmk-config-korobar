@@ -5,8 +5,9 @@ import { type BodyColour, type View, VIEW_OPTIONS, viewOf } from "../device/view
 import { detectOs } from "../korobar/actions";
 import { assignTarget } from "../korobar/assign";
 import { knobPresets, presetOf } from "../korobar/knob";
+import { osOfKeymap } from "../korobar/os";
 import { type PartId, PARTS } from "../korobar/parts";
-import { type Profile, PROFILES } from "../korobar/settings";
+import { HOST_INDEXES, type HostIndex, type Profile, PROFILES } from "../korobar/settings";
 import { useBindings } from "../korobar/useBindings";
 import type { HostsState } from "../korobar/useHosts";
 import type { KeymapState } from "../korobar/useKeymap";
@@ -30,6 +31,8 @@ interface Props {
   knob: KnobState | null;
   profile: Profile;
   setProfile: (p: Profile) => void;
+  host: HostIndex;
+  setHost: (h: HostIndex) => void;
   onReset: () => Promise<void>;
   colour: BodyColour;
   setColour: (c: BodyColour) => void;
@@ -39,7 +42,23 @@ interface Props {
 
 /* つないだ後の画面。 左に 3D、右に選んだ所の設定 */
 export function Workspace(props: Props) {
-  const { korobar, km, hosts, knob, profile, setProfile, onReset, colour, setColour, initialPart } = props;
+  const { korobar, km, hosts, knob, profile, setProfile, host, setHost, onReset, colour, setColour, initialPart } =
+    props;
+  const hostOptions = HOST_INDEXES.map((i) => {
+    const h = hosts?.hosts?.find((x) => x.index === i);
+    const fallback = h?.open ? "未使用" : `接続先 ${i + 1}`;
+    const name = h && h.name.length > 0 ? h.name : fallback;
+    return {
+      value: i,
+      title: `接続先 ${i + 1}（${name}）の設定`,
+      label: (
+        <>
+          <b>{i + 1}</b>
+          <span>{name}</span>
+        </>
+      ),
+    };
+  });
   const [selected, setSelectedState] = useState<PartId | null>(initialPart);
   const [view, setView] = useState<View>(() => viewOf(initialPart));
   /* 選んだ所が見える向きへ回す */
@@ -50,12 +69,12 @@ export function Workspace(props: Props) {
   const orient = korobar.settings.orient;
   const bound = useBindings(km.keymap, km.behaviors, profile, orient);
 
-  /* つまみの組の OS は、開いている機械で決める（割り当ての一覧で OS を替えても変わらない） */
-  const os = useMemo(() => detectOs(), []);
-  const presets = useMemo(
-    () => (km.keymap ? knobPresets({ behaviors: km.behaviors, keymap: km.keymap, os }) : []),
-    [km.keymap, km.behaviors, os],
-  );
+  /* つまみの組の OS は「使う OS」（割り当ての Ctrl と ⌘）に合わせる。 決まらなければ開いている機械 */
+  const presets = useMemo(() => {
+    if (!km.keymap) return [];
+    const os = osOfKeymap(km.keymap, km.behaviors) ?? detectOs();
+    return knobPresets({ behaviors: km.behaviors, keymap: km.keymap, os });
+  }, [km.keymap, km.behaviors]);
   /* つまみの札は、選んでいる組の名前にする */
   const knobLabel = knob ? presetOf(presets, knob.value)?.label : undefined;
   const labels = knobLabel ? { ...bound.labels, knob: knobLabel } : bound.labels;
@@ -115,19 +134,29 @@ export function Workspace(props: Props) {
       <aside className="panel">
         <div className="profile-bar">
           <Segmented label="つなぎ方" value={profile} options={PROFILES} onChange={setProfile} />
+          {profile === "direct" && (
+            <RadioGroup
+              className="host-pick"
+              label="どの接続先の設定か"
+              value={host}
+              options={hostOptions}
+              onChange={setHost}
+            />
+          )}
         </div>
         {selected ? (
           <Inspector
             part={selected}
             label={labels[selected]}
             profile={profile}
+            host={host}
             settings={korobar.settings}
             set={korobar.set}
             onClose={close}
             binding={selected === "knob" ? knobPanel : target && <AssignSummary target={target} km={km} />}
           />
         ) : (
-          <Overview settings={korobar.settings} set={korobar.set} hosts={hosts} onReset={onReset} />
+          <Overview settings={korobar.settings} set={korobar.set} hosts={hosts} km={km} onReset={onReset} />
         )}
         {km.error && <p className="error">{km.error}</p>}
       </aside>

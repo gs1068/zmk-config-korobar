@@ -22,12 +22,14 @@ describe("clamp", () => {
 
 describe("鍵", () => {
   it("keyOf はつなぎ方で kb_ を付ける", () => {
-    expect(keyOf("direct", "speed")).toBe("speed");
-    expect(keyOf("linked", "speed")).toBe("kb_speed");
+    expect(keyOf("direct", 0, "speed")).toBe("speed");
+    expect(keyOf("direct", 1, "speed")).toBe("h2_speed");
+    expect(keyOf("direct", 2, "drag_ms")).toBe("h3_drag_ms");
+    expect(keyOf("linked", 2, "speed")).toBe("kb_speed");
   });
-  it("KEYS は重ならず、ファームの 12 個", () => {
+  it("KEYS は重ならず、ファームの 22 個", () => {
     expect(new Set(KEYS).size).toBe(KEYS.length);
-    expect(KEYS).toHaveLength(12);
+    expect(KEYS).toHaveLength(22);
     expect(KEYS.slice(0, 2)).toEqual(["orient", "led"]);
   });
   it("DEFAULTS は全部の鍵を持ち、範囲の中", () => {

@@ -6,7 +6,7 @@ import { DEMO_KEYS } from "./korobar/demoStore";
 import { LAYER_BASE, LAYER_LINKED } from "./korobar/keymap";
 import { isPartId } from "./korobar/parts";
 import { resetAll } from "./korobar/reset";
-import type { Profile } from "./korobar/settings";
+import { type HostIndex, isHostIndex, type Profile } from "./korobar/settings";
 import { useHosts } from "./korobar/useHosts";
 import { useKeymap } from "./korobar/useKeymap";
 import { useKnob } from "./korobar/useKnob";
@@ -33,6 +33,10 @@ export default function App() {
   const [profile, setProfile] = useState<Profile>("direct");
   const km = useKeymap(app, mode, report);
   const hosts = useHosts(app, mode);
+  /* 直接のとき、どの接続先の設定を見ているか。 選ぶまではいまの接続先 */
+  const [hostPick, setHostPick] = useState<HostIndex | null>(null);
+  const active = hosts?.hosts?.find((h) => h.active)?.index;
+  const host: HostIndex = hostPick ?? (isHostIndex(active) ? active : 0);
   /* つまみの割り当ては、いまのつなぎ方の層に書く */
   const knob = useKnob(app, mode, profile === "linked" ? LAYER_LINKED : LAYER_BASE, report);
   const save = useSaver(report);
@@ -86,6 +90,8 @@ export default function App() {
           knob={knob}
           profile={profile}
           setProfile={setProfile}
+          host={host}
+          setHost={setHostPick}
           onReset={reset}
           colour={colour}
           setColour={setColour}

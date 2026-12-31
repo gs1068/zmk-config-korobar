@@ -2,15 +2,22 @@
  * KOROBAR だけの設定。 鍵・範囲・既定はファームの include/dt-bindings/korobar/settings.h と
  * src/korobar_settings.c の KOROBAR_SETTINGS_LIST と同じにする。
  *
- * 本体全体の設定（置き方・LED）と、つなぎ方ごとの設定がある。 つなぎ方ごとの設定は、直接つないだときは
- * 鍵そのまま、キーボードの子機のときは鍵に kb_ を付けて KOROBAR の中に別々に残る。
+ * 本体全体の設定（置き方・LED）と、つなぎ方ごとの設定がある。 つなぎ方は直接つないだ接続先 1〜3 と
+ * キーボードの子機の 4 組で、接続先 1 は鍵そのまま、2・3 は h2_・h3_、子機は kb_ を付けて残る。
  */
 import { isRecord } from "./demoStore";
 
 export type Profile = "direct" | "linked";
 type GlobalKey = "orient" | "led";
 export type ProfileParam = "speed" | "accel" | "precision" | "knob_accel" | "drag_ms";
-export type SettingKey = GlobalKey | ProfileParam | `kb_${ProfileParam}`;
+export type SettingKey = GlobalKey | ProfileParam | `${"h2" | "h3" | "kb"}_${ProfileParam}`;
+/* 設定を分けて覚える接続先（0 始まり・ファームの KOROBAR_HOST_COUNT） */
+export type HostIndex = 0 | 1 | 2;
+export const HOST_INDEXES: readonly HostIndex[] = [0, 1, 2];
+
+export function isHostIndex(v: number | undefined): v is HostIndex {
+  return v === 0 || v === 1 || v === 2;
+}
 
 export type KorobarSettings = Record<SettingKey, number>;
 
@@ -36,6 +43,16 @@ export const SPECS: Readonly<Record<SettingKey, Spec>> = {
   orient: { min: ORIENT.RIGHT, max: ORIENT.VERTICAL, def: ORIENT.RIGHT },
   led: { min: 0, max: 2, def: 1 },
   ...PROFILE_SPECS,
+  h2_speed: PROFILE_SPECS.speed,
+  h2_accel: PROFILE_SPECS.accel,
+  h2_precision: PROFILE_SPECS.precision,
+  h2_knob_accel: PROFILE_SPECS.knob_accel,
+  h2_drag_ms: PROFILE_SPECS.drag_ms,
+  h3_speed: PROFILE_SPECS.speed,
+  h3_accel: PROFILE_SPECS.accel,
+  h3_precision: PROFILE_SPECS.precision,
+  h3_knob_accel: PROFILE_SPECS.knob_accel,
+  h3_drag_ms: PROFILE_SPECS.drag_ms,
   kb_speed: PROFILE_SPECS.speed,
   kb_accel: PROFILE_SPECS.accel,
   kb_precision: PROFILE_SPECS.precision,
@@ -49,8 +66,10 @@ export function isSettingKey(key: string): key is SettingKey {
 
 export const KEYS: readonly SettingKey[] = Object.keys(SPECS).filter(isSettingKey);
 
-export function keyOf(profile: Profile, p: ProfileParam): SettingKey {
-  return profile === "direct" ? p : `kb_${p}`;
+/* つなぎ方（直接なら接続先も）の設定の鍵 */
+export function keyOf(profile: Profile, host: HostIndex, p: ProfileParam): SettingKey {
+  if (profile === "linked") return `kb_${p}`;
+  return host === 0 ? p : `h${host === 1 ? 2 : 3}_${p}`;
 }
 
 /* 範囲の端に丸め、1 刻みにする */
@@ -83,7 +102,11 @@ export function parseSettings(raw: unknown): KorobarSettings | null {
 }
 
 export const PROFILES: readonly { value: Profile; label: string; hint: string }[] = [
-  { value: "direct", label: "直接", hint: "パソコンやタブレットに USB か Bluetooth でつないだとき" },
+  {
+    value: "direct",
+    label: "直接",
+    hint: "パソコンやタブレットに USB か Bluetooth でつないだとき。玉の設定は接続先ごとに覚えます",
+  },
   { value: "linked", label: "キーボードの子機", hint: "ZMK のキーボードとつないで、キーボード経由で送るとき" },
 ];
 

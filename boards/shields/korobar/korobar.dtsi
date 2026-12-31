@@ -156,7 +156,7 @@
     korobar_host: kbr_host {
         compatible = "korobar,behavior-host-next";
         #binding-cells = <0>;
-        count = <3>;
+        count = <KOROBAR_HOST_COUNT>;
         exit-layer = <8>;
     };
 

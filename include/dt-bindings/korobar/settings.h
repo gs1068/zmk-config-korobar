@@ -3,10 +3,10 @@
  * 専用の設定ページ（web/）も同じ番号と範囲を持つ。 値はどれも korobar の policy.operation
  * の【暫定】に合わせた仮の値で、実機で詰める。
  *
- * 本体全体に効く設定と、つなぎ方ごと（パソコンやタブレットに直接 /
- * キーボードの子機）に持つ設定がある。 つなぎ方ごとの設定は KOROBAR_P_* の番号を
- * KOROBAR_SET_DIRECT() か KOROBAR_SET_LINKED() に通して引く。 読む側は
- * korobar_profile_get(KOROBAR_P_*) で、いまのつなぎ方の値を読む。
+ * 本体全体に効く設定と、つなぎ方ごとに持つ設定がある。 つなぎ方は、直接つないだ接続先 1〜3
+ * （KOROBAR_HOST_COUNT）と、キーボードの子機の 4 組。 つなぎ方ごとの設定は KOROBAR_P_* の番号を
+ * KOROBAR_SET_HOST() か KOROBAR_SET_LINKED() に通して引く。 読む側は korobar_profile_get(KOROBAR_P_*)
+ * で、いまのつなぎ方の値を読む。 USB でつないでいる間は、選んでいる接続先の値を使う。
  */
 #pragma once
 
@@ -34,11 +34,13 @@
 #define KOROBAR_P_COUNT 5
 
 #define KOROBAR_SET_GLOBAL_COUNT 2
-/* 直接つないだとき */
-#define KOROBAR_SET_DIRECT(p) (KOROBAR_SET_GLOBAL_COUNT + (p))
+/* 設定を分けて覚える接続先の数（&korobar_host の count と同じ）。 4 つ目からは接続先 1 の値 */
+#define KOROBAR_HOST_COUNT 3
+/* 直接つないだ接続先 h（0 始まり）のとき */
+#define KOROBAR_SET_HOST(h, p) (KOROBAR_SET_GLOBAL_COUNT + (h) * KOROBAR_P_COUNT + (p))
 /* キーボードの子機のとき */
-#define KOROBAR_SET_LINKED(p) (KOROBAR_SET_GLOBAL_COUNT + KOROBAR_P_COUNT + (p))
-#define KOROBAR_SET_COUNT (KOROBAR_SET_GLOBAL_COUNT + 2 * KOROBAR_P_COUNT)
+#define KOROBAR_SET_LINKED(p) KOROBAR_SET_HOST(KOROBAR_HOST_COUNT, p)
+#define KOROBAR_SET_COUNT KOROBAR_SET_LINKED(KOROBAR_P_COUNT)
 
 #define KOROBAR_LED_STATE_OFF 0
 #define KOROBAR_LED_STATE_PULSE 1

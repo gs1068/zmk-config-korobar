@@ -1,5 +1,8 @@
+import type { Os } from "../korobar/actions";
+import { osOfKeymap, swapKeymap } from "../korobar/os";
 import { type KorobarSettings, LEDS, ORIENT, ORIENTS, type SettingKey } from "../korobar/settings";
 import type { HostsState } from "../korobar/useHosts";
+import type { KeymapState } from "../korobar/useKeymap";
 import { RadioGroup, Section, Segmented } from "./controls";
 import { HostsSection } from "./Hosts";
 
@@ -7,7 +10,29 @@ interface Props {
   settings: KorobarSettings;
   set: (key: SettingKey, value: number) => void;
   hosts: HostsState | null;
+  km: KeymapState;
   onReset: () => Promise<void>;
+}
+
+const OS_OPTIONS = [
+  { value: "win", label: "Windows", hint: "コピーなどのショートカットを Ctrl で送ります" },
+  { value: "mac", label: "Mac", hint: "コピーなどのショートカットを ⌘ で送ります" },
+] as const satisfies readonly { value: Os; label: string; hint: string }[];
+
+/* 割り当ての Ctrl と ⌘ を入れ替えて、選んだ OS に合わせる */
+function OsSection({ km }: { km: KeymapState }) {
+  const { keymap, behaviors } = km;
+  const os = keymap ? osOfKeymap(keymap, behaviors) : null;
+  if (!keymap || !os) return null;
+  const pick = async (next: Os) => {
+    if (next === os) return;
+    for (const c of swapKeymap(keymap, behaviors)) await km.setBinding(c.layerId, c.position, c.binding);
+  };
+  return (
+    <Section title="使う OS" note="ボタンとつまみの割り当ての中の Ctrl と ⌘ を入れ替えます。">
+      <Segmented label="使う OS" value={os} options={OS_OPTIONS} onChange={(v) => void pick(v)} />
+    </Section>
+  );
 }
 
 const ORIENT_OPTIONS = ORIENTS.map((o) => ({
@@ -21,7 +46,7 @@ const ORIENT_OPTIONS = ORIENTS.map((o) => ({
   ),
 }));
 
-export function Overview({ settings, set, hosts, onReset }: Props) {
+export function Overview({ settings, set, hosts, km, onReset }: Props) {
   return (
     <div className="panel-body">
       <Section title="置き方" note="選ぶと、ボタンの役割と玉の向きがその置き方に合わせて入れ替わります。">
@@ -34,6 +59,7 @@ export function Overview({ settings, set, hosts, onReset }: Props) {
           itemClassName={(_, on) => `orient-mini${on ? " on" : ""}`}
         />
       </Section>
+      <OsSection km={km} />
       {hosts && <HostsSection hosts={hosts} />}
       <Section
         title="状態の LED"
