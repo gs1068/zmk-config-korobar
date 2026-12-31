@@ -5,8 +5,17 @@
 
 #include <stdbool.h>
 
-/* ドラッグロックの左ボタンを押したままにしているか（LED 橙）。 長押しで「離せばロック」になった時点から真 */
+#include <stdint.h>
+
+/* 状態の LED（src/status_led.c）。 LED が無いファーム（連携の中央）では、呼ぶ側の __weak の受け口が受ける */
+/* ドラッグロックの左ボタンを押したままにしているか。 長押しで「離せばロック」になった時点から真 */
 void korobar_led_drag_lock(bool on);
+/* n 回点滅する（切り替えた番号を数で示す） */
+void korobar_led_count(uint8_t n);
+/* 置き方を切り替えた（include/dt-bindings/korobar/orient.h の KOROBAR_ORIENT_*） */
+void korobar_led_orient(uint8_t orient);
+/* 寝る前に消し、もう点けない（src/sleep.c） */
+void korobar_led_off(void);
 
 /* スイッチの位置 pos（korobar.dtsi の KOROBAR_KEY_RCS の順）が押されているか。 src/kscan_filter.c */
 bool korobar_kscan_pressed(uint8_t pos);
@@ -15,7 +24,6 @@ bool korobar_kscan_pressed(uint8_t pos);
 int korobar_sleep_now(void);
 
 /* 今の置き方（include/dt-bindings/korobar/orient.h の KOROBAR_ORIENT_*）。 src/behavior_orient.c */
-#include <stdint.h>
 uint8_t korobar_orient_get(void);
 
 /*

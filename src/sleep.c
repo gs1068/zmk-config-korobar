@@ -10,8 +10,7 @@
  *     書けない。 suspend-first の装置（センサー）を先に止める。 止めると MOT のピンも外れ、玉では起きない
  *
  * 無線（HID とキーボード向けの知らせ）は System OFF で止まる。 起きると最初から立ち上がる。
- * LED（陽極共通）は zmk_pm_soft_off が PWM を止め、ピンを眠りの状態（高インピーダンス・プルなし）にして消える
- * （korobar.dtsi の pwm0_sleep）。
+ * 状態の LED は寝る前に消す（korobar_led_off）。 System OFF でもピンの出力は残るので、点いたまま寝ると点きっぱなしになる。
  * 電池の電圧の分圧（XIAO の P0.14・VBAT_ENABLE）は、測る間だけ下げて分圧をつなぐ。 測っている途中で寝ると
  * つないだままになるので、寝る前に放して（オープンドレインの非アクティブ）分圧を切る。 System OFF でもピンの
  * 設定は残る。
@@ -44,8 +43,12 @@ static const struct device *const suspend_first[] = {
 static const struct gpio_dt_spec battery_power = GPIO_DT_SPEC_GET(BATTERY, power_gpios);
 #endif
 
+/* LED が無いときの受け口 */
+__weak void korobar_led_off(void) {}
+
 int korobar_sleep_now(void) {
     LOG_INF("寝る");
+    korobar_led_off();
 #if DT_NODE_EXISTS(BATTERY) && DT_NODE_HAS_PROP(BATTERY, power_gpios)
     if (gpio_pin_configure_dt(&battery_power, GPIO_OUTPUT_INACTIVE) < 0) {
         LOG_WRN("電池の電圧の分圧を切れない");

@@ -16,13 +16,13 @@ config KOROBAR_BEHAVIOR_DRAG_LOCK
 	depends on DT_HAS_KOROBAR_BEHAVIOR_DRAG_LOCK_ENABLED
 
 config KOROBAR_STATUS_LED
-	bool "つまみの縁の RGB の LED でレイヤー・ドラッグロック・電池を示す"
+	bool "手前の側面の窓の LED でドラッグロック・レイヤー・接続先・置き方・充電・電池を示す"
 	default y
 	depends on DT_HAS_KOROBAR_STATUS_LED_ENABLED
 	depends on ZMK_BATTERY_REPORTING
-	select PWM
+	select GPIO
 	select LED
-	select LED_PWM
+	select LED_GPIO
 
 config KOROBAR_INPUT_PROCESSOR_AXIS_SNAP
 	bool "玉スクロールの軸を 1 つに固定する入力プロセッサ"

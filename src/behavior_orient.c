@@ -54,6 +54,7 @@ static int orient_pressed(struct zmk_behavior_binding *binding,
     }
     orient = v;
     LOG_INF("置き方 %d", v);
+    korobar_led_orient(v);
 #if IS_ENABLED(CONFIG_SETTINGS)
     int err = settings_save_one(SETTINGS_KEY, &orient, sizeof(orient));
     if (err < 0) {
@@ -62,6 +63,9 @@ static int orient_pressed(struct zmk_behavior_binding *binding,
 #endif
     return ZMK_BEHAVIOR_OPAQUE;
 }
+
+/* LED が無いとき（連携の中央・数で示さないとき）の受け口 */
+__weak void korobar_led_orient(uint8_t v) {}
 
 static int orient_released(struct zmk_behavior_binding *binding,
                            struct zmk_behavior_binding_event event) {

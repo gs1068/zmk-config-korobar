@@ -90,7 +90,8 @@
     axis-snap-threshold = <600>;
 };
 
-/* LED の色に出すレイヤー（config/korobar.keymap の SCROLL・PREC・SET） */
+/* LED に出すレイヤー（config/korobar.keymap の SCROLL・PREC・SET）。 点け方（*-style）はキーマップの
+   &status_led { scroll-style = <KOROBAR_LED_PULSE>; } などで変える（dts/bindings/korobar,status-led.yaml） */
 &status_led {
     scroll-layer = <KOROBAR_SCROLL_LAYER>;
     precision-layer = <KOROBAR_PREC_LAYER>;
