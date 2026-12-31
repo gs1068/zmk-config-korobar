@@ -1,13 +1,3 @@
-/*
- * スイッチのキースキャンを包む（dts/bindings/korobar,kscan-filter.yaml）。
- *
- *   置き方: スイッチの位置 → 役割の位置（src/lib/orient.h）。 押したときの役割の位置を覚えて、
- *           離すときも同じ位置で出す（押している間に置き方を変えても対になる）。
- *   押されっぱなし: ignore-held の位置のスイッチが ignore-held-ms 押されたままなら、離したことにして、
- *           指を離すまで無視する（握ったときや、キーボードの縁に当てて置いたときに押し続けないため）。
- *
- * キースキャンのコールバックは装置を渡さないので、1 個だけ持てる。
- */
 #define DT_DRV_COMPAT korobar_kscan_filter
 
 #include <errno.h>
@@ -22,12 +12,12 @@
 
 LOG_MODULE_REGISTER(korobar_kscan_filter, CONFIG_ZMK_LOG_LEVEL);
 
+/* kscan のコールバックはこの装置を渡さないので、1 個だけ持てる */
 BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) == 1, "korobar,kscan-filter は 1 個だけ");
 
 #define NODE DT_DRV_INST(0)
 #define N DT_PROP_LEN(NODE, positions)
 
-/* positions の値は ZMK の RC(行, 列) */
 #define RC_ROW(rc) ((rc) >> 8)
 #define RC_COL(rc) ((rc) & 0xFF)
 #define RC_OF(row, col) ((uint16_t)(((row) << 8) | (col)))
@@ -53,7 +43,7 @@ static kscan_callback_t out;
 struct key {
     bool pressed;
     bool ignored;
-    uint8_t role; /* 押したときの役割の位置 */
+    uint8_t role; /* 押している間に置き方が変わっても、離すのは押したときの役割 */
     struct k_work_delayable held_work;
 };
 

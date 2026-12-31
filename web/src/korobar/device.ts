@@ -1,7 +1,3 @@
-/*
- * KOROBAR の設定の読み書き。 KOROBAR の設定は ZMK の派生版の custom settings に「korobar」の名前で載っているので、
- * custom settings の窓口（cormoran_custom_settings）に、korobar の番号を付けて頼む。
- */
 import {
   Notification,
   Request,
@@ -19,7 +15,6 @@ const KOROBAR_SUBSYSTEM = "korobar";
 export interface SettingsBackend {
   readAll(): Promise<KorobarSettings>;
   write(key: SettingKey, value: number): Promise<void>;
-  /* KOROBAR の側で値が変わった（ボタンで置き方を変えた・DYA Studio で変えた）ときに呼ぶ */
   subscribe(onChange: (key: SettingKey, value: number) => void): () => void;
 }
 
@@ -29,7 +24,6 @@ class NotKorobarError extends Error {
   }
 }
 
-/* 知らせのうち、KOROBAR の設定の変更だけを取り出す */
 function settingChange(payload: Uint8Array, korobarIndex: number): { key: SettingKey; value: number } | null {
   let decoded;
   try {
@@ -81,7 +75,6 @@ export function deviceBackend(app: StudioApp): SettingsBackend {
   };
 }
 
-/* 機器が無くても触れる見本。 値はこのブラウザに残す */
 export function demoBackend(): SettingsBackend {
   const store = localStore(DEMO_KEYS.settings, parseSettings, () => ({ ...DEFAULTS }));
   return {
@@ -93,7 +86,6 @@ export function demoBackend(): SettingsBackend {
       await fakeLatency();
     },
     subscribe() {
-      /* 見本は KOROBAR の側から値が変わらないので、外すものも無い */
       return () => undefined;
     },
   };

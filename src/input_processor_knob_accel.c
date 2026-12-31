@@ -1,9 +1,3 @@
-/*
- * つまみの加速（dts/bindings/korobar,input-processor-knob-accel.yaml・korobar の policy.operation
- * 「長い送り」）。 &msc_input_listener に置き、つまみを速く回したときだけホイールの送りを大きくする。
- * 曲線は src/lib/knob_curve.h。 KOROBAR の設定の knob_accel が 0 なら何もしない。
- * 値は実機で詰める（未確認）。
- */
 #define DT_DRV_COMPAT korobar_input_processor_knob_accel
 
 #include <zephyr/device.h>

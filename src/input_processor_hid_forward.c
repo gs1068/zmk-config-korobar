@@ -1,11 +1,3 @@
-/*
- * KOROBAR から届いたキーを、キーボードの HID のキーにする（キーボードの側・
- * dts/bindings/korobar,input-processor-hid-forward.yaml）。
- *
- * KOROBAR の input-split（reg KOROBAR_SPLIT_INPUT）の listener に置く。 KOROBAR_CODE_KEYBOARD /
- * CONSUMER の KEY の事象をキーボードの HID の用途に戻して、ZMK の keycode の事象として流す。
- * いる印（KOROBAR_CODE_PRESENT）は src/layer_sync.c に渡す。 マウスのボタンと移動はそのまま通す。
- */
 #define DT_DRV_COMPAT korobar_input_processor_hid_forward
 
 #include <zephyr/device.h>
@@ -20,7 +12,7 @@
 
 #include "korobar.h"
 
-/* ZMK_HID_USAGE と同じ値。 マクロは引数を括弧で包まないので、式を渡すと -Wparentheses が出る */
+/* ZMK_HID_USAGE は引数を括弧で包まず、式を渡すと -Wparentheses が出る */
 static inline uint32_t usage(uint16_t page, uint16_t id) { return ((uint32_t)page << 16) | id; }
 
 static int hid_forward_handle_event(const struct device *dev, struct input_event *event,

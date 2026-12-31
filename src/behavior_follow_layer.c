@@ -1,14 +1,3 @@
-/*
- * キーボードの層に合わせる（dts/bindings/korobar,behavior-follow-layer.yaml）。 &korobar_klayer <層>。
- *
- * キーボード（中央）の src/layer_sync.c が、いちばん上の層が変わるたびに押す。 ふるまいの場所は
- * GLOBAL なので、キーボードでは何もせず、KOROBAR へ behavior の実行で届く。 KOROBAR は
- * first-layer + 層 - 1 の自分の層を効かせる（1〜max-layer の間だけ。 0 や範囲の外なら合わせた層を外す）。
- * KOROBAR の自分の層（玉スクロール・精密・設定）はそれより上の番号に置くので、合わせた層の上に重なる。
- * 離れたら合わせた層を外す。
- *
- * devicetree に書く層の番号は、ZMK の &mo と同じく層の id（並べ替えても同じ層を指す）。
- */
 #define DT_DRV_COMPAT korobar_behavior_follow_layer
 
 #include <zephyr/device.h>
@@ -30,9 +19,9 @@ BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) <= 1,
 #define NODE DT_DRV_INST(0)
 #define NONE ZMK_KEYMAP_LAYER_ID_INVAL
 
-static uint8_t wanted = NONE;                 /* キーボードの層（合わせる番号） */
-static zmk_keymap_layer_id_t followed = NONE; /* 効かせている KOROBAR の層 */
-static bool linked; /* キーボードとつながっている（キーボード接続時の層を効かせる） */
+static uint8_t wanted = NONE;
+static zmk_keymap_layer_id_t followed = NONE;
+static bool linked;
 static bool link_layer_on;
 
 static void apply_link_layer(void) {
@@ -84,18 +73,16 @@ static int follow_pressed(struct zmk_behavior_binding *binding,
                           struct zmk_behavior_binding_event event) {
 #if IS_ENABLED(CONFIG_KOROBAR_LINK)
     wanted = (uint8_t)MIN(binding->param1, NONE - 1);
-    /* GATT の書き込みの中で呼ばれるので、層を変えるのは後で */
+    /* GATT の書き込みの中で呼ばれるので、層は作業列で変える */
     k_work_submit(&apply_work);
 #endif
     return ZMK_BEHAVIOR_OPAQUE;
 }
 
-static const struct behavior_driver_api follow_api = {
-    .binding_pressed = follow_pressed,
-    .binding_released = korobar_behavior_noop,
-    /* キーボード（中央）で押すと KOROBAR（周辺）にも届く */
-    .locality = BEHAVIOR_LOCALITY_GLOBAL,
-    KOROBAR_BEHAVIOR_NO_METADATA};
+static const struct behavior_driver_api follow_api = {.binding_pressed = follow_pressed,
+                                                      .binding_released = korobar_behavior_noop,
+                                                      .locality = BEHAVIOR_LOCALITY_GLOBAL,
+                                                      KOROBAR_BEHAVIOR_NO_METADATA};
 
 #define FOLLOW_INST(n)                                                                             \
     BEHAVIOR_DT_INST_DEFINE(n, NULL, NULL, NULL, NULL, POST_KERNEL,                                \

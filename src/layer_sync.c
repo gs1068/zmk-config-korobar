@@ -1,12 +1,3 @@
-/*
- * キーボードの層を KOROBAR へ送る（キーボード（中央）の側）。
- *
- * いちばん上の層が変わるたびに、&korobar_klayer
- * <層>（src/behavior_follow_layer.c・GLOBAL）を押して離す。 ZMK はこれを分割の周辺へ behavior
- * の実行で届ける。 KOROBAR がいる間（いる印・ src/input_processor_hid_forward.c）だけ送り、KOROBAR
- * がつながったら今の層を送り直す。 同じ層は二度送らない。 送る順は層の変わった順（ZMK の分割の
- * behavior の実行の列）。
- */
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 

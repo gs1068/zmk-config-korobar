@@ -1,16 +1,12 @@
-/*
- * このブラウザに残す値（見本の設定・割り当て・つまみと、本体の色）。 localStorage の鍵はここにまとめる。
- */
-
 export const DEMO_KEYS = {
   settings: "korobar-demo-settings-v2",
   keymap: "korobar-demo-keymap",
   knob: "korobar-demo-knob",
-  /* 本体の色。 見本でも機器でも使う（JSON ではなく "white" / "black" をそのまま残す） */
+  /* JSON ではなく "white" / "black" をそのまま残す（見本でも機器でも使う） */
   body: "korobar-body",
 } as const;
 
-/* 見本を出荷時に戻すときに消す鍵。 本体の色は割り当てや設定ではないので残す */
+/* 本体の色は割り当てや設定ではないので消さない */
 export const DEMO_RESET_KEYS = [DEMO_KEYS.settings, DEMO_KEYS.keymap, DEMO_KEYS.knob] as const;
 
 export interface LocalStore<T> {
@@ -18,7 +14,6 @@ export interface LocalStore<T> {
   save(value: T): void;
 }
 
-/* 残した値を JSON で読み書きする。 読めない・形が違う（parse が null を返す）ときは fallback */
 export function localStore<T>(key: string, parse: (raw: unknown) => T | null, fallback: () => T): LocalStore<T> {
   return {
     load() {
@@ -36,7 +31,6 @@ export function localStore<T>(key: string, parse: (raw: unknown) => T | null, fa
   };
 }
 
-/* 見本でも「保存中」が一瞬見えるように待つ */
 export function fakeLatency(ms = 120): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

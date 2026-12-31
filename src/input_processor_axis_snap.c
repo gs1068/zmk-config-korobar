@@ -1,7 +1,3 @@
-/*
- * 玉スクロールの軸の固定（dts/bindings/korobar,input-processor-axis-snap.yaml）。
- * 縦に送りたいのに横にもずれる、を消す。 中身は src/lib/axis_snap.h。 値は実機で詰める（未確認）。
- */
 #define DT_DRV_COMPAT korobar_input_processor_axis_snap
 
 #include <zephyr/device.h>

@@ -1,8 +1,3 @@
-/*
- * 置き方（dts/bindings/korobar,behavior-orient.yaml）。 &korobar_orient KOROBAR_ORIENT_*。
- * 値を KOROBAR の設定に書くだけで、ボタンの役割の入れ替えは src/kscan_filter.c、玉の向きは
- * src/input_processor_orient.c が読む。 変わると設定の側が LED で番号を示す。
- */
 #define DT_DRV_COMPAT korobar_behavior_orient
 
 #include <zephyr/device.h>
@@ -24,12 +19,10 @@ static int orient_pressed(struct zmk_behavior_binding *binding,
     return ZMK_BEHAVIOR_OPAQUE;
 }
 
-static const struct behavior_driver_api orient_api = {
-    .binding_pressed = orient_pressed,
-    .binding_released = korobar_behavior_noop,
-    /* キーボード（中央）のキーマップで押すと、KOROBAR（周辺）にも届く */
-    .locality = BEHAVIOR_LOCALITY_GLOBAL,
-    KOROBAR_BEHAVIOR_NO_METADATA};
+static const struct behavior_driver_api orient_api = {.binding_pressed = orient_pressed,
+                                                      .binding_released = korobar_behavior_noop,
+                                                      .locality = BEHAVIOR_LOCALITY_GLOBAL,
+                                                      KOROBAR_BEHAVIOR_NO_METADATA};
 
 #define ORIENT_INST(n)                                                                             \
     BEHAVIOR_DT_INST_DEFINE(n, NULL, NULL, NULL, NULL, POST_KERNEL,                                \

@@ -22,14 +22,13 @@ const OS_OPTIONS = [
   { value: "mac", label: "Mac", hint: "コピーなどのショートカットを ⌘ で送ります" },
 ] as const satisfies readonly { value: Os; label: string; hint: string }[];
 
-/* 割り当ての Ctrl と ⌘ を入れ替えて、選んだ OS に合わせる */
 function OsSection({ km, knob }: { km: KeymapState; knob: KnobState | null }) {
   const { keymap, behaviors } = km;
   const os = keymap ? osOfKeymap(keymap, behaviors) : null;
   if (!keymap || !os) return null;
   const pick = async (next: Os) => {
     if (next === os) return;
-    // つまみを先に書く。 OS の表示はキーマップから読むので、途中で離れてもつまみだけ古い OS に残らない
+    /* つまみを先に書く。 OS の表示はキーマップから読むので、途中で離れてもつまみだけ古い OS に残らない */
     if (knob) {
       for (const layer of [LAYER_BASE, LAYER_LINKED]) {
         const converted = convertKnob(await knob.backend.get(layer), keymap, behaviors, next);
@@ -101,7 +100,6 @@ export function Overview({ settings, set, hosts, km, knob, onReset }: Props) {
   );
 }
 
-/* 置き方の絵。 キーボード（灰）と KOROBAR（白）、玉（赤） */
 function OrientPicture({ orient }: { orient: number }) {
   if (orient === ORIENT.VERTICAL) {
     return (

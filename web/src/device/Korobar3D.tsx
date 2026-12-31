@@ -1,11 +1,3 @@
-/*
- * KOROBAR の 3D（public/model/korobar.glb・tools/export_model.py が korobar の模型の STL から作る）。
- * 座標は korobar の spec.layout（玉の軸が原点・+x が右クリックの側・+y が奥・z は底から・mm）。
- * three.js は y が上なので、模型を x 軸まわりに −90° 回す（模型の +y（奥）が画面の奥 −z になる）。
- *
- * 使いやすさのため: 選んだ所が見える向きへカメラが自分で回る。 ドラッグで回せるが、下からは覗けない。
- * 割り当ての札（HTML）は 3D の形より大きな押せる的で、キーボードでも選べる。
- */
 import { CameraControls, ContactShadows, Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame } from "@react-three/fiber";
 import {
@@ -28,21 +20,20 @@ import type { BodyColour, View } from "./views";
 
 const MODEL_URL = `${import.meta.env.BASE_URL}model/korobar.glb`;
 const CX = -11; /* 外形の x の真ん中（−55.55〜33.45） */
-const BALL_Z = 14.1; /* 玉の中心の高さ（玉の頂点 26.6 − 半径 12.5） */
-const SIDE_Z = 17.5 * 0.47; /* 長い側面のボタンの中心の高さ */
+const BALL_Z = 14.1; /* 玉の頂点 26.6 − 半径 12.5 */
+const SIDE_BUTTON_Z = 17.5 * 0.47;
 
-/* 札を置く所（模型の座標）。 側面のボタンは面から少し外 */
 const ANCHORS: Record<PartId, [number, number, number]> = {
   left_click: [-23.55, 0, 22.5],
   right_click: [23.55, 0, 22.5],
   knob: [-43.4, 0, 22],
   ball: [0, 0, 27.5],
-  far_left: [-38.15, 19, SIDE_Z],
-  far_right: [-20.55, 19, SIDE_Z],
-  back: [19.5, 19, SIDE_Z],
-  near_left: [-38.15, -19, SIDE_Z],
-  near_right: [-20.55, -19, SIDE_Z],
-  forward: [19.5, -19, SIDE_Z],
+  far_left: [-38.15, 19, SIDE_BUTTON_Z],
+  far_right: [-20.55, 19, SIDE_BUTTON_Z],
+  back: [19.5, 19, SIDE_BUTTON_Z],
+  near_left: [-38.15, -19, SIDE_BUTTON_Z],
+  near_right: [-20.55, -19, SIDE_BUTTON_Z],
+  forward: [19.5, -19, SIDE_BUTTON_Z],
 };
 
 const VIEWS: Record<View, { pos: [number, number, number]; target: [number, number, number] }> = {
@@ -52,23 +43,20 @@ const VIEWS: Record<View, { pos: [number, number, number]; target: [number, numb
   far: { pos: [CX - 10, 90, -175], target: [CX, 6, 0] },
 };
 
-/* 置き方ごとの、上から見た本体の回し方（three.js の y 軸まわり・反時計回りが正）。 横置き左手は 180°、縦置きは 90° */
 const ORIENT_ANGLE: Readonly<Record<number, number>> = {
   [ORIENT.RIGHT]: 0,
   [ORIENT.LEFT]: Math.PI,
   [ORIENT.VERTICAL]: Math.PI / 2,
 };
 const angleOf = (orient: number) => ORIENT_ANGLE[orient] ?? 0;
-/* 回す軸（本体の真ん中・three.js の座標） */
 const PIVOT = new THREE.Vector3(CX, 0, 0);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
-/* 模型の座標 → three.js の座標 */
+/* 模型は z が上、three.js は y が上 */
 const toThree = ([x, y, z]: [number, number, number]): [number, number, number] => [x, z, -y];
 
-/* 札を出す操作部（DOM の並び = Tab で移る順） */
+/* ANCHORS のキーの順が Tab で移る順 */
 const PIN_IDS: readonly PartId[] = Object.keys(ANCHORS).filter(isPartId);
-/* 札の置き所（three.js の座標・回す前） */
 const ANCHOR_AT: Readonly<Record<PartId, THREE.Vector3>> = {
   left_click: new THREE.Vector3(...toThree(ANCHORS.left_click)),
   right_click: new THREE.Vector3(...toThree(ANCHORS.right_click)),
@@ -81,7 +69,6 @@ const ANCHOR_AT: Readonly<Record<PartId, THREE.Vector3>> = {
   near_right: new THREE.Vector3(...toThree(ANCHORS.near_right)),
   forward: new THREE.Vector3(...toThree(ANCHORS.forward)),
 };
-/* 面の法線（three.js の座標）。 カメラがその面の外にいるときだけ札を出す */
 const FACE_NORMAL: Readonly<Record<Face, THREE.Vector3>> = {
   top: new THREE.Vector3(0, 1, 0),
   near: new THREE.Vector3(0, 0, 1),
@@ -105,15 +92,11 @@ interface Props {
   onSelect?: ((id: PartId) => void) | undefined;
   interactive?: boolean;
   spin?: boolean;
-  /* カメラの向き。 選んだ所に合わせて App が決め、向きのボタンでも変わる */
   view?: View;
-  /* 置き方（KOROBAR_ORIENT_*）。 本体をその向きに回して見せる */
   orient?: number;
-  /* 下に割り当ての一覧が開いていて、描く高さが低いとき。 カメラを寄せる */
   tight?: boolean;
 }
 
-/* 札の画面の上の位置（Scene が毎フレーム書き、Pins が読む） */
 interface PinPlace {
   x: number;
   y: number;
@@ -124,7 +107,7 @@ type Places = Partial<Record<PartId, PinPlace>>;
 export function Korobar3D(props: Props) {
   const [hover, setHover] = useState<PartId | null>(null);
   const places = useRef<Places>({});
-  /* Scene が毎フレーム書く（親の ref は親の関数からだけ書く） */
+  /* 親の ref は親の関数からだけ書く（react-hooks の規則） */
   const publish = useCallback((id: PartId, place: PinPlace) => {
     places.current[id] = place;
   }, []);
@@ -175,7 +158,6 @@ function Scene({
   publish,
 }: SceneProps) {
   const controls = useRef<CameraControls>(null);
-  /* 毎フレームの計算に使い回す */
   const scratch = useMemo(
     () => ({
       at: new THREE.Vector3(),
@@ -186,7 +168,6 @@ function Scene({
     [],
   );
 
-  /* 札の位置を画面の座標に写す */
   useFrame(({ camera, size }) => {
     if (!interactive) return;
     const { at, normal, toCamera, v } = scratch;
@@ -205,12 +186,11 @@ function Scene({
   });
   const { scene } = useGLTF(MODEL_URL);
 
-  /* 部品ごとに材質を付ける。 本体の色の部品は同じ材質を分け合い、選んだ所だけ光らせる */
   const meshes = useMemo(() => {
     const out: { name: string; geometry: THREE.BufferGeometry }[] = [];
     scene.traverse((o) => {
       if (isMesh(o)) {
-        /* 面の折れが 30° を超える所は法線を分ける。 平らな面と R の間で陰影が混ざると筋になる */
+        /* 30° を超える折れで法線を分ける。 平らな面と R の陰影が混ざると筋になる */
         out.push({ name: o.name, geometry: toCreasedNormals(o.geometry, (30 * Math.PI) / 180) });
       }
     });
@@ -233,7 +213,6 @@ function Scene({
   }, [hover, interactive]);
 
   const body = BODY[colour];
-  /* 形に乗る・離れる・押すの受け口。 選べない形と、触れない画面（はじめの画面）では付けない */
   const pointer = (part: PartId | null) =>
     interactive && part
       ? {
@@ -256,18 +235,16 @@ function Scene({
         <Lightformer intensity={1.2} position={[-6, 2, -2]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
         <Lightformer intensity={0.8} position={[6, 3, -4]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
         <Lightformer form="ring" color="#ffffff" intensity={1.5} position={[0, 8, 0]} scale={4} />
-        {/* 黒い本体の輪郭を出す後ろからの細い光 */}
         <Lightformer intensity={5} position={[0, 2.5, -8]} scale={[16, 0.5, 1]} />
         <Lightformer intensity={3.5} position={[-9, 1.5, 2]} rotation-y={Math.PI / 2} scale={[12, 0.4, 1]} />
       </Environment>
       <directionalLight position={[60, 160, 80]} intensity={1.8} castShadow shadow-mapSize={[2048, 2048]} />
-      {/* 後ろ上からの縁の光。 艶消しの黒でも稜線と面の折れが背景から立つ */}
       <directionalLight position={[-50, 90, -170]} intensity={2.4} />
       <directionalLight position={[170, 40, 20]} intensity={0.9} />
       <ambientLight intensity={0.25} />
 
       <group position={[CX, 0, 0]} rotation-y={angleOf(orient)}>
-        {/* 床の影も本体と一緒に回す（外に置くと縦置きで影がずれる） */}
+        {/* 影も本体と一緒に回す（外に置くと縦置きで影がずれる） */}
         <ContactShadows position={[0, -0.05, 0]} scale={180} blur={2.2} far={30} opacity={0.85} resolution={1024} />
         <group position={[-CX, 0, 0]}>
           <group rotation-x={-Math.PI / 2}>
@@ -292,7 +269,6 @@ function Scene({
                 </mesh>
               );
             })}
-            {/* 玉（25 mm）。 買い手が用意する玉の、よくある艶のある赤 */}
             <mesh position={[0, 0, BALL_Z]} castShadow {...pointer("ball")}>
               <sphereGeometry args={[12.5, 96, 64]} />
               <meshPhysicalMaterial
@@ -323,7 +299,7 @@ function Scene({
   );
 }
 
-/* 3D の上の札。 位置は毎フレーム Scene が写した値で動かす（React の描き直しはしない） */
+/* 位置は React を通さず毎フレーム DOM に直に書く */
 function Pins({
   places,
   hover,
@@ -381,7 +357,6 @@ function Pins({
   );
 }
 
-/* はじめの画面でゆっくり回す */
 function Spin({ controls }: { controls: RefObject<CameraControls | null> }) {
   useEffect(() => {
     let raf = 0;

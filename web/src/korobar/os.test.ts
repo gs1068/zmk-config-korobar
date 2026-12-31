@@ -49,7 +49,6 @@ describe("convertKeymap", () => {
   };
 
   it("一覧にある組み合わせは、同じ名前の札の組み合わせにする", () => {
-    /* やり直す: Ctrl+Y ↔ ⌘⇧Z。 範囲を撮る: Win+Shift+S ↔ ⌘⇧4 */
     expect(conv([key(kb(KEY.Y, LCTRL)), key(kb(KEY.S, LGUI | LSHIFT))], "mac")).toEqual([
       kb(KEY.Z, LGUI | LSHIFT),
       kb(KEY.D4, LGUI | LSHIFT),

@@ -1,14 +1,3 @@
-/*
- * 状態の LED（dts/bindings/korobar,status-led.yaml）。 手前の長い側面の窓の、赤の LED 1 個。
- *
- *   続く状態: ドラッグロック ＞ 設定の層 ＞ 玉スクロール ＞ 精密 ＞ 充電中 の、上にあるものの点け方
- *   数の点滅: 接続先・置き方を切り替えたら、その番号の数だけ点滅する（korobar_led_count）
- *   電池: low-battery-pct % を切ったら、LOW_EVERY_MS ごとに 1 回短く点ける（充電中は点けない）
- *
- * 数の点滅の間は続く状態を止め、終わったら戻す。 入力が止まって ZMK が休む（idle）と、充電中のほかは
- * 消す。 寝る前に korobar_led_off で消す（System OFF でもピンの出力は残る）。
- * 層の番号は devicetree に書いた層の id（ZMK の &mo と同じ）。 点滅の長さは実機で詰める（未確認）。
- */
 #define DT_DRV_COMPAT korobar_status_led
 
 #include <zephyr/device.h>
@@ -36,10 +25,10 @@ BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) == 1, "korobar,status-led �
 #define NODE DT_INST(0, DT_DRV_COMPAT)
 #define HAS_CHARGING DT_NODE_HAS_PROP(NODE, charging_gpios)
 
-#define COUNT_LEAD_MS 300 /* 数の点滅の前に消しておく（点けたままと見分ける） */
+#define COUNT_LEAD_MS 300 /* 点けたままと見分ける */
 #define COUNT_ON_MS 150
 #define COUNT_OFF_MS 250
-#define COUNT_TAIL_MS 600 /* 数の点滅の後、続く状態に戻すまで */
+#define COUNT_TAIL_MS 600
 #define SLOW_MS 500
 #define PULSE_ON_MS 100
 #define PULSE_OFF_MS 1900
@@ -50,14 +39,13 @@ static const struct device *const leds = DEVICE_DT_GET(DT_PHANDLE(NODE, leds));
 static const struct gpio_dt_spec charging_pin = GPIO_DT_SPEC_GET(NODE, charging_gpios);
 #endif
 
-/* ほかの部品とイベントから書き、step（システムの作業列）で読む */
 static atomic_t drag_locked;
 static atomic_t awake = ATOMIC_INIT(1);
 static atomic_t charging;
 static atomic_t pending_count;
 static atomic_t stopped;
 
-/* step と kick だけが触る（どちらもシステムの作業列で動くので重ならない） */
+/* step と kick だけが触る（どちらもシステムの作業列なので重ならない） */
 static uint8_t count_left;
 static bool count_lit;
 static bool base_lit;
@@ -73,12 +61,10 @@ static void light(bool on) {
     }
 }
 
-/* devicetree の層（-1 で見ない）が効いているか */
 static bool layer_on(int layer) {
     return layer >= 0 && zmk_keymap_layer_active((zmk_keymap_layer_id_t)layer);
 }
 
-/* ドラッグロック・玉スクロール・精密の点け方（KOROBAR の設定の LED） */
 static int state_style(void) {
     switch (korobar_setting_get(KOROBAR_SET_LED)) {
     case KOROBAR_LED_STATE_OFF:
@@ -90,7 +76,6 @@ static int state_style(void) {
     }
 }
 
-/* 今の続く状態の点け方 */
 static int base_style(void) {
     if (atomic_get(&awake)) {
         if (atomic_get(&drag_locked)) {
@@ -144,7 +129,6 @@ static void step(struct k_work *work) {
     }
 }
 
-/* 状態が変わった・数の点滅を頼まれたら、点け方を決め直す */
 static void kick(struct k_work *work) {
     const atomic_val_t n = atomic_set(&pending_count, 0);
     if (n > 0) {
@@ -177,6 +161,7 @@ void korobar_led_drag_lock(bool on) {
     k_work_submit(&kick_work);
 }
 
+/* System OFF でもピンの出力は残るので、寝る前に消す */
 void korobar_led_off(void) {
     atomic_set(&stopped, 1);
     k_work_cancel_delayable(&step_work);
@@ -219,7 +204,6 @@ static int on_event(const zmk_event_t *eh) {
         return ZMK_EV_EVENT_BUBBLE;
     }
 #endif
-    /* レイヤーの変化は中身を見ずに決め直す */
     k_work_submit(&kick_work);
     return ZMK_EV_EVENT_BUBBLE;
 }

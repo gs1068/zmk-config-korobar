@@ -1,6 +1,5 @@
 import type { SaveState } from "../korobar/types";
 
-/* 変えるとすぐ KOROBAR に残す。 保存の押し忘れが無いので、保存のボタンは置かない */
 export function SaveBadge({ state }: { state: SaveState }) {
   if (state.kind === "saving") return <span className="save saving">保存中…</span>;
   if (state.kind === "error")
@@ -9,7 +8,7 @@ export function SaveBadge({ state }: { state: SaveState }) {
         保存できなかった
       </span>
     );
-  /* 保存のたびに作り直し、しばらく明るく出してから薄くする（index.css の save-fresh） */
+  /* key で作り直して、明るく出してから薄くするアニメーションをやり直す */
   if (state.kind === "saved")
     return (
       <span key={state.at} className="save saved fresh">

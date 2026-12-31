@@ -25,7 +25,6 @@ ZTEST(fixed, test_boost_half_is_identity) {
 ZTEST(fixed, test_scale_carries_remainder) {
     int32_t rem = 0;
     int32_t sum = 0;
-    /* 0.33 倍を 100 回 → 33（端数を捨てない） */
     for (int i = 0; i < 100; i++) {
         sum += fx_scale_rem(1, 330, 1, &rem);
     }

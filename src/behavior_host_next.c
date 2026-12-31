@@ -1,8 +1,3 @@
-/*
- * 接続先を次へ（dts/bindings/korobar,behavior-host-next.yaml）。 &korobar_host。
- * 設定の層で左クリックを押すたびに 1 → 2 → 3 → 1 と回し、設定の層を出る（config/korobar.keymap）。
- * ZMK の &bt BT_NXT は接続先を全部（CONFIG_BT_MAX_PAIRED 個）回すので、KOROBAR の 3 つだけを回す。
- */
 #define DT_DRV_COMPAT korobar_behavior_host_next
 
 #include <zephyr/device.h>
@@ -18,10 +13,10 @@ LOG_MODULE_REGISTER(korobar_behavior_host_next, CONFIG_ZMK_LOG_LEVEL);
 
 struct host_next_config {
     uint8_t count;
-    /* 押したら抜ける層の id（-1 で抜けない） */
     int16_t exit_layer;
 };
 
+/* &bt BT_NXT は CONFIG_BT_MAX_PAIRED 個すべてを回すので使わない */
 static int host_next_pressed(struct zmk_behavior_binding *binding,
                              struct zmk_behavior_binding_event event) {
     const struct device *dev = zmk_behavior_get_binding(binding->behavior_dev);

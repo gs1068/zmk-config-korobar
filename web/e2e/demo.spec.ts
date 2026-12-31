@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 
-/* 見本を開き、ページの誤りが出ないことを見張る */
 async function openDemo(page: Page, part?: string) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -40,7 +39,6 @@ test("玉の速さは接続先ごとに別々に覚える", async ({ page }) => 
   await radio(page, "どの接続先の設定か", /iPad/).click();
   await expect(shown).toHaveText("101%");
 
-  /* キーボードの子機のときは接続先を選ばない */
   await radio(page, "つなぎ方", "キーボードの子機").click();
   await expect(page.getByRole("radiogroup", { name: "どの接続先の設定か" })).toHaveCount(0);
   await expect(shown).toHaveText("100%");

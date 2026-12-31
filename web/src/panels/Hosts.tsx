@@ -4,7 +4,6 @@ import { type Host, HOST_NAME_MAX, hostStateLabel } from "../korobar/hosts";
 import type { HostsState } from "../korobar/useHosts";
 import { Section } from "./controls";
 
-/* 接続先 1〜3。 名前を見て、押して切り替える・消す。 名前は押すと書き換えられる */
 export function HostsSection({ hosts }: { hosts: HostsState }) {
   return (
     <Section

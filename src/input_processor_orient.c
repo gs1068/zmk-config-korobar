@@ -1,8 +1,3 @@
-/*
- * 置き方に合わせて玉の向きを回す（dts/bindings/korobar,input-processor-orient.yaml）。
- * 変換は src/lib/orient.h。 縦置きでどちら向きに立てるかは決まっていない
- * （korobar の policy.operation「縦置きの操作」・未確認）。
- */
 #define DT_DRV_COMPAT korobar_input_processor_orient
 
 #include <zephyr/device.h>

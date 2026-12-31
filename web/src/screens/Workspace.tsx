@@ -36,11 +36,9 @@ interface Props {
   onReset: () => Promise<void>;
   colour: BodyColour;
   setColour: (c: BodyColour) => void;
-  /* はじめに選んでおく所（?demo&part=ball） */
   initialPart: PartId | null;
 }
 
-/* つないだ後の画面。 左に 3D、右に選んだ所の設定 */
 export function Workspace(props: Props) {
   const { korobar, km, hosts, knob, profile, setProfile, host, setHost, onReset, colour, setColour, initialPart } =
     props;
@@ -61,7 +59,6 @@ export function Workspace(props: Props) {
   });
   const [selected, setSelectedState] = useState<PartId | null>(initialPart);
   const [view, setView] = useState<View>(() => viewOf(initialPart));
-  /* 選んだ所が見える向きへ回す */
   const setSelected = (next: PartId | null) => {
     setSelectedState(next);
     setView(viewOf(next));
@@ -69,13 +66,11 @@ export function Workspace(props: Props) {
   const orient = korobar.settings.orient;
   const bound = useBindings(km.keymap, km.behaviors, profile, orient);
 
-  /* つまみの組の OS は「使う OS」（割り当ての Ctrl と ⌘）に合わせる。 決まらなければ開いている機械 */
   const presets = useMemo(() => {
     if (!km.keymap) return [];
     const os = osOfKeymap(km.keymap, km.behaviors) ?? detectOs();
     return knobPresets({ behaviors: km.behaviors, keymap: km.keymap, os });
   }, [km.keymap, km.behaviors]);
-  /* つまみの札は、選んでいる組の名前にする */
   const knobLabel = knob ? presetOf(presets, knob.value)?.label : undefined;
   const labels = knobLabel ? { ...bound.labels, knob: knobLabel } : bound.labels;
   const knobPanel =

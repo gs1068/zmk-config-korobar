@@ -1,9 +1,3 @@
-/*
- * 設定ページの読み書きのコード（src/korobar/device.ts・keymap.ts）を、パソコンの上の KOROBAR（native_sim・
- * tests/studio）に TCP でつないで照合する。 task test:studio が 2 回呼ぶ:
- *   write   既定の値を読む → 書く → 読み直す、割り当てを書いて残す
- *   verify  立ち上げ直した KOROBAR から、書いた値と割り当てが残っているかを読む
- */
 import { connect } from "node:net";
 
 import { call_rpc, create_rpc_connection, type RpcConnection } from "@zmkfirmware/zmk-studio-ts-client";
@@ -18,6 +12,7 @@ import { resetAll } from "../src/korobar/reset";
 import { DEFAULTS, KEYS, type SettingKey } from "../src/korobar/settings";
 import type { StudioApp } from "../src/korobar/types";
 
+/* task test:studio が write と verify の 2 回呼び、その間に KOROBAR を立ち上げ直す */
 const phase = process.argv[2] ?? "write";
 const WRITES: readonly [SettingKey, number][] = [
   ["speed", 175],
@@ -29,13 +24,11 @@ const WRITES: readonly [SettingKey, number][] = [
   ["orient", 1],
   ["led", 2],
 ];
-/* 範囲の外は端に丸めて書く（ページの clamp）。 精密モードの下限は 10 */
+/* 精密モードの下限 10 に丸まる */
 const CLAMPED: [SettingKey, number, number] = ["precision", 5, 10];
 const KEY_POS = 4;
-/* 手前の左に置く Ctrl+Shift+Z（やり直す） */
-const USAGE_Z = 0x1d; /* HID のキーボードの Z */
-const REDO = encodeUsage({ page: PAGE_KEYBOARD, id: USAGE_Z, mods: MOD.LCTRL | MOD.LSHIFT });
-/* つまみ: 層 1（KB接続時）を音量にする（Key Press の id は読んでから入れる） */
+const HID_USAGE_Z = 0x1d;
+const REDO = encodeUsage({ page: PAGE_KEYBOARD, id: HID_USAGE_Z, mods: MOD.LCTRL | MOD.LSHIFT });
 const consumerKey = (kp: number, id: number) => ({
   behaviorId: kp,
   param1: encodeUsage({ page: PAGE_CONSUMER, id, mods: 0 }),
@@ -76,8 +69,6 @@ function open(): Promise<RpcConnection> {
 
 type CustomListener = (n: CustomNotification) => void;
 
-/* ページの useZMKApp が返すもののうち、読み書きが使う分（StudioApp）を作る。 知らせは useZMKApp と同じく
-   notification_readable を読み続け、custom の知らせを購読した相手へ配る */
 async function appOf(connection: RpcConnection): Promise<StudioApp> {
   const list = (await call_rpc(connection, { custom: { listCustomSubsystems: {} } })).custom?.listCustomSubsystems;
   const subsystems = list?.subsystems ?? [];
@@ -98,7 +89,6 @@ async function appOf(connection: RpcConnection): Promise<StudioApp> {
       return s ? { index: s.index, identifier: s.identifier } : null;
     },
     onNotification: (subscription) => {
-      /* core と keymap の知らせは使わない */
       if (subscription.type !== "custom") return () => undefined;
       const { subsystemIndex, callback } = subscription;
       const set = listeners.get(subsystemIndex) ?? new Set<CustomListener>();
@@ -114,7 +104,6 @@ async function appOf(connection: RpcConnection): Promise<StudioApp> {
 type Settings = ReturnType<typeof deviceBackend>;
 type KeymapRpc = ReturnType<typeof deviceKeymap>;
 
-/* 既定の値を読む → 書く → 読み直す */
 async function writeSettings(settings: Settings) {
   const before = await settings.readAll();
   const diff = KEYS.filter((k) => before[k] !== DEFAULTS[k]);
@@ -134,7 +123,6 @@ async function writeSettings(settings: Settings) {
   );
 }
 
-/* 割り当てを書いて残す。 Key Press の behavior を返す */
 async function writeKeymap(keymap: KeymapRpc) {
   const km = await keymap.load();
   check(
@@ -147,7 +135,6 @@ async function writeKeymap(keymap: KeymapRpc) {
   const linked = km.keymap.layers[LAYER_LINKED];
   if (kp && linked) {
     await checkOsSwap(keymap);
-    /* 層 1（KB接続時）の手前の左に Ctrl+Shift+Z（やり直す）を置いて残す */
     const binding = { behaviorId: kp.id, param1: REDO, param2: 0 };
     await keymap.setBinding(linked.id, KEY_POS, binding);
     const again = await keymap.load();
@@ -157,7 +144,6 @@ async function writeKeymap(keymap: KeymapRpc) {
   return kp;
 }
 
-/* 「使う OS」: Ctrl と ⌘ を入れ替えて書き、もう一度入れ替えて戻す */
 async function checkOsSwap(keymap: KeymapRpc) {
   const km = await keymap.load();
   const before = osOfKeymap(km.keymap, km.behaviors);
@@ -182,20 +168,18 @@ async function checkOsSwap(keymap: KeymapRpc) {
   check("もう一度替えると元の OS の組み合わせに戻る", osOfKeymap(back.keymap, back.behaviors) === before && settled);
 }
 
-/* つまみの割り当てを書いて読む */
 async function writeKnob(app: StudioApp, kpId: number | undefined) {
   const knob = deviceKnob(app);
   check("つまみの割り当ての窓口がある", Boolean(knob));
   if (!knob || kpId === undefined) return;
   const k0 = await knob.get(LAYER_LINKED);
-  /* 出荷時はスクロール（&msc SCRL_DOWN / SCRL_UP） */
   check("つまみは出荷時の割り当て（スクロール）", isScroll(k0), JSON.stringify(k0));
   await knob.set(LAYER_LINKED, volume(kpId));
   check("つまみの割り当てを書いて読める（音量）", sameKnob(await knob.get(LAYER_LINKED), volume(kpId)));
 }
 
 async function writePhase(app: StudioApp, settings: Settings, keymap: KeymapRpc) {
-  /* 15 秒目に本体でつまみの加速を +10 する（tests/studio/korobar/native_sim.keymap）。 その知らせを待つ */
+  /* 15 秒目に本体でつまみの加速を +10 する（tests/studio/korobar/native_sim.keymap） */
   const heard = new Promise<number>((resolve) => {
     settings.subscribe((key, value) => {
       if (key === "knob_accel") resolve(value);
@@ -208,7 +192,6 @@ async function writePhase(app: StudioApp, settings: Settings, keymap: KeymapRpc)
   check("本体で変えた値がページに届く（つまみの加速 50 → 60）", v === 60, `${v}`);
 }
 
-/* 立ち上げ直した KOROBAR に残っているかを読み、ページの「出荷時に戻す」で戻るかを見る */
 async function verifyPhase(app: StudioApp, connection: RpcConnection, settings: Settings, keymap: KeymapRpc) {
   const after = await settings.readAll();
   for (const [k, v] of WRITES) check(`立ち上げ直しても残る ${k}`, after[k] === v, `${after[k]}`);
@@ -246,7 +229,6 @@ async function main() {
   process.exit(failed ? 1 : 0);
 }
 
-/* 返事が来ずに固まったら止める */
 setTimeout(() => {
   console.error("FAIL  KOROBAR から 2 分返事が無い");
   process.exit(3);

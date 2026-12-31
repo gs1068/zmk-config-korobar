@@ -1,17 +1,10 @@
-/*
- * KOROBAR だけの設定。 鍵・範囲・既定はファームの include/dt-bindings/korobar/settings.h と
- * src/korobar_settings.c の KOROBAR_SETTINGS_LIST と同じにする。
- *
- * 本体全体の設定（置き方・LED）と、つなぎ方ごとの設定がある。 つなぎ方は直接つないだ接続先 1〜3 と
- * キーボードの子機の 4 組で、接続先 1 は鍵そのまま、2・3 は h2_・h3_、子機は kb_ を付けて残る。
- */
 import { isRecord } from "./demoStore";
 
 export type Profile = "direct" | "linked";
 type GlobalKey = "orient" | "led";
 export type ProfileParam = "speed" | "accel" | "precision" | "knob_accel" | "drag_ms";
 export type SettingKey = GlobalKey | ProfileParam | `${"h2" | "h3" | "kb"}_${ProfileParam}`;
-/* 設定を分けて覚える接続先（0 始まり・ファームの KOROBAR_HOST_COUNT） */
+/* ファームの KOROBAR_HOST_COUNT */
 export type HostIndex = 0 | 1 | 2;
 export const HOST_INDEXES: readonly HostIndex[] = [0, 1, 2];
 
@@ -27,9 +20,10 @@ interface Spec {
   def: number;
 }
 
-/* 置き方（ファームの KOROBAR_ORIENT_*） */
+/* ファームの KOROBAR_ORIENT_* */
 export const ORIENT = { RIGHT: 0, LEFT: 1, VERTICAL: 2 } as const;
 
+/* 範囲と既定はファームの settings.h・KOROBAR_SETTINGS_LIST と同じにする */
 const PROFILE_SPECS: Record<ProfileParam, Spec> = {
   speed: { min: 25, max: 400, def: 100 },
   accel: { min: 0, max: 100, def: 50 },
@@ -38,7 +32,6 @@ const PROFILE_SPECS: Record<ProfileParam, Spec> = {
   drag_ms: { min: 200, max: 1000, def: 400 },
 };
 
-/* 鍵ごとの範囲と既定。 どれも 1 刻みの無段階。 並びは KOROBAR から読む順 */
 export const SPECS: Readonly<Record<SettingKey, Spec>> = {
   orient: { min: ORIENT.RIGHT, max: ORIENT.VERTICAL, def: ORIENT.RIGHT },
   led: { min: 0, max: 2, def: 1 },
@@ -66,19 +59,16 @@ export function isSettingKey(key: string): key is SettingKey {
 
 export const KEYS: readonly SettingKey[] = Object.keys(SPECS).filter(isSettingKey);
 
-/* つなぎ方（直接なら接続先も）の設定の鍵 */
 export function keyOf(profile: Profile, host: HostIndex, p: ProfileParam): SettingKey {
   if (profile === "linked") return `kb_${p}`;
   return host === 0 ? p : `h${host === 1 ? 2 : 3}_${p}`;
 }
 
-/* 範囲の端に丸め、1 刻みにする */
 export function clamp(key: SettingKey, v: number): number {
   const { min, max } = SPECS[key];
   return Math.min(max, Math.max(min, Math.round(v)));
 }
 
-/* 鍵ごとに値を決めて、全部の鍵がそろった設定を作る */
 function settingsOf(valueOf: (key: SettingKey) => number): KorobarSettings {
   const out: Partial<KorobarSettings> = {};
   for (const key of KEYS) out[key] = valueOf(key);
@@ -92,7 +82,6 @@ function isComplete(s: Partial<KorobarSettings>): s is KorobarSettings {
 
 export const DEFAULTS: Readonly<KorobarSettings> = settingsOf((key) => SPECS[key].def);
 
-/* 残した値（JSON）を読む。 無い鍵・数でない値は既定、範囲の外は端に丸める */
 export function parseSettings(raw: unknown): KorobarSettings | null {
   if (!isRecord(raw)) return null;
   return settingsOf((key) => {

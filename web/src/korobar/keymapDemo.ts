@@ -1,6 +1,3 @@
-/*
- * 見本（機器が無いとき）のキーマップ。 出荷時のキーマップ（config/korobar.keymap）を真似る。 値はこのブラウザに残す。
- */
 import { DEMO_KEYS, fakeLatency, isRecord, localStore } from "./demoStore";
 import { encodeUsage, MOD, PAGE_KEYBOARD } from "./hid";
 import {
@@ -21,7 +18,6 @@ import { ORIENT } from "./settings";
 const nil = [{ name: "", nil: {} }];
 /* kbr_orient の「次の置き方」 */
 const ORIENT_NEXT = 3;
-/* HID のキーボードの使用番号 */
 const USAGE = { C: 0x06, V: 0x19, F18: 0x6d } as const;
 
 const DEMO_BEHAVIORS: Behavior[] = [
@@ -135,7 +131,6 @@ function isLayer(x: unknown): x is Layer {
   );
 }
 
-/* 残したキーマップを読む。 形が違えば読まない */
 function parseKeymap(raw: unknown): Keymap | null {
   if (!isRecord(raw) || !Array.isArray(raw.layers) || !raw.layers.every(isLayer)) return null;
   return { ...demoKeymap(), layers: raw.layers };

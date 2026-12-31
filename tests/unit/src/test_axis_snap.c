@@ -20,7 +20,7 @@ ZTEST(axis_snap, test_holds_until_threshold_then_locks_vertical) {
     struct axis_snap_state st = fresh();
     zassert_equal(axis_snap_step(&cfg, &st, false, 4, 0), 0);
     zassert_equal(axis_snap_step(&cfg, &st, true, 2, 1), 0);
-    zassert_equal(axis_snap_step(&cfg, &st, false, 4, 2), 0); /* 合計 10 で固定 */
+    zassert_equal(axis_snap_step(&cfg, &st, false, 4, 2), 0);
     zassert_equal(st.axis, AXIS_SNAP_Y);
     zassert_equal(axis_snap_step(&cfg, &st, false, 5, 3), 5);
     zassert_equal(axis_snap_step(&cfg, &st, true, 5, 4), 0);
@@ -28,7 +28,7 @@ ZTEST(axis_snap, test_holds_until_threshold_then_locks_vertical) {
 
 ZTEST(axis_snap, test_horizontal_needs_ratio) {
     struct axis_snap_state st = fresh();
-    /* 横 6・縦 4: 6×100 = 600 ≤ 4×150 = 600 → 縦（横は 1.5 倍を超えて初めて横） */
+    /* 6×100 と 4×150 が等しいときは縦 */
     axis_snap_step(&cfg, &st, true, 6, 0);
     axis_snap_step(&cfg, &st, false, 4, 1);
     zassert_equal(st.axis, AXIS_SNAP_Y);

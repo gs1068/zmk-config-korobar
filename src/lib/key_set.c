@@ -1,6 +1,3 @@
-/*
- * 押しているキーの集まりの差（src/lib/key_set.h）。
- */
 #include "key_set.h"
 
 bool key_set_contains(const uint16_t *set, size_t n, uint16_t code) {

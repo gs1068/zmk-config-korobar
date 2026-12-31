@@ -9,7 +9,6 @@ import type { StudioApp } from "./types";
 const SETTINGS_INDEX = 2;
 const KOROBAR_INDEX = 5;
 
-/* 窓口の一覧と、custom の知らせを配るだけの StudioApp */
 function fakeApp() {
   const listeners: { index: number; callback: (n: CustomNotification) => void }[] = [];
   const app: StudioApp = {
@@ -57,9 +56,9 @@ describe("deviceBackend の知らせ", () => {
     deviceBackend(app).subscribe((key, value) => got.push([key, value]));
     send(SETTINGS_INDEX, change(KOROBAR_INDEX, "knob_accel", 60));
     send(SETTINGS_INDEX, change(KOROBAR_INDEX, "speed", 9999));
-    send(SETTINGS_INDEX, change(KOROBAR_INDEX + 1, "speed", 100)); /* ほかの subsystem の設定 */
-    send(SETTINGS_INDEX, change(KOROBAR_INDEX, "unknown", 1)); /* 知らない鍵 */
-    send(SETTINGS_INDEX, new Uint8Array([0xff, 0xff, 0xff])); /* 読めない知らせ */
+    send(SETTINGS_INDEX, change(KOROBAR_INDEX + 1, "speed", 100));
+    send(SETTINGS_INDEX, change(KOROBAR_INDEX, "unknown", 1));
+    send(SETTINGS_INDEX, new Uint8Array([0xff, 0xff, 0xff]));
     expect(got).toEqual([
       ["knob_accel", 60],
       ["speed", 400],

@@ -7,7 +7,6 @@ import { useResource } from "./useResource";
 import { useSaver } from "./useSaver";
 
 export interface KnobState {
-  /* 読み書きの相手（出荷時に戻すときに渡す） */
   backend: KnobBackend;
   value: KnobBinding;
   error: string | null;
@@ -17,7 +16,6 @@ export interface KnobState {
 
 const MAKERS = { demo: demoKnob, device: deviceKnob };
 
-/* つまみの割り当て（いまのつなぎ方の層）。 ファームに runtime sensor rotate が無ければ null */
 export function useKnob(app: StudioApp, mode: Mode, layer: number, report: ReportSave): KnobState | null {
   const backend = useBackend(app, mode, MAKERS);
   const load = useMemo(() => backend && (() => backend.get(layer)), [backend, layer]);
@@ -28,7 +26,6 @@ export function useKnob(app: StudioApp, mode: Mode, layer: number, report: Repor
     async (v: KnobBinding) => {
       if (!backend) return;
       update(() => v);
-      /* 書けなかったら KOROBAR の値を読み直して戻す */
       if (!(await save(() => backend.set(layer, v)))) reload();
     },
     [backend, layer, update, save, reload],

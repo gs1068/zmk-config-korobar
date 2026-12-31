@@ -8,11 +8,6 @@
  * via https://github.com/sekigon-gonnoc/zmk-driver-paw3222 (df652881)
  *
  * SPDX-License-Identifier: Apache-2.0
- *
- * 玉のセンサー PAW3222（dts/bindings/pixart,paw3222.yaml）。 元との違い:
- *   ・Y の分解能を X と別に持てる（res-cpi-y）
- *   ・分解能などの書き込みを CONFIGURE_TRIES 回まで試し直す
- *   ・止めるとき（PM の SUSPEND）に動きの読み取りのタイマーと作業も止める
  */
 
 #include <stdint.h>
@@ -68,11 +63,11 @@ LOG_MODULE_REGISTER(paw32xx, CONFIG_ZMK_LOG_LEVEL);
 #define CONFIGURE_TRIES 3
 #define ID_TRIES 10
 #define ID_RETRY_MS 100
-#define MOTION_POLL_MS 15  /* 動いている間、割り込みを待たずに読む間隔 */
-#define POWER_SETTLE_MS 10 /* 電源を入れる前に切っておく時間 */
-#define POWER_ON_MS 500    /* 電源を入れてから話しかけるまで */
-#define POWER_CYCLE_MS 50  /* 製品の番号が違ったときに電源を切っておく時間 */
-#define CS_RELEASE_MS 50   /* CS を放してから */
+#define MOTION_POLL_MS 15
+#define POWER_SETTLE_MS 10
+#define POWER_ON_MS 500
+#define POWER_CYCLE_MS 50
+#define CS_RELEASE_MS 50
 
 #define RES_STEP 38
 #define RES_MIN (16 * RES_STEP)
@@ -94,7 +89,7 @@ struct paw32xx_data {
     struct k_timer motion_timer;
 };
 
-/* 電源を入れ直す間、CS を下げておく（センサーが SPI の線から給電されないように） */
+/* 電源を入れ直す間、センサーが SPI の線から給電されないよう CS を下げる */
 static int paw32xx_force_cs(const struct device *dev, bool force_low) {
     const struct paw32xx_config *cfg = dev->config;
     const struct gpio_dt_spec *cs = NULL;

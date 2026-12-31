@@ -1,12 +1,6 @@
-/*
- * ZMK の HID の値（&kp などの引数）。 ZMK の dt-bindings/zmk/hid_usage.h・modifiers.h と同じ並び:
- *   下位 16 ビット = 使用番号、16〜23 ビット = 使用ページ（7 キーボード・12 コンシューマ）、24〜31 ビット = 一緒に押す修飾キー
- */
-
 export const PAGE_KEYBOARD = 0x07;
 export const PAGE_CONSUMER = 0x0c;
 
-/* 修飾キーのビット（ZMK の modifiers.h）。 右手の側は左手の 4 ビット上 */
 export const MOD = {
   LCTRL: 0x01,
   LSHIFT: 0x02,
@@ -19,7 +13,7 @@ export const MOD = {
 } as const;
 const RIGHT_SHIFT = 4;
 
-/* コンシューマの使用番号（ZMK の hid_usage.h の HID_USAGE_CONSUMER_*） */
+/* ZMK の hid_usage.h の HID_USAGE_CONSUMER_* */
 export const CONSUMER = {
   PLAY_PAUSE: 0xcd,
   NEXT_TRACK: 0xb5,
@@ -31,7 +25,6 @@ export const CONSUMER = {
   BRIGHTNESS_DOWN: 0x70,
 } as const;
 
-/* ページで選べる修飾キー（左右は区別しない） */
 export const MODS = [
   { bit: MOD.LCTRL, label: "Ctrl", mac: "⌃" },
   { bit: MOD.LSHIFT, label: "Shift", mac: "⇧" },
@@ -43,7 +36,6 @@ export interface HidKey {
   page: number;
   id: number;
   label: string;
-  /* KeyboardEvent.code（押して決めるとき） */
   code?: string;
   group: "文字" | "数字" | "記号" | "操作" | "矢印" | "ファンクション" | "テンキー" | "日本語" | "修飾" | "メディア";
 }
@@ -134,11 +126,12 @@ export interface Usage {
   mods: number;
 }
 
+/* 下位 16 ビット = 使用番号、16〜23 = 使用ページ、24〜31 = 修飾（ZMK の hid_usage.h と同じ） */
 export function decodeUsage(v: number): Usage {
   return { page: (v >>> 16) & 0xff, id: v & 0xffff, mods: (v >>> 24) & 0xff };
 }
 
-/* 32 ビットの符号なしで返す（KOROBAR から読んだ値と比べられるように） */
+/* 符号なしで返す（KOROBAR から読んだ値と比べられるように） */
 export function encodeUsage(u: Usage): number {
   return (((u.mods & 0xff) << 24) | ((u.page & 0xff) << 16) | (u.id & 0xffff)) >>> 0;
 }
@@ -151,7 +144,6 @@ export function keyOfCode(code: string): HidKey | undefined {
   return HID_KEYS.find((k) => k.code === code);
 }
 
-/* よく使う組み合わせは呼び名で出す（Ctrl でも ⌘ でも同じ名前） */
 const NAMED_KEYS: readonly [code: string, name: string][] = [
   ["KeyC", "コピー"],
   ["KeyV", "貼り付け"],
@@ -173,7 +165,6 @@ export function describeUsage(v: number): string {
   const named = u.page === PAGE_KEYBOARD ? NAMED.get(namedKey(u.mods, u.id)) : undefined;
   if (named) return named;
   const key = keyOfUsage(u)?.label ?? `0x${u.id.toString(16)}`;
-  /* 右手の修飾キーも同じ名前で出す */
   const mods = MODS.filter((m) => u.mods & (m.bit | (m.bit << RIGHT_SHIFT))).map((m) => m.label.split(" ")[0]);
   return [...mods, key].join("+");
 }
@@ -189,15 +180,12 @@ const MOD_OF_CODE: Readonly<Record<string, number>> = {
   MetaRight: MOD.RGUI,
 };
 
-/* KeyboardEvent.key で修飾キーそのものか */
 export function isModifierKey(key: string): boolean {
   return key === "Control" || key === "Shift" || key === "Alt" || key === "Meta";
 }
 
-/* usageFromEvent が見る KeyboardEvent の分 */
 export type KeyEventLike = Pick<KeyboardEvent, "code" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">;
 
-/* 押したキー（修飾キーだけのときは修飾キーそのもの）を ZMK の値にする */
 export function usageFromEvent(e: KeyEventLike): number | null {
   const key = keyOfCode(e.code);
   if (!key) return null;

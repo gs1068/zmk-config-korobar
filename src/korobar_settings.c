@@ -1,13 +1,3 @@
-/*
- * KOROBAR だけの設定（include/dt-bindings/korobar/settings.h）。
- *
- * ZMK の派生版の custom settings に「korobar」の名前で登録し、専用の設定ページ（web/）と DYA Studio
- * の設定の欄から USB か Bluetooth で変える。 値は KOROBAR の中に残る。
- *
- * 読む側は手元の写し（cache）を読む。 本体の操作（設定の層のつまみ・置き方）で変えた値は、
- * 写しをすぐ変え、フラッシュへは KOROBAR_SETTINGS_SAVE_DELAY_MS 後にまとめて書く
- * （つまみを回すたびに書かない・Bluetooth の受信の中で書かない）。 寝る前に書き切る。
- */
 #include <errno.h>
 
 #include <zephyr/kernel.h>
@@ -26,16 +16,12 @@
 
 LOG_MODULE_REGISTER(korobar_settings, CONFIG_ZMK_LOG_LEVEL);
 
-/*
- * 番号・鍵（専用ページの web/src/korobar/settings.ts と同じ）・最小・最大・既定。
- * つなぎ方ごとの設定は、接続先 1 は鍵そのまま、接続先 2・3 は h2_・h3_、キーボードの子機は kb_ を
- * 付けて残す
- */
 #define HOST_1(p) KOROBAR_SET_HOST(0, p)
 #define HOST_2(p) KOROBAR_SET_HOST(1, p)
 #define HOST_3(p) KOROBAR_SET_HOST(2, p)
 BUILD_ASSERT(KOROBAR_HOST_COUNT == 3, "KOROBAR_SETTINGS_LIST の接続先の数と合わせる");
 
+/* 鍵は web/src/korobar/settings.ts と合わせる */
 /* clang-format off */
 #define KOROBAR_PROFILE_LIST(X, SLOT, PRE)                                  \
     X(SLOT(KOROBAR_P_SPEED),      PRE##speed,      25,  400,  100)          \
@@ -55,6 +41,8 @@ BUILD_ASSERT(KOROBAR_HOST_COUNT == 3, "KOROBAR_SETTINGS_LIST の接続先の数�
     KOROBAR_PROFILE_LIST(X, KOROBAR_SET_LINKED, kb_)
 /* clang-format on */
 
+#define ACCEL_PCT_PER_BLINK 25
+
 struct setting_range {
     int32_t min;
     int32_t max;
@@ -65,7 +53,6 @@ struct setting_range {
 static const struct setting_range ranges[KOROBAR_SET_COUNT] = {KOROBAR_SETTINGS_LIST(RANGE_ENTRY)};
 static int32_t cache[KOROBAR_SET_COUNT] = {KOROBAR_SETTINGS_LIST(DEFAULT_ENTRY)};
 
-/* 写しを変えたが、まだ残していない番号（ビット） */
 static atomic_t dirty;
 BUILD_ASSERT(KOROBAR_SET_COUNT <= sizeof(atomic_val_t) * 8, "dirty のビットが足りない");
 
@@ -77,11 +64,8 @@ int32_t korobar_setting_get(uint8_t id) { return id < KOROBAR_SET_COUNT ? cache[
 
 uint8_t korobar_orient_get(void) { return (uint8_t)korobar_setting_get(KOROBAR_SET_ORIENT); }
 
-/* つながりの部品が無いファームではいつも直接。 tests/behavior/linked が差し替える */
 __weak bool korobar_link_active(void) { return false; }
 
-/* いまの接続先（0 始まり）。 Bluetooth が無いファームと、4 つ目からの接続先は接続先 1。
- * tests/behavior/hosts が差し替える */
 __weak uint8_t korobar_active_host(void) {
 #if IS_ENABLED(CONFIG_ZMK_BLE)
     const int i = zmk_ble_active_profile_index();
@@ -96,25 +80,21 @@ static uint8_t profile_slot(uint8_t p) {
                                  : KOROBAR_SET_HOST(korobar_active_host(), p);
 }
 
-
 int32_t korobar_profile_get(uint8_t p) { return p < KOROBAR_P_COUNT ? cache[profile_slot(p)] : 0; }
 
-/* 値が変わったときに目に見える知らせ */
 static void on_changed(uint8_t id, int32_t v) {
     if (id == KOROBAR_SET_ORIENT) {
         LOG_INF("置き方 %d", v);
         korobar_led_orient((uint8_t)v);
     } else if (id == KOROBAR_SET_LED) {
-        /* 点けたまま・消すは次の決め直しを予約しないので、すぐ決め直す */
+        /* 点けたまま・消すは次の決め直しを予約しないので、ここで決め直す */
         korobar_led_refresh();
     } else if (id == profile_slot(KOROBAR_P_ACCEL)) {
-        /* 0〜100 % を 1〜5 回の点滅で示す（設定の層でつまみを回したときの手応え） */
         LOG_INF("加速 %d%%", v);
-        korobar_led_count((uint8_t)(1 + v / 25));
+        korobar_led_count((uint8_t)(1 + v / ACCEL_PCT_PER_BLINK));
     }
 }
 
-/* 写しを変える。 変わったら真 */
 static bool update_cache(uint8_t id, int32_t v, bool notify) {
     v = clamp_value(id, v);
     if (cache[id] == v) {
@@ -135,14 +115,13 @@ static bool update_cache(uint8_t id, int32_t v, bool notify) {
 #if IS_ENABLED(CONFIG_ZMK_STUDIO_RPC)
 #include <zmk/studio/custom.h>
 
-/* 専用の設定ページ。 DYA Studio はこの URL を「開く」として出す。 localhost は web/ を手元で動かすとき */
 static struct zmk_rpc_custom_subsystem_meta korobar_meta = {
     ZMK_RPC_CUSTOM_SUBSYSTEM_UI_URLS("https://gs1068.github.io/zmk-config-korobar/",
                                      "http://localhost:5173"),
     .security = ZMK_STUDIO_RPC_HANDLER_UNSECURED,
 };
 
-/* 読み書きは custom settings の RPC が受ける。 ここに自分の要求は無い */
+/* 読み書きは custom settings の RPC が受ける */
 static bool korobar_handle_request(const zmk_custom_CallRequest *req, pb_callback_t *res) {
     ARG_UNUSED(req);
     ARG_UNUSED(res);
@@ -172,7 +151,6 @@ static void persist(uint8_t id) {
     }
 }
 
-/* 残っている値（ページ・DYA Studio が書いた値・立ち上げで読んだ値）を写しに読む */
 static void reload(uint8_t id, bool notify) {
     int32_t v;
     if (zmk_custom_setting_get_int32(settings[id], &v) == 0) {
@@ -193,7 +171,6 @@ static int settings_listener(const zmk_event_t *eh) {
         return ZMK_EV_EVENT_BUBBLE;
     }
     if (as_zmk_custom_settings_initialized(eh)) {
-        /* 立ち上げで残っていた値を読む。 知らせ（LED）は出さない */
         for (uint8_t id = 0; id < KOROBAR_SET_COUNT; id++) {
             reload(id, false);
         }
@@ -205,7 +182,7 @@ ZMK_LISTENER(korobar_settings, settings_listener);
 ZMK_SUBSCRIPTION(korobar_settings, zmk_custom_setting_changed);
 ZMK_SUBSCRIPTION(korobar_settings, zmk_custom_settings_initialized);
 
-#else /* 設定の仕組みが無いファーム: 手元だけで持ち、残さない */
+#else
 
 static void persist(uint8_t id) { ARG_UNUSED(id); }
 
@@ -230,6 +207,7 @@ int korobar_setting_set(uint8_t id, int32_t value) {
     if (!update_cache(id, value, true)) {
         return 1;
     }
+    /* つまみを回すたびに・Bluetooth の受信の中で書かないよう、後でまとめて残す */
     atomic_set_bit(&dirty, id);
     k_work_reschedule(&save_work, K_MSEC(CONFIG_KOROBAR_SETTINGS_SAVE_DELAY_MS));
     return 0;

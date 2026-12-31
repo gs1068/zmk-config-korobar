@@ -16,7 +16,6 @@ import { SaveBadge } from "./panels/SaveBadge";
 import { Welcome } from "./screens/Welcome";
 import { Workspace } from "./screens/Workspace";
 
-/* ?demo で見本を開く（?demo&part=ball で玉を選んだ状態）。 人に見本を見せるとき用 */
 const query = new URLSearchParams(location.search);
 const DEMO = query.has("demo");
 const DEMO_PART = ((p) => (DEMO && p && isPartId(p) ? p : null))(query.get("part"));
@@ -29,20 +28,16 @@ export default function App() {
   const app = useZMKApp();
   const korobar = useKorobar(app);
   const { mode, report, startDemo } = korobar;
-  /* どのつなぎ方の振る舞いを見ているか。 設定の値と、割り当てを書く層（基本 / KB接続時）が切り替わる */
   const [profile, setProfile] = useState<Profile>("direct");
   const km = useKeymap(app, mode, report);
   const hosts = useHosts(app, mode);
-  /* 直接のとき、どの接続先の設定を見ているか。 選ぶまではいまの接続先 */
   const [hostPick, setHostPick] = useState<HostIndex | null>(null);
   const active = hosts?.hosts?.find((h) => h.active)?.index;
   const host: HostIndex = hostPick ?? (isHostIndex(active) ? active : 0);
-  /* つまみの割り当ては、いまのつなぎ方の層に書く */
   const knob = useKnob(app, mode, profile === "linked" ? LAYER_LINKED : LAYER_BASE, report);
   const save = useSaver(report);
   const [colour, setColour] = useState<BodyColour>(savedColour);
 
-  /* 割り当て・つまみ・KOROBAR の設定を出荷時に戻して、読み直す */
   const reset = async () => {
     await save(async () => {
       await resetAll(mode, app.state.connection, knob?.backend ?? null);
@@ -53,7 +48,6 @@ export default function App() {
   };
   useEffect(() => localStorage.setItem(DEMO_KEYS.body, colour), [colour]);
 
-  /* 開いたときに 1 回だけ（startDemo は作り直されない） */
   useEffect(() => {
     if (DEMO) void startDemo();
   }, [startDemo]);

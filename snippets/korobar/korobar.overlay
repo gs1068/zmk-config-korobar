@@ -1,3 +1,2 @@
-/* KOROBAR を受ける（dts/korobar/central.dtsi）。 snippet はキーマップより後に読まれる。 */
 #include <behaviors.dtsi>
 #include <korobar/central.dtsi>

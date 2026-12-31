@@ -1,20 +1,3 @@
-/*
- * KOROBAR の出荷時のキーマップ（横置き・右手）。 korobar の policy.operation「キーマップ」。
- *
- *   キー位置: 0 左クリック（長押しで離すとドラッグロック）  1 右クリック
- *             2 / 3 手前の側面 左 / 右     4 / 5 奥の側面 左（長押しで押して話す） / 右
- *             6 進む（手前の側面の右寄り）   7 戻る（奥の側面の右寄り）
- *   つまみ: 縦スクロール（精密モードでは Ctrl＋ホイールでズーム）
- *
- * ファームの出荷時の値。 買い手は DYA Studio（USB か Bluetooth）で変え、KOROBAR の中に残る（README）。
- * 単体でもキーボードとつながっていても、このキーマップで解決する。
- *
- *   層 0       基本（パソコンやタブレットに直接つないだとき）
- *   層 1       キーボード接続時（キーボードの子機の間だけ効く・出荷時は全部 &trans で基本のまま）
- *   層 2〜5    キーボードの層 1〜4 に合わせて効く（つながっている間・出荷時は全部 &trans）
- *   層 6〜8    KOROBAR の自分の層（玉スクロール・精密・設定）。 合わせた層の上に重なる
- */
-
 #include <behaviors.dtsi>
 #include <behaviors/runtime-sensor-rotate.dtsi>
 #include <dt-bindings/zmk/keys.h>
@@ -24,16 +7,10 @@
 #include <dt-bindings/korobar/link.h>
 #include <dt-bindings/korobar/settings.h>
 
-/*
- * 押して話す（音声入力）。 奥の側面 左（キー位置 4）を長押ししている間、PTT_KEY を押し続ける。
- * 短く押すとコピーのまま。 KOROBAR を手に持って、PC やイヤホンのマイクで AI や音声入力に話すため。
- * PTT_KEY は音声入力のアプリ（superwhisper・Wispr Flow など）の「押している間だけ聞く」に割り当てる。
- *   F18    出荷時。 ふつうのキーボードに無いので他の操作とぶつからない
- *   LG(H)  Windows の音声入力（Win+H）。 押すたびに入る／出る（押している間だけではない）
- */
+/* 音声入力のアプリの「押している間だけ聞く」に割り当てるキー */
 #define PTT_KEY F18
-/* #define PTT_KEY LG(H) */
 
+/* 層の番号は korobar.overlay の KOROBAR_*_LAYER と korobar.dtsi の korobar_klayer・korobar_host に合わせる */
 #define BASE 0
 #define LINKED 1
 #define SCROLL 6
@@ -42,9 +19,6 @@
 
 / {
     behaviors {
-        /* 左クリック。 玉を動かさずに 0.4 秒押して離すと押したまま（LED 橙）。 次の左クリックで離す */
-        /* 精密モードのつまみ = ズーム（Ctrl を押したままホイールを 1 ノッチ）。 macOS で Ctrl＋ホイールが
-           画面のズームになるのは設定によるので、アプリのズームなら LG(EQUAL) / LG(MINUS) に替える */
         zoom_in: zoom_in {
             compatible = "zmk,behavior-macro";
             #binding-cells = <0>;
@@ -59,7 +33,6 @@
             tap-ms = <20>;
             bindings = <&macro_press &kp LCTRL>, <&macro_tap &msc SCRL_DOWN>, <&macro_release &kp LCTRL>;
         };
-        /* つまみ（DYA Studio で層ごとに変えられる） */
         zoom: zoom {
             compatible = "zmk,behavior-runtime-sensor-rotate";
             #sensor-binding-cells = <0>;
@@ -67,8 +40,6 @@
             ccw-binding = <&zoom_in>;
         };
 
-        /* 押して話す。 tapping-term より長く押すと hold（PTT_KEY を押し続ける）。 相手のキーで
-           hold に倒れないよう tap-preferred（長押しの時間だけで決める） */
         ptt: push_to_talk {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
@@ -83,7 +54,6 @@
             bindings = <&mkp LCLK>;
         };
 
-        /* 設定の層のつまみ = 玉の加速の強さ（いまのつなぎ方の値を 10 % ずつ）。 LED が強さに応じて 1〜5 回点滅する */
         accel_knob: accel_knob {
             compatible = "zmk,behavior-runtime-sensor-rotate";
             #sensor-binding-cells = <0>;
@@ -102,28 +72,23 @@
 
     combos {
         compatible = "zmk,combos";
-        /* 左右クリックの同時押し = 中クリック（設定の層では切る） */
         middle {
             timeout-ms = <50>;
             layers = <BASE LINKED 2 3 4 5 SCROLL PREC>;
             key-positions = <0 1>;
             bindings = <&mkp MCLK>;
         };
-        /* 設定の層で左右クリックを同時に 1 秒より長く押して離す = 切る（電源のスイッチの代わり）。
-           左右クリックの片方で起きる。 側面のボタンと玉では起きない */
         off {
             timeout-ms = <50>;
             key-positions = <0 1>;
             layers = <SET>;
             bindings = <&korobar_off>;
         };
-        /* 奥の側面 2 つの同時押し = 設定 */
         settings {
             timeout-ms = <80>;
             key-positions = <4 5>;
             bindings = <&tog SET>;
         };
-        /* 縦置きでは奥の側面も手前の役割（位置 2・3）になるので、手前の 2 つの同時押しでも設定に入る */
         settings_near {
             timeout-ms = <80>;
             key-positions = <2 3>;
@@ -144,7 +109,6 @@
             sensor-bindings = <&wheel>;
         };
 
-        /* キーボードの子機の間だけ効く。 直接つないだときと分けたいボタンだけ変える */
         linked {
             display-name = "KB接続時"; /* 層の名前は 20 バイトまで（ZMK_KEYMAP_LAYER_NAME_MAX_LEN） */
             bindings = <
@@ -155,7 +119,7 @@
             sensor-bindings = <&wheel>;
         };
 
-        /* キーボードの層 1 に合わせて効く（つながっている間） */
+        /* KB1〜KB4 はキーボードの層 1〜4 に合わせて効く */
         keyboard_1 {
             display-name = "KB1";
             bindings = <
@@ -166,7 +130,6 @@
             sensor-bindings = <&wheel>;
         };
 
-        /* キーボードの層 2 に合わせて効く（つながっている間） */
         keyboard_2 {
             display-name = "KB2";
             bindings = <
@@ -177,7 +140,6 @@
             sensor-bindings = <&wheel>;
         };
 
-        /* キーボードの層 3 に合わせて効く（つながっている間） */
         keyboard_3 {
             display-name = "KB3";
             bindings = <
@@ -188,7 +150,6 @@
             sensor-bindings = <&wheel>;
         };
 
-        /* キーボードの層 4 に合わせて効く（つながっている間） */
         keyboard_4 {
             display-name = "KB4";
             bindings = <
@@ -219,12 +180,6 @@
             sensor-bindings = <&zoom>;
         };
 
-        /* 設定: 左クリック = 接続先を 1 → 2 → 3 と次へ（LED がその番号の数だけ点滅し、設定の層を出る）、
-           右クリック・手前の側面 左 = 何もしない（押し間違えて接続先が飛ばないように）、手前の側面 右 = 接続先を消す、
-           戻る = 置き方を 横置き右手 → 横置き左手 → 縦置き の順に回す（LED がその番号の数だけ点滅・
-           再起動しても残る）、奥の側面 右 = キーボードとつなぐ（KOROBAR_LINK_OFF の後）、
-           進む = キーボードとつなぎ直す（組を消して、どの ZMK キーボードからも見つかるようにする）、
-           つまみ = 玉の加速の強さ（10 % ずつ。 LED が強さに応じて 1〜5 回点滅） */
         settings {
             display-name = "設定";
             bindings = <
@@ -237,8 +192,7 @@
     };
 };
 
-/* つまみの送り（&wheel の &msc）に、速く回したときの加速を掛ける（korobar の policy.operation「長い送り」）。
-   &msc_input_listener は behaviors.dtsi が作るので、シールドの .overlay ではなくここで足す */
+/* &msc_input_listener は behaviors.dtsi が作るので、シールドの .overlay ではなくここで足す */
 &msc_input_listener {
     input-processors = <&knob_accel>;
 };

@@ -1,13 +1,3 @@
-/*
- * ドラッグロック（dts/bindings/korobar,behavior-drag-lock.yaml）。
- *
- *   押す        → すぐ bindings を押す（ふつうのクリックとドラッグは遅れない）
- *   長押しの時間（KOROBAR の設定）経つ → 玉が動いていなければ「離せばロック」にする（LED が点く）
- *   離す        → ロックなら押したまま。 そうでなければ離す
- *   ロック中に押す → 離す（その次の離すは捨てる）
- *
- * 玉の動きは全部の入力装置の REL_X / REL_Y で見る。
- */
 #define DT_DRV_COMPAT korobar_behavior_drag_lock
 
 #include <stdlib.h>
@@ -30,10 +20,10 @@ BUILD_ASSERT(DT_NUM_INST_STATUS_OKAY(DT_DRV_COMPAT) <= 1, "korobar,behavior-drag
 
 enum drag_state {
     DRAG_IDLE,
-    DRAG_HELD,   /* 押している。 長押しになっていない、または玉が動いた */
-    DRAG_ARMED,  /* 押している。 離せばロック */
-    DRAG_LOCKED, /* 離したが押したまま */
-    DRAG_UNLOCKING, /* ロック中に押して離した。 次の離すを捨てる */
+    DRAG_HELD,
+    DRAG_ARMED,
+    DRAG_LOCKED,
+    DRAG_UNLOCKING, /* 次の離すを捨てる */
 };
 
 struct drag_lock_config {
@@ -45,7 +35,7 @@ static const struct drag_lock_config *cfg;
 static enum drag_state state;
 static atomic_t moved;
 
-/* 玉の動きを足す。 入力のスレッドで呼ばれる */
+/* 入力のスレッドで呼ばれる */
 static void on_input(struct input_event *evt, void *user_data) {
     if (evt->type == INPUT_EV_REL && (evt->code == INPUT_REL_X || evt->code == INPUT_REL_Y)) {
         atomic_add(&moved, abs(evt->value));
@@ -111,7 +101,7 @@ void korobar_drag_lock_reset(void) {
     if (state == DRAG_ARMED || state == DRAG_LOCKED) {
         korobar_led_drag_lock(false);
     }
-    /* 押したままなら、離したときは何も送らない（HID はもう消えている） */
+    /* HID はもう消えているので、次の離すは送らない */
     state = state == DRAG_HELD || state == DRAG_ARMED ? DRAG_UNLOCKING : DRAG_IDLE;
 }
 

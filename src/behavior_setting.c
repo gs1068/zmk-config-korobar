@@ -1,8 +1,3 @@
-/*
- * いまのつなぎ方の KOROBAR の設定を幅ずつ変える（dts/bindings/korobar,behavior-setting.yaml）。
- * &korobar_set KOROBAR_P_ACCEL KOROBAR_SET_UP のように使い、設定の層でつまみを回して加速を変える
- * （config/korobar.keymap）。 加速は強さに応じて LED が 1〜5 回点滅する（src/korobar_settings.c）。
- */
 #define DT_DRV_COMPAT korobar_behavior_setting
 
 #include <zephyr/device.h>

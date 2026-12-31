@@ -16,11 +16,9 @@ export interface KorobarState {
   set: (key: SettingKey, value: number) => void;
   save: SaveState;
   report: ReportSave;
-  /* KOROBAR の設定を読めなかったとき（はじめの画面に出す） */
   loadError: string | null;
   startDemo: () => Promise<void>;
   leave: () => void;
-  /* KOROBAR の値を読み直す。 読めなければ投げる（呼ぶ側が保存の札に出す） */
   reload: () => Promise<void>;
 }
 
@@ -36,7 +34,7 @@ export function useKorobar(app: UseZMKAppReturn): KorobarState {
   const pendingWrites = useRef(new Map<SettingKey, () => Promise<void>>());
   const saver = useSaver(setSave);
 
-  /* まだ送っていない値を捨てる（相手が替わる・離れるとき。 前の相手の値を次の相手に書かない） */
+  /* 相手が替わる・離れるときに捨てる。 前の相手の値を次の相手に書かない */
   const dropPending = useCallback(() => {
     for (const t of pending.current.values()) clearTimeout(t);
     pending.current.clear();
@@ -73,7 +71,6 @@ export function useKorobar(app: UseZMKAppReturn): KorobarState {
     [dropPending],
   );
 
-  /* 機器につながったら、KOROBAR の設定の窓口を探す（見つからなければ KOROBAR ではない） */
   const connected = app.isConnected && Boolean(app.state.customSubsystems);
   const device = useMemo((): { backend: SettingsBackend } | { error: string } | null => {
     if (!connected) return null;
@@ -85,7 +82,6 @@ export function useKorobar(app: UseZMKAppReturn): KorobarState {
   }, [connected, studio]);
   const deviceBackendNow = device && "backend" in device ? device.backend : null;
 
-  /* 見つかったら KOROBAR の値を読み、KOROBAR の側の変更を受ける */
   useEffect(() => {
     if (!deviceBackendNow) return;
     let live = true;
@@ -129,7 +125,7 @@ export function useKorobar(app: UseZMKAppReturn): KorobarState {
     (key: SettingKey, value: number) => {
       const v = clamp(key, value);
       setSettings((s) => ({ ...s, [key]: v }));
-      /* 書く相手は今の相手に決めておく（送るまでに替わっても、前の相手の値を次の相手に書かない） */
+      /* 書く相手はいま決める。 送るまでに替わっても前の相手の値を次の相手に書かない */
       const b = backend.current;
       if (!b) return;
       const timers = pending.current;
@@ -155,7 +151,6 @@ export function useKorobar(app: UseZMKAppReturn): KorobarState {
     if (backend.current === b) setSettings(values);
   }, []);
 
-  /* 機器が離れたら、つないでいない画面に戻す */
   const shownMode: Mode = mode === "device" && !connected ? "none" : mode;
   const shownError = device && "error" in device ? device.error : loadError;
 

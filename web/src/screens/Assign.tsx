@@ -6,9 +6,6 @@ import { BindingEditor } from "../panels/BindingEditor";
 import { CurrentBinding } from "../panels/CurrentBinding";
 import { Palette } from "../panels/Palette";
 
-/*
- * 選んだボタンの割り当て。 右の欄には今の割り当て（AssignSummary）だけ出し、選ぶのは 3D の下の一覧（AssignPalette）。
- */
 export function AssignSummary({ target, km }: { target: AssignTarget; km: KeymapState }) {
   return (
     <section className="section">

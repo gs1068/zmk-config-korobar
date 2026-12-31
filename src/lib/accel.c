@@ -1,6 +1,3 @@
-/*
- * 玉の加速の曲線（src/lib/accel.h）。
- */
 #include "accel.h"
 
 #include <math.h>
@@ -8,8 +5,7 @@
 #include "fixed.h"
 
 void accel_init(const struct accel_curve *curve, struct accel_state *state, int64_t now_ms) {
-    /* 始めた時刻を入れておく。 0 のままだと同じレポートの続き（Y）でもう一度初期化して、X
-       の履歴を消す */
+    /* last_sync_ms が 0 のままだと同じレポートの Y でまた初期化して X の履歴を消す */
     *state = (struct accel_state){.factor = curve->min_factor, .last_sync_ms = now_ms};
 }
 
@@ -18,8 +14,7 @@ int32_t accel_factor(const struct accel_curve *curve, int32_t speed) {
                    curve->max_factor);
 }
 
-/* 直前 smooth 回の合計。 センサーは 1 回のレポートで X と Y を 1 つずつ出す。
-   smooth で割るのは倍率を掛けるときに一緒に行い、端数を失わない */
+/* smooth で割るのは fx_scale_rem で倍率と一緒に行い、端数を失わない */
 static int32_t smooth_sum(int32_t *hist, int32_t *sum, uint8_t head, int32_t value) {
     *sum += value - hist[head];
     hist[head] = value;

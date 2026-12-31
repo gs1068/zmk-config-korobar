@@ -1,6 +1,3 @@
-/*
- * 置き方の変換（src/lib/orient.h）。
- */
 #include "orient.h"
 
 #include <dt-bindings/korobar/orient.h>
@@ -10,7 +7,7 @@ void orient_rel(uint8_t orient, uint16_t rel_x, uint16_t rel_y, uint16_t *code, 
     case KOROBAR_ORIENT_LEFT:
         *value = -*value;
         break;
-    case KOROBAR_ORIENT_VERTICAL:
+    case KOROBAR_ORIENT_VERTICAL: /* 本体を時計回りに 90° 回して置く */
         if (*code == rel_x) {
             *code = rel_y;
         } else {
@@ -40,7 +37,7 @@ bool orient_role_count(uint8_t *count, uint8_t role, bool pressed) {
         return count[role]++ == 0;
     }
     if (count[role] == 0) {
-        return false; /* 押していない役割の離す（数えずに捨てる） */
+        return false;
     }
     return --count[role] == 0;
 }

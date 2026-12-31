@@ -1,8 +1,6 @@
 version: "3"
 
-# Docker のボリュームに ZMK を 2 つ用意して組む。
-#   FORK_VOLUME      KOROBAR のファーム。 DYA Studio に対応した ZMK の fork（config/west.yml）
-#   UPSTREAM_VOLUME  キーボードの側（snippet・examples・受信機・tests/ble のキーボード）。 ZMK 本家
+# FORK は KOROBAR 用の DYA Studio 対応 fork（config/west.yml）、UPSTREAM はキーボードの側を組む ZMK 本家
 vars:
   IMAGE: zmkfirmware/zmk-dev-arm:4.1
   FORK_VOLUME: zmk-korobar-fork-ws
@@ -12,7 +10,6 @@ tasks:
   build:
     desc: KOROBAR（fork）と USB の受信機（本家）のファームを build/ に出す
     cmds:
-      # USB からも DYA Studio につなぐ（studio-rpc-usb-uart）
       - task: one
         vars: {SHIELD: korobar, OUT: korobar, VOLUME: "{{.FORK_VOLUME}}", SNIPPET: studio-rpc-usb-uart}
       - task: one
@@ -25,22 +22,31 @@ tasks:
         vars: {SHIELD: korobar, OUT: korobar_log, VOLUME: "{{.FORK_VOLUME}}", SNIPPET: zmk-usb-logging}
 
   check:
-    desc: 機械の検査をまとめて回す（C の整形・リポジトリの決まり・web の型と Lint と単体試験・ピンの照合）。 pre-commit と CI も同じものを見る
+    desc: 機械の検査をまとめて回す（C の整形・名前とコメントの決まり・ファームとページの値・Python・web・ピンの照合）。 pre-commit と CI も同じものを見る
     cmds:
       - task: check:c
       - task: check:repo
+      - task: check:py
       - task: check:web
       - task: check:hw
 
   check:c:
     desc: C と見出しが ZMK 本家と同じ整形（.clang-format・clang-format 18）か
     cmds:
-      - uvx --from clang-format==18.1.8 clang-format --dry-run --Werror src/*.[ch] src/lib/*.[ch] include/dt-bindings/korobar/*.h tests/unit/src/*.c
+      - git ls-files '*.c' '*.h' | xargs uvx --from clang-format==18.1.8 clang-format --dry-run --Werror
 
   check:repo:
-    desc: 名前と置き場所の決まり（tools/check_repo.py）
+    desc: 名前と置き場所（check_repo）・コメント（check_comments）・ファームとページで同じ設定の値（check_sync）の決まり
     cmds:
       - python3 tools/check_repo.py
+      - python3 tools/check_comments.py
+      - python3 tools/check_sync.py
+
+  check:py:
+    desc: Python（tools・tests）の Lint と整形（ruff.toml）
+    cmds:
+      - uvx ruff check .
+      - uvx ruff format --check .
 
   check:web:
     desc: 専用の設定ページ（web/）の型・ESLint・stylelint・Prettier・未使用・単体試験（vitest）
@@ -68,7 +74,6 @@ tasks:
         vars: {SHIELD: corne_left, BOARD: nice_nano//zmk, CONFIG: examples/corne, OUT: example_corne_left}
       - task: one
         vars: {SHIELD: reviung41, BOARD: nice_nano//zmk, CONFIG: examples/unibody, OUT: example_reviung41}
-      # キーマップと .conf を書き換えず、snippet だけで受ける（ZMK の出荷時のキーマップのまま）
       - task: one
         vars: {SHIELD: corne_left, BOARD: nice_nano//zmk, CONFIG: examples/corne_snippet, OUT: example_corne_snippet, SNIPPET: korobar}
       - task: one

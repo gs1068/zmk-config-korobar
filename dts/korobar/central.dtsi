@@ -1,22 +1,3 @@
-/*
- * 使い手の ZMK キーボード（中央）で KOROBAR を受ける。 build.yaml に snippet: korobar を足すと読まれる
- * （snippets/korobar）。 snippet を使わないときは、キーマップの #include <behaviors.dtsi> の後で読む:
- *
- *     #include <korobar/central.dtsi>
- *
- * KOROBAR の割り当て・玉の速さなどは KOROBAR の中にあり、DYA Studio で変える（README）。 KOROBAR は自分の
- * キーマップで解決したものを送ってくるので、キーボードの側に設定は要らない:
- *   ・玉の動き・スクロール・マウスのボタン → キーボードのマウスの報告
- *   ・キー（&kp LC(C) など）→ キーボードのキーの報告（src/input_processor_hid_forward.c）
- *   ・キーボードのいちばん上の層 → KOROBAR へ送り、KOROBAR の同じ番号の層が効く（src/layer_sync.c）
- *
- * キーボードのキーマップから KOROBAR を操作できる（どれも KOROBAR へ届く）:
- *     &korobar_orient KOROBAR_ORIENT_RIGHT / LEFT / VERTICAL   置き方
- *     &korobar_link KOROBAR_LINK_OFF                            KOROBAR を単体のマウスに戻す
- *
- * キーボードの .conf に要る設定は snippets/korobar/korobar.conf（snippet なら自動で入る）。
- */
-
 #include <dt-bindings/korobar/inputs.h>
 #include <dt-bindings/korobar/orient.h>
 #include <dt-bindings/korobar/link.h>
@@ -26,14 +7,12 @@
         #address-cells = <1>;
         #size-cells = <0>;
 
-        /* KOROBAR から届く入力の事象（include/dt-bindings/korobar/inputs.h） */
         korobar_input: korobar_input@KOROBAR_SPLIT_INPUT {
             compatible = "zmk,input-split";
             reg = <KOROBAR_SPLIT_INPUT>;
         };
     };
 
-    /* キーを HID のキーにする。 マウスの動き・ボタンはそのまま聞き手がマウスの報告にする */
     korobar_hid: korobar_hid {
         compatible = "korobar,input-processor-hid-forward";
         #input-processor-cells = <0>;
@@ -45,7 +24,7 @@
         input-processors = <&korobar_hid>;
     };
 
-    /* KOROBAR へ届ける behavior。 KOROBAR と同じノードの名前（8 文字以内）にする */
+    /* KOROBAR と同じノードの名前（8 文字以内）にする */
     korobar_orient: kbr_ori {
         compatible = "korobar,behavior-orient";
         #binding-cells = <1>;
@@ -56,7 +35,6 @@
         #binding-cells = <1>;
     };
 
-    /* キーボードの層（src/layer_sync.c が押す） */
     korobar_klayer: kbr_klay {
         compatible = "korobar,behavior-follow-layer";
         #binding-cells = <1>;

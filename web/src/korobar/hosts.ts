@@ -1,8 +1,3 @@
-/*
- * パソコンやタブレットの接続先（Bluetooth の 1〜3）。 KOROBAR のファームに入っている BLE の管理（cormoran_ble・
- * zmk-module-ble-management）に頼んで、名前・つながっているか・切り替え・消去を扱う。
- * 4 番目より後ろは使わない（KOROBAR の接続先は 3 つ・korobar の policy.operation）。
- */
 import { Request, Response } from "../proto/cormoran/zmk/ble_management/ble_management";
 import { fakeLatency } from "./demoStore";
 import { customRpc, ensure } from "./rpc";
@@ -10,15 +5,13 @@ import type { StudioApp } from "./types";
 
 const BLE_SUBSYSTEM = "cormoran_ble";
 const HOST_COUNT = 3;
-/* 名前の長さの上限（ZMK の BT の名前の長さ） */
+/* ZMK の BT の名前の長さ */
 export const HOST_NAME_MAX = 31;
 
 export interface Host {
   index: number;
   name: string;
-  /* 組んだ相手がいない（空き） */
   open: boolean;
-  /* いま選んでいる接続先 */
   active: boolean;
   connected: boolean;
 }
@@ -30,7 +23,6 @@ export interface HostsBackend {
   rename(index: number, name: string): Promise<void>;
 }
 
-/* 接続先の様子を短い言葉で。 選んでいない・組んだ相手がいるがつながっていないときは空 */
 export function hostStateLabel(h: Pick<Host, "open" | "active" | "connected">): string {
   if (h.open) return h.active ? "つなぐ相手を待っている" : "空き";
   if (h.connected) return "つながっている";
@@ -59,7 +51,6 @@ export function deviceHosts(app: StudioApp): HostsBackend | null {
   };
 }
 
-/* 機器が無くても触れる見本 */
 export function demoHosts(): HostsBackend {
   const hosts: Host[] = [
     { index: 0, name: "MacBook", open: false, active: true, connected: true },

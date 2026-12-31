@@ -16,7 +16,6 @@ interface Props {
   onDemo: () => void;
 }
 
-/* はじめの画面。 3D をゆっくり回し、USB・Bluetooth・見本のどれかで始める */
 export function Welcome({ app, colour, loadError, onDemo }: Props) {
   const errorText = loadError ?? app.state.error;
   return (

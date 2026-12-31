@@ -2,7 +2,6 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": ["src/main.tsx", "tools/studio-check.ts"],
   "project": ["src/**/*.{ts,tsx}", "tools/**/*.ts"],
-  // run-script-os: @zmkfirmware/zmk-studio-ts-client（GitHub から入れる）の postinstall が使う
-  // protobufjs: ts-client が入れるものを tools/protobuf-minimal.mjs が出し直す（Node とテストで読むため）
+  // run-script-os は ts-client の postinstall、protobufjs は tools/protobuf-minimal.mjs が使う
   "ignoreDependencies": ["run-script-os", "protobufjs"],
 }

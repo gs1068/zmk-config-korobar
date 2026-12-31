@@ -1,9 +1,4 @@
-# KOROBAR のファームの部品。 devicetree にノードがあれば入る（DT_HAS_*_ENABLED）。
-# 設定を読む部品は KOROBAR_SETTINGS を選ぶ。
-
 menu "KOROBAR"
-
-# ---- センサー・スイッチ ----
 
 config KOROBAR_PAW3222
 	bool "玉のセンサー PAW3222（src/paw3222.c）"
@@ -19,8 +14,6 @@ config KOROBAR_KSCAN_FILTER
 	depends on DT_HAS_KOROBAR_KSCAN_FILTER_ENABLED
 	select KSCAN
 	select KOROBAR_SETTINGS
-
-# ---- 入力プロセッサ ----
 
 config KOROBAR_INPUT_PROCESSOR_ACCEL
 	bool "玉の速さで移動量に倍率を掛ける入力プロセッサ"
@@ -49,8 +42,6 @@ config KOROBAR_INPUT_PROCESSOR_HID_FORWARD
 	bool "KOROBAR から届いたキーをキーボードの HID のキーにする（キーボードの側）"
 	default y
 	depends on DT_HAS_KOROBAR_INPUT_PROCESSOR_HID_FORWARD_ENABLED
-
-# ---- behavior ----
 
 config KOROBAR_BEHAVIOR_ORIENT
 	bool "置き方（横置き右手・左手・縦置き）を選んで残す behavior（&korobar_orient）"
@@ -90,8 +81,6 @@ config KOROBAR_BEHAVIOR_SOFT_OFF
 	default y
 	depends on DT_HAS_KOROBAR_BEHAVIOR_SOFT_OFF_ENABLED && KOROBAR_SLEEP
 
-# ---- 本体 ----
-
 config KOROBAR_SETTINGS
 	bool "KOROBAR だけの設定（置き方・速さ・加速・精密・つまみの加速・LED・ドラッグロック）"
 
@@ -117,9 +106,6 @@ config KOROBAR_SLEEP
 	default y
 	depends on DT_HAS_KOROBAR_SLEEP_ENABLED && ZMK_PM_SOFT_OFF
 
-# ---- キーボードとのつながり ----
-
-# 単体のファームをキーボードの周辺にもする（src/split_link.c）。 boards/shields/korobar/Kconfig.defconfig で有効にする
 menuconfig KOROBAR_LINK
 	bool "単体のファームが、ZMK のキーボード（分割の中央）の周辺にも自動でなる"
 	depends on ZMK_BLE && !ZMK_SPLIT
@@ -144,8 +130,6 @@ config KOROBAR_HID_FORWARD
 	default y
 
 endif
-
-# ---- 検査（CI と試験） ----
 
 config KOROBAR_WERROR
 	bool "KOROBAR のコードの警告をエラーにする"

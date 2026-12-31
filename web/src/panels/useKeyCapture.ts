@@ -2,17 +2,9 @@ import { useEffect, useState } from "react";
 
 import { isModifierKey, usageFromEvent } from "../korobar/hid";
 
-/*
- * ブラウザの既定の動き（ショートカット）を止めるキーの出来事。
- *   taken    受け取る出来事だけ（ほかのキーを押した・修飾キーを離した）
- *   keydown  押した出来事は全部（修飾キーを押し始めたときも）。 離した出来事は止めない
- */
+/* taken は受け取る出来事だけ、keydown は押した出来事を全部（修飾キーも）既定の動きを止める */
 type Prevent = "taken" | "keydown";
 
-/*
- * 自分のキーボードで押したキーを ZMK の値にして受け取る。 修飾キーだけを押している間は待ち、
- * ほかのキーを押したらそのキー（修飾付き）、修飾キーを離したら修飾キーそのものにする。 受け取ったら待つのをやめる。
- */
 export function useKeyCapture(onCapture: (usage: number) => void, prevent: Prevent) {
   const [listening, setListening] = useState(false);
 

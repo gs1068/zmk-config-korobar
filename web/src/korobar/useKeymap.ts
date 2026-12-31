@@ -10,10 +10,8 @@ import { useSaver } from "./useSaver";
 export interface KeymapState {
   keymap: Keymap | null;
   behaviors: readonly Behavior[];
-  /* 読めなかったとき（読めた値があれば出さない） */
   error: string | null;
   setBinding: (layerId: number, position: number, binding: BehaviorBinding) => Promise<void>;
-  /* 読み直す（出荷時に戻した後） */
   reload: () => void;
 }
 

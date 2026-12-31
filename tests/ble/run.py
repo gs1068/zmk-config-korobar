@@ -1,13 +1,3 @@
-"""BabbleSim で KOROBAR（単体のファーム）・使い手のキーボード・パソコンを BLE で繋ぎ、ログをスナップショットと照合する。
-
-ケースの devices に並べた順に機器の番号（d_00, d_01, …）を振る:
-  keyboard_off  14 秒目に KOROBAR を単体に戻すキーボード（離れたときの戻り）
-  korobar   tests/ble/korobar の KOROBAR（模擬のボタンと玉）。 DYA Studio に対応した ZMK の fork で組む
-  keyboard  tests/ble/keyboard の ZMK キーボード（ZMK 本家・snippet: korobar で KOROBAR を受ける）
-  host ...  ZMK のテストのパソコン役（zmk/app/tests/ble/central）。 後ろは引数
-コンテナ（task test）の中で動かす。
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -20,9 +10,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MODULE = HERE.parents[1]
 ZMK_APP = Path(os.environ.get("ZMK_APP", "/ws/zmk/app"))
-"""ZMK 本家（キーボード・パソコン役）。"""
+# west はこの中で呼ぶと fork のワークスペースを使う
 ZMK_FORK_APP = Path(os.environ.get("ZMK_FORK_APP", "/ws-fork/zmk/app"))
-"""DYA Studio に対応した ZMK の fork（KOROBAR）。 west はこの中で呼ぶと fork のワークスペースを使う。"""
 BSIM_OUT = Path(os.environ["BSIM_OUT_PATH"])
 BUILD = Path(os.environ.get("TEST_BUILD_DIR", "/ws/build/tests-korobar"))
 SIM_LENGTH_US = 30_000_000
@@ -75,9 +64,7 @@ def sim_time(line: str) -> tuple[int, int]:
 
 
 def run(case: Path, exes: dict[str, Path], accept: bool) -> bool:
-    devices = [
-        line.split() for line in (case / "devices").read_text().splitlines() if line.strip()
-    ]
+    devices = [line.split() for line in (case / "devices").read_text().splitlines() if line.strip()]
     sim_id = f"korobar_{case.name}"
     logs, procs = [], []
     for number, (role, *args) in enumerate(devices):
@@ -92,7 +79,7 @@ def run(case: Path, exes: dict[str, Path], accept: bool) -> bool:
                 )
             )
         logs.append(log)
-    # ZMK の run-ble-test.sh と同じく、模擬の時間を実時間の 10 倍に抑える機器を足す
+    # ZMK の run-ble-test.sh と同じく、模擬の時間を実時間の 10 倍までに抑える
     procs.append(
         subprocess.Popen(
             ["./bs_device_handbrake", f"-s={sim_id}", f"-d={len(devices)}", "-r=10"],
@@ -117,9 +104,7 @@ def run(case: Path, exes: dict[str, Path], accept: bool) -> bool:
     if phy.returncode != 0:
         sys.exit(f"FAILED: {case.name} の電波の模擬が落ちた\n{phy.stdout}{phy.stderr}")
 
-    lines = sorted(
-        (line for log in logs for line in log.read_text().splitlines()), key=sim_time
-    )
+    lines = sorted((line for log in logs for line in log.read_text().splitlines()), key=sim_time)
     merged = BUILD / case.name / "merged.log"
     merged.write_text("\n".join(lines) + "\n")
     filtered = subprocess.run(
@@ -148,19 +133,14 @@ def run(case: Path, exes: dict[str, Path], accept: bool) -> bool:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description="BabbleSim の BLE の試験をスナップショットと照合する")
     parser.add_argument("cases", nargs="*", help="ケースの名前。 省略で全部")
     parser.add_argument("--accept", action="store_true", help="結果をスナップショットに書く")
     args = parser.parse_args()
 
     names = args.cases or sorted(p.name for p in HERE.iterdir() if (p / "devices").exists())
     cases = [HERE / n for n in names]
-    roles = {
-        line.split()[0]
-        for c in cases
-        for line in (c / "devices").read_text().splitlines()
-        if line.strip()
-    }
+    roles = {line.split()[0] for c in cases for line in (c / "devices").read_text().splitlines() if line.strip()}
     exes = {role: build_firmware(role) for role in sorted(roles & FIRMWARES.keys())}
     if "host" in roles:
         exes["host"] = build_host()

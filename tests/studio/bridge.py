@@ -1,8 +1,3 @@
-"""パソコンの上の KOROBAR（native_sim）を立ち上げ、Studio の疑似の端末（uart_1）を TCP の 7777 番に出す。
-
-コンテナの中で動かす（task test:studio）。 設定は flash.bin に残るので、立ち上げ直しても前に書いた値が読める。
-"""
-
 from __future__ import annotations
 
 import os

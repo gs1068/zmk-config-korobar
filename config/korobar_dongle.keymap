@@ -1,9 +1,3 @@
-/*
- * KOROBAR の USB の受信機のキーマップ。 受信機は自分のキーを持たない（空のキーを 1 つ置くだけ）。
- * KOROBAR は自分のキーマップで解決したものを送ってくるので（dts/korobar/central.dtsi）、ここに設定は要らない。
- * 割り当ては KOROBAR の側で DYA Studio を使って変える。
- */
-
 #include <behaviors.dtsi>
 #include <korobar/central.dtsi>
 

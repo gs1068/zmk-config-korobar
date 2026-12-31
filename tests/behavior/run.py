@@ -1,10 +1,3 @@
-"""パソコンの上の KOROBAR（native_sim）で、KOROBAR の設定が動きを変えるかをログで照合する（task test:behavior）。
-
-ケースごとに tests/behavior/<ケース>/native_sim.keymap を ZMK の fork で組んで動かし、ZMK のテストと同じく
-events.patterns で拾ったログを keycode_events.snapshot と比べる。 <ケース>/module/ があれば ZMK のモジュールとして足す。
-コンテナの中で動かす。 --accept でスナップショットを書き直す。
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -19,9 +12,8 @@ HERE = Path(__file__).resolve().parent
 MODULE = HERE.parents[1]
 APP = Path(os.environ.get("ZMK_FORK_APP", "/ws/zmk/app"))
 BUILD = Path(os.environ.get("TEST_BUILD_DIR", "/ws/build/tests-behavior"))
-# 表明・メモリの誤り（ASAN）・未定義の動作（UBSAN）で止め、KOROBAR のコードは警告もエラーにする
 SANITIZE = ["-DCONFIG_ASSERT=y", "-DCONFIG_ASAN=y", "-DCONFIG_UBSAN=y", "-DCONFIG_KOROBAR_WERROR=y"]
-# UBSAN は KOROBAR のコード（/src）の行だけを見る。 ZMK の試験用の部品（kscan_mock の 1 << 31 など）は対象外
+# UBSAN は /src の行だけ見る（ZMK の kscan_mock が 1 << 31 で引っかかる）
 SANITIZER_ERROR = re.compile(r"^/src/\S+: runtime error:|AddressSanitizer|LeakSanitizer|ASSERTION FAIL")
 
 
@@ -40,7 +32,7 @@ def run_case(case: Path, accept: bool) -> bool:
     if r.returncode != 0:
         print(f"FAILED: {case.name} が組めない（{log}）")
         return False
-    flash = out / "flash.bin"  # 設定はケースごとに出荷時から始める（前のケースの置き方などを持ち越さない）
+    flash = out / "flash.bin"  # 前のケースの設定を持ち越さない
     flash.unlink(missing_ok=True)
     full = subprocess.run([str(out / "zephyr" / "zmk.exe"), f"-flash={flash}"],
                           capture_output=True, text=True, timeout=120, check=False)  # fmt: skip
@@ -65,7 +57,9 @@ def run_case(case: Path, accept: bool) -> bool:
         print(f"PASS: {case.name}")
         return True
     print(f"FAILED: {case.name}")
-    sys.stdout.writelines(difflib.unified_diff(snap.read_text().splitlines(True), got.splitlines(True), "snapshot", "now"))
+    sys.stdout.writelines(
+        difflib.unified_diff(snap.read_text().splitlines(True), got.splitlines(True), "snapshot", "now")
+    )
     return False
 
 

@@ -1,13 +1,3 @@
-/*
- * 切る（dts/bindings/korobar,behavior-soft-off.yaml）。 &korobar_off。
- * hold-time-ms より長く押して離すと、起こし手のスイッチ（wait-release の位置・上面の左右クリック）
- * が離れるのを待ってから寝る（src/sleep.c）。
- *
- * ZMK の &soft_off をそのまま使わない理由:
- *   ・左右クリックの同時押しで切ると、片方を離した時点で切れ、もう片方が押されたままなので起こし手が
- *     すぐ起こしてしまう。 両方離れるまで待つ（待つ間もキースキャンが動くよう、作業を予約し直して待つ）
- *   ・センサーを SPI より先に止める（src/sleep.c）
- */
 #define DT_DRV_COMPAT korobar_behavior_soft_off
 
 #include <zephyr/device.h>
@@ -38,6 +28,7 @@ static bool any_waiting(void) {
     return false;
 }
 
+/* &soft_off は同時押しの片方を離した時点で切れ、残りの起こし手ですぐ起きるので、全部離れるまで待つ */
 static void off_cb(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(off_work, off_cb);
 

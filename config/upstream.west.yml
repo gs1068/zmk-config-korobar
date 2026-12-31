@@ -1,5 +1,3 @@
-# キーボードの側（snippet・examples・受信機・tests/ble・tests/unit）を組む ZMK 本家。 版はコミットで固定する
-# （task setup:upstream が Docker のボリュームに用意する）。
 manifest:
   remotes:
     - name: zmkfirmware

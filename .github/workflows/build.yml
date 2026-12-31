@@ -1,5 +1,3 @@
-# ZMK 本家の組み方（build.yaml の組み合わせを全部組み、UF2 を成果物にする）。
-# v で始まるタグ（v0.1.0 など）を push すると、組んだ UF2 を GitHub の Releases に置く。
 on:
   push:
     branches: ["**"]

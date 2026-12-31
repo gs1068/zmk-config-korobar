@@ -1,15 +1,3 @@
-/*
- * キーボードとつながっている間、KOROBAR の HID の報告をキーボードへ回す（KOROBAR の側）。
- *
- * KOROBAR は連携中も自分のキーマップ・コンボ・behavior・玉の設定で解決する。 ZMK が HID の報告を
- * 送るところ（zmk_endpoint_send_report・zmk_endpoint_send_mouse_report）をリンカの --wrap で包み、
- * つながっている間はパソコンへ送らず、報告の差分を入力の事象にしてキーボードへ送る。 どのキー・
- * どの behavior でも、HID の報告になったものはそのまま届く。 事象の形は
- * include/dt-bindings/korobar/inputs.h、受けるのはキーボードの側の src/input_processor_hid_forward.c。
- *
- * KEY の事象にするのは、KOROBAR が離れたとき ZMK の input-split が押したままの KEY を離してくれる
- * から（CONFIG_ZMK_INPUT_SPLIT_MAX_TRACKED_KEYS 個まで）。
- */
 #include <string.h>
 
 #include <zephyr/input/input.h>
@@ -26,7 +14,6 @@
 
 LOG_MODULE_REGISTER(korobar_hid_forward, CONFIG_ZMK_LOG_LEVEL);
 
-/* 同時に押したまま送れるキーの数。 超えた分は送らない（ログを出す） */
 #define MAX_KEYS 24
 #define MODIFIER_BITS 8
 #define MOUSE_BUTTONS 8
@@ -36,6 +23,7 @@ static uint16_t sent_keys[MAX_KEYS];
 static size_t sent_count;
 static uint8_t sent_buttons;
 
+/* KEY にするのは、離れたとき ZMK の input-split が押したままの KEY を離すから */
 static void report_key(uint16_t code, bool pressed, void *ctx) {
     ARG_UNUSED(ctx);
     korobar_link_report(KOROBAR_SPLIT_INPUT, INPUT_EV_KEY, code, pressed ? 1 : 0, true);
@@ -47,7 +35,6 @@ static void add(uint16_t *set, size_t *n, uint16_t code) {
     }
 }
 
-/* 今の HID の報告で押されているキーを、送る番号の集まりにする */
 static size_t current_keys(uint16_t *set) {
     size_t n = 0;
     const struct zmk_hid_keyboard_report_body *kb = &zmk_hid_get_keyboard_report()->body;
@@ -97,7 +84,6 @@ static void forward_mouse(void) {
         {INPUT_REL_WHEEL, m->d_scroll_y},
         {INPUT_REL_HWHEEL, m->d_scroll_x},
     };
-    /* 最後に送る軸に sync を付ける */
     int last = -1;
     for (int i = 0; i < (int)ARRAY_SIZE(rel); i++) {
         if (rel[i].value != 0) {
@@ -119,7 +105,7 @@ static void forward_mouse(void) {
     }
 }
 
-/* リンカの --wrap で ZMK の送り口と差し替える（CMakeLists.txt） */
+/* CMakeLists.txt のリンカの --wrap で ZMK の送り口と差し替える */
 int __real_zmk_endpoint_send_report(uint16_t usage_page);
 int __real_zmk_endpoint_send_mouse_report(void);
 int __wrap_zmk_endpoint_send_report(uint16_t usage_page);
@@ -147,7 +133,6 @@ int __wrap_zmk_endpoint_send_mouse_report(void) {
 
 void korobar_hid_forward_reset(void) {
     k_mutex_lock(&lock, K_FOREVER);
-    /* 手元の HID の状態を消してパソコンへも離し、送った記録を空にする */
     zmk_endpoint_clear_reports();
     zmk_hid_mouse_clear();
     __real_zmk_endpoint_send_mouse_report();

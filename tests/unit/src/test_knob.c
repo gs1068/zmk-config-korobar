@@ -23,7 +23,7 @@ ZTEST(knob, test_recent_counts_window) {
     memset(&st, 0, sizeof(st));
     zassert_equal(knob_recent(&curve, &st, 1000), 1);
     zassert_equal(knob_recent(&curve, &st, 1100), 2);
-    zassert_equal(knob_recent(&curve, &st, 1300), 2); /* 1000 は窓の外 */
+    zassert_equal(knob_recent(&curve, &st, 1300), 2);
 }
 
 ZTEST(knob, test_recent_counts_at_time_zero) {

@@ -1,6 +1,3 @@
-/*
- * KOROBAR の操作部。 key はファームのキー位置（boards/shields/korobar/korobar.dtsi の KOROBAR_KEY_RCS の順）。
- */
 import { ORIENT } from "./settings";
 
 export type PartId =
@@ -15,7 +12,6 @@ export type PartId =
   | "knob"
   | "ball";
 
-/* その操作部がある面（3D で見る向きと札を出す向き） */
 export type Face = "top" | "near" | "far";
 
 export interface Part {
@@ -23,7 +19,7 @@ export interface Part {
   name: string;
   where: string;
   face: Face;
-  key?: number;
+  key?: number; /* ファームのキー位置（korobar.dtsi の KOROBAR_KEY_RCS の順） */
 }
 
 export const PARTS: Readonly<Record<PartId, Part>> = {
@@ -43,7 +39,6 @@ export function isPartId(s: string): s is PartId {
   return Object.hasOwn(PARTS, s);
 }
 
-/* 出荷時の割り当て（config/korobar.keymap の基本の層）。 KOROBAR につなぐと KOROBAR の中の値に置き換わる */
 export const SHIPPED_LABELS: Readonly<Record<PartId, string>> = {
   left_click: "左クリック",
   right_click: "右クリック",
@@ -57,11 +52,7 @@ export const SHIPPED_LABELS: Readonly<Record<PartId, string>> = {
   ball: "カーソル",
 };
 
-/*
- * 置き方ごとの、ボタンの実際の位置 → 役割（キーマップの位置）。 ファームの
- * boards/shields/korobar/korobar.dtsi の kscan_filter（left-hand・vertical）と同じ表。
- * 横置き左手は右手の鏡写し、縦置きは側面が両側とも手前の役割。
- */
+/* ファームの korobar.dtsi の kscan_filter と同じ表 */
 const AS_IS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 const ROLE_MAP: Readonly<Record<number, readonly number[]>> = {
   [ORIENT.RIGHT]: AS_IS,

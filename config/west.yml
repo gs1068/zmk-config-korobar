@@ -5,11 +5,8 @@ manifest:
   defaults:
     remote: cormoran
   projects:
-    # KOROBAR のファームは DYA Studio に対応した ZMK の fork（main+dya）で組む。 版はコミットで固定する
-    # （zmk-config-aun44 と同じ版）。 Zephyr は fork が指すものをそのまま使う。
-    # キーボードの側（snippet・dts/korobar/central.dtsi）は本家の ZMK で組む（task examples・tests/ble）。
     - name: zmk
-      revision: e5c9b6915b56801193e359dd9bad4a167ce0d1b8  # main+dya
+      revision: e5c9b6915b56801193e359dd9bad4a167ce0d1b8  # main+dya（zmk-config-aun44 と同じ版）
       import: app/west.yml
     - name: zmk-module-runtime-input-processor
       revision: decf628d7ce5ed95b520c650824c28ea9de649c1
@@ -18,7 +15,7 @@ manifest:
     - name: zmk-feature-os-detection
       revision: 3052679f645b8fc1997275c2eaa6b86bdd55ca01
     - name: zmk-feature-default-layer
-      revision: b25cb5b324da2d9bbc84e1877c775f5b2b7c6845  # codex/custom-rpc-rewrite（DYA2 と同じ）
+      revision: b25cb5b324da2d9bbc84e1877c775f5b2b7c6845
     - name: zmk-module-settings-rpc
       revision: 78f86df9e6c5edaf57bef3ccbd7f360cfdf49291
     - name: zmk-feature-custom-settings

@@ -1,8 +1,3 @@
-/*
- * つまみの割り当て（回したときの動き）。 KOROBAR のつまみは ZMK の runtime sensor rotate なので、層ごとに
- * 右へ回す・左へ回すの割り当てを書き換えられる（cormoran_rsr）。 書いていない層はファームの値（スクロール）。
- * ページでは、よく使う組（スクロール・音量など）から選ぶ。
- */
 import { Request, Response } from "../proto/cormoran/rsr/custom";
 import { consumer, type Ctx, kp, sameBinding } from "./actions";
 import { DEMO_KEYS, fakeLatency, isRecord, localStore } from "./demoStore";
@@ -12,7 +7,6 @@ import { customRpc, ensure } from "./rpc";
 import type { StudioApp } from "./types";
 
 const RSR_SUBSYSTEM = "cormoran_rsr";
-/* KOROBAR のつまみ（センサーの 0 番） */
 const SENSOR = 0;
 
 export interface KnobBinding {
@@ -22,7 +16,6 @@ export interface KnobBinding {
 
 const UNSET: BehaviorBinding = { behaviorId: 0, param1: 0, param2: 0 };
 
-/* 何も書いていない（ファームの値を使う） */
 export const KNOB_DEFAULT: KnobBinding = { cw: UNSET, ccw: UNSET };
 
 export interface KnobPreset {
@@ -32,11 +25,10 @@ export interface KnobPreset {
 }
 
 const SCRL = 10; /* ZMK の SCRL_VAL */
-/* &msc の引数。 縦は下位 16 ビット、横は上位 16 ビットに、符号付き 16 ビットで入れる */
+/* &msc の引数。 縦は下位 16 ビット、横は上位 16 ビットに符号付き 16 ビットで入れる */
 const moveY = (v: number) => v & 0xffff;
 const moveX = (v: number) => ((v & 0xffff) << 16) >>> 0;
 
-/* 選べる組。 ファームに behavior が無い組は出さない */
 export function knobPresets(ctx: Ctx): KnobPreset[] {
   const msc = findBehavior(ctx.behaviors, BEHAVIOR.MOUSE_SCROLL);
   const scrollBy = (param1: number): BehaviorBinding | null => (msc ? { behaviorId: msc.id, param1, param2: 0 } : null);
@@ -45,7 +37,6 @@ export function knobPresets(ctx: Ctx): KnobPreset[] {
   const bare = (b: { id: number } | undefined): BehaviorBinding | null =>
     b ? { behaviorId: b.id, param1: 0, param2: 0 } : null;
 
-  /* 出荷時はスクロール（config/korobar.keymap の wheel）。 ファームは書いていない層でもこの値を返す */
   const scrollCw = scrollBy(moveY(-SCRL));
   const scrollCcw = scrollBy(moveY(SCRL));
   const scroll: KnobBinding = scrollCw && scrollCcw ? { cw: scrollCw, ccw: scrollCcw } : KNOB_DEFAULT;
@@ -84,12 +75,10 @@ export function sameKnob(a: KnobBinding, b: KnobBinding): boolean {
   return sameBinding(a.cw, b.cw) && sameBinding(a.ccw, b.ccw);
 }
 
-/* 出荷時のスクロール（&msc SCRL_DOWN / SCRL_UP）か */
 export function isScroll(k: KnobBinding): boolean {
   return k.cw.param1 === moveY(-SCRL) && k.ccw.param1 === moveY(SCRL);
 }
 
-/* いまの割り当てに当たる組。 何も書いていない（見本の初め）なら出荷時の組 */
 export function presetOf(presets: readonly KnobPreset[], value: KnobBinding): KnobPreset | undefined {
   return presets.find((p) => sameKnob(p.value, value)) ?? (value.cw.behaviorId === 0 ? presets[0] : undefined);
 }
@@ -125,7 +114,6 @@ function isKnobBinding(x: unknown): x is KnobBinding {
   return isRecord(x) && isBinding(x.cw) && isBinding(x.ccw);
 }
 
-/* 残した値（層の番号 → つまみの割り当て）を読む。 形が違う層は捨てる */
 function parseKnobStore(raw: unknown): Record<number, KnobBinding> | null {
   if (!isRecord(raw)) return null;
   const out: Record<number, KnobBinding> = {};

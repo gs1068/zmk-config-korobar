@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-/* スライダーの埋まった割合（index.css の .slider が使う） */
 declare module "react" {
   interface CSSProperties {
     "--p"?: string;
@@ -19,12 +18,10 @@ export function Section({ title, children, note }: { title: string; children: Re
 
 export interface RadioOption<T> {
   value: T;
-  /* ボタンの中身（色の見本のように空のこともある） */
   label?: ReactNode;
   title?: string | undefined;
 }
 
-/* 1 つだけ選ぶボタンの並び。 選んだボタンは itemClassName で見分ける（既定は "on"） */
 export function RadioGroup<T extends number | string>({
   label,
   value,

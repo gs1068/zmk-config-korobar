@@ -2,10 +2,7 @@ import { useMemo } from "react";
 
 import type { Mode, StudioApp } from "./types";
 
-/*
- * useZMKApp の返り値から、読み書きが使う分だけを取り出す。 中身（findSubsystem・onNotification・接続）が
- * 変わらない間は同じものを返すので、これを頼りに読み書きの相手を作り直すかを決められる。
- */
+/* findSubsystem と onNotification はライブラリの useCallback なので、中身が同じ間は同じものを返せる */
 export function useStudioApp(app: StudioApp): StudioApp {
   const { findSubsystem, onNotification } = app;
   const connection = app.state.connection;
@@ -15,14 +12,12 @@ export function useStudioApp(app: StudioApp): StudioApp {
   );
 }
 
-/* つなぎ方ごとの、読み書きの相手の作り方。 毎回同じ関数（モジュールの関数）を渡す */
+/* 毎回同じ関数（モジュールの関数）を渡す。 useMemo の依存に入る */
 export interface BackendMakers<T> {
   demo: () => T;
-  /* 窓口がファームに無ければ null */
   device: (app: StudioApp) => T | null;
 }
 
-/* いまのつなぎ方の読み書きの相手。 つないでいなければ null。 相手が替わったときだけ別のものになる */
 export function useBackend<T>(app: StudioApp, mode: Mode, makers: BackendMakers<T>): T | null {
   const studio = useStudioApp(app);
   const { demo, device } = makers;

@@ -1,7 +1,3 @@
-/*
- * 割り当ての一覧（下の区画のタブと札）。 札は「何が起きるか」の言葉で出し、押すと ZMK の割り当て
- * （behavior と引数）になる。 behavior はファームが持つ名前（display name）で探し、無ければ札を出さない。
- */
 import { CONSUMER, encodeUsage, keyOfCode, MOD, PAGE_CONSUMER, PAGE_KEYBOARD } from "./hid";
 import {
   BEHAVIOR,
@@ -18,7 +14,6 @@ export type Os = "mac" | "win";
 
 export interface Action {
   label: string;
-  /* 札の下の小さい字（キーの組み合わせなど） */
   sub?: string | undefined;
   binding: BehaviorBinding;
 }
@@ -37,15 +32,13 @@ interface Group {
 const C = MOD.LCTRL;
 const S = MOD.LSHIFT;
 const A = MOD.LALT;
-const G = MOD.LGUI; /* Win / ⌘ */
+const G = MOD.LGUI;
 
-/* KOROBAR のファームの behavior の引数 */
 const OUT_TOGGLE = 0; /* Output Selection の OUT_TOG */
 const ORIENT_NEXT = 0xff; /* kbr_ori の「次の置き方」 */
 const LINK = { RELINK: 0, UNLINK: 1, LINK: 2 } as const; /* kbr_link */
 const SET_ACCEL = 1; /* kbr_set で変える設定（加速） */
 const ACCEL_STEP = 10; /* kbr_set の 1 回で変える量（%） */
-/* 負の数を 32 ビットの符号なしで送る */
 const u32 = (v: number) => v >>> 0;
 
 function idOfCode(c: string): number {
@@ -54,7 +47,6 @@ function idOfCode(c: string): number {
   return k.id;
 }
 
-/* キーを押す割り当て（つまみの組（knob.ts）でも使う） */
 export function kp(ctx: Ctx, c: string, mods = 0): BehaviorBinding | null {
   const b = findBehavior(ctx.behaviors, BEHAVIOR.KEY_PRESS);
   return b
@@ -72,7 +64,6 @@ function plain(ctx: Ctx, names: string[], param1 = 0, param2 = 0): BehaviorBindi
   return b ? { behaviorId: b.id, param1, param2 } : null;
 }
 
-/* 修飾キーの書き方。 Mac は記号を続けて、Windows は名前を + でつなぐ */
 const MOD_ORDER: readonly [bit: number, mac: string, win: string][] = [
   [C, "⌃", "Ctrl"],
   [A, "⌥", "Alt"],
@@ -85,17 +76,14 @@ function modsLabel(os: Os, m: number): string {
     .join(os === "mac" ? "" : "+");
 }
 
-/* キーの組み合わせ。 [Mac の修飾, Mac のキー, Windows の修飾, Windows のキー] */
-type Combo = [number, string, number, string];
+type Combo = [macMods: number, macKey: string, winMods: number, winKey: string];
 
 interface Shortcut {
   label: string;
   combo: Combo;
-  /* キーの見せ方 [Mac, Windows]（HID の表の呼び名と違うとき） */
-  keyLabel?: [string, string] | undefined;
+  keyLabel?: [mac: string, win: string] | undefined;
 }
 
-/* よく使うタブとショートカットのタブの両方に出す組 */
 const COPY: Shortcut = { label: "コピー", combo: [G, "KeyC", C, "KeyC"] };
 const PASTE: Shortcut = { label: "貼り付け", combo: [G, "KeyV", C, "KeyV"] };
 const CUT: Shortcut = { label: "切り取り", combo: [G, "KeyX", C, "KeyX"] };
@@ -105,7 +93,6 @@ const SELECT_ALL: Shortcut = { label: "すべて選択", combo: [G, "KeyA", C, "
 const SAVE: Shortcut = { label: "保存", combo: [G, "KeyS", C, "KeyS"] };
 const SHOT_AREA: Shortcut = { label: "範囲を撮る", combo: [G | S, "Digit4", G | S, "KeyS"] };
 
-/* 組み合わせの札。 押すキーと修飾を OS に合わせて選ぶ */
 function shortcut(ctx: Ctx, { label, combo, keyLabel }: Shortcut): Action | null {
   const [mm, mk, wm, wk] = combo;
   const mac = ctx.os === "mac";
@@ -304,7 +291,6 @@ export const TABS = [
 
 export type TabId = (typeof TABS)[number]["id"];
 
-/* タブの中身。 keyboard と all は絵と引数の欄で別に出す */
 export function groupsOf(tab: TabId, ctx: Ctx): Group[] {
   switch (tab) {
     case "common":

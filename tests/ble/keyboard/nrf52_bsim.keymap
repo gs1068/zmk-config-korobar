@@ -1,13 +1,10 @@
-/*
- * BabbleSim の使い手のキーボード（ZMK 本家で組む）。 snippet: korobar で KOROBAR を受ける
- * （&korobar_orient は snippet が足す）。 kscan-mock は事象の後にその事象の時間だけ待つ:
- *   8 秒目 (1,1) 何もしない → 16 秒目 (1,0) &mo 1 を 3 秒押す → 20 秒目 (0,0) で置き方を横置き左手にする
- */
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/kscan_mock.h>
 #include <dt-bindings/korobar/orient.h>
 
+/* &korobar_orient は snippet: korobar が足す */
+/* kscan-mock は事象の後にその時間だけ待つ: 8 秒目に (1,1)・16 秒目から (1,0) を 3 秒・20 秒目に (0,0) */
 &kscan {
     events = <ZMK_MOCK_PRESS(1,1,8000) ZMK_MOCK_PRESS(1,0,3000) ZMK_MOCK_RELEASE(1,0,1000)
               ZMK_MOCK_PRESS(0,0,1000) ZMK_MOCK_RELEASE(0,0,1000)>;

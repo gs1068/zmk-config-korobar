@@ -1,6 +1,3 @@
-/*
- * つまみの加速（src/lib/knob_curve.h）。
- */
 #include "knob_curve.h"
 
 #include "fixed.h"

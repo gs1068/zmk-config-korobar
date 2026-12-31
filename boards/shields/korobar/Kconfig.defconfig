@@ -18,18 +18,17 @@ config EC11
 config INPUT_THREAD_STACK_SIZE
 	default 2048
 
-# 電源のスイッチが無いので、切るのも寝るのも ZMK の soft off にして、左右クリックだけで起こす（src/sleep.c）
 config ZMK_PM_SOFT_OFF
 	default y
 
-# 起こし手の gpio-keys は起こす線を示すだけ。 入力の装置にすると、チャーリープレックスの線を取り合う
+# 起こし手の gpio-keys を入力の装置にすると、チャーリープレックスの線を取り合う
 config INPUT_GPIO_KEYS
 	default n
 
-# キーボードの周辺にもなる（src/split_link.c）。 HID とキーボードで広告のセットと識別を 1 つずつ分ける
 config KOROBAR_LINK
 	default y
 
+# HID とキーボードの周辺で広告のセットと識別を 1 つずつ分ける
 config BT_EXT_ADV
 	default y
 
@@ -39,7 +38,6 @@ config BT_EXT_ADV_MAX_ADV_SET
 config BT_ID_MAX
 	default 2
 
-# DYA Studio（USB と Bluetooth）で KOROBAR の設定を変える。 ロックは config/korobar.conf で切る
 config ZMK_STUDIO
 	default y
 

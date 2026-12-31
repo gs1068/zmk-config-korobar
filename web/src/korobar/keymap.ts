@@ -1,7 +1,3 @@
-/*
- * KOROBAR のキーマップ（ボタンの割り当て）。 ZMK Studio の通信（keymap と behaviors）で読み書きする。
- * KOROBAR は Studio のロックを切ってある（boards/shields/korobar/korobar.conf）ので、つないだらすぐ書ける。
- */
 import { call_rpc, type RpcConnection } from "@zmkfirmware/zmk-studio-ts-client";
 import type { GetBehaviorDetailsResponse } from "@zmkfirmware/zmk-studio-ts-client/behaviors";
 import { type BehaviorBinding, type Keymap, SetLayerBindingResponse } from "@zmkfirmware/zmk-studio-ts-client/keymap";
@@ -12,7 +8,7 @@ export type Behavior = GetBehaviorDetailsResponse;
 export type Layer = Keymap["layers"][number];
 export type { BehaviorBinding, Keymap };
 
-/* 層の番号（config/korobar.keymap） */
+/* config/korobar.keymap の層の並び */
 export const LAYER_BASE = 0;
 export const LAYER_LINKED = 1;
 
@@ -30,7 +26,6 @@ export const BEHAVIOR = {
   BLUETOOTH: "Bluetooth",
   OUTPUT_SELECTION: "Output Selection",
   SOFT_OFF: "Soft Off",
-  /* KOROBAR のファームの behavior */
   DRAG_LOCK: "drag_lock",
   PUSH_TO_TALK: "push_to_talk",
   KBR_ORI: "kbr_ori",
@@ -42,7 +37,6 @@ export const BEHAVIOR = {
   ZOOM_OUT: "zoom_out",
 } as const;
 
-/* 名前のどれかに当たる behavior（一覧で先に出てくるもの） */
 export function findBehavior(behaviors: readonly Behavior[], ...names: string[]): Behavior | undefined {
   return behaviors.find((b) => names.includes(b.displayName));
 }
@@ -51,21 +45,16 @@ export function behaviorById(behaviors: readonly Behavior[], id: number): Behavi
   return behaviors.find((b) => b.id === id);
 }
 
-/* 「下の層と同じ」か */
 export function isTransparent(binding: BehaviorBinding, behaviors: readonly Behavior[]): boolean {
   return behaviorById(behaviors, binding.behaviorId)?.displayName === BEHAVIOR.TRANSPARENT;
 }
 
-/*
- * 層を id で探す。 id で見つからなければ、id を並びの番号として読む
- * （LAYER_BASE・LAYER_LINKED は config/korobar.keymap の並びの番号で、ファームの層の id と同じとは限らない）。
- */
+/* LAYER_* は並びの番号で、ファームの層の id と同じとは限らない */
 export function layerById(keymap: Keymap | null, id: number): Layer | undefined {
   if (!keymap) return undefined;
   return keymap.layers.find((l) => l.id === id) ?? keymap.layers[id];
 }
 
-/* 1 つの割り当てを替えたキーマップ（元は変えない） */
 export function withBinding(keymap: Keymap, layerId: number, position: number, binding: BehaviorBinding): Keymap {
   return {
     ...keymap,
@@ -77,7 +66,6 @@ export function withBinding(keymap: Keymap, layerId: number, position: number, b
 
 export interface KeymapBackend {
   load(): Promise<{ keymap: Keymap; behaviors: Behavior[] }>;
-  /* 書いて KOROBAR の中に残す */
   setBinding(layerId: number, position: number, binding: BehaviorBinding): Promise<void>;
 }
 
@@ -109,9 +97,6 @@ export function deviceKeymap(connection: RpcConnection): KeymapBackend {
   };
 }
 
-/* ---- 呼び名 ---- */
-
-/* ZMK の behavior の名前（display name）を日本語に */
 const BEHAVIOR_NAMES: Readonly<Record<string, string>> = {
   [BEHAVIOR.KEY_PRESS]: "キー",
   [BEHAVIOR.MOUSE_KEY_PRESS]: "マウスのボタン",
@@ -152,7 +137,6 @@ export function behaviorName(b: Behavior | undefined): string {
   return BEHAVIOR_NAMES[b.displayName] ?? b.displayName;
 }
 
-/* よく使う種類（割り当ての欄で札にして上に出す・この順） */
 export const COMMON: readonly string[] = [
   BEHAVIOR.KEY_PRESS,
   BEHAVIOR.MOUSE_KEY_PRESS,
@@ -162,7 +146,6 @@ export const COMMON: readonly string[] = [
   BEHAVIOR.NONE,
 ];
 
-/* よく使う種類を先に、残りは日本語の名前の順 */
 export function sortBehaviors(list: readonly Behavior[]): Behavior[] {
   const rank = (b: Behavior) => {
     const i = COMMON.indexOf(b.displayName);
@@ -185,12 +168,10 @@ export const MOUSE_LABELS: Readonly<Record<number, string>> = {
 /* Bluetooth の命令（ZMK の bt.h の BT_*_CMD） */
 export const BT = { CLEAR: 0, NEXT: 1, PREV: 2, SELECT: 3 } as const;
 
-/* 層の呼び名。 名前が無ければ番号 */
 export function layerLabel(layer: Pick<Layer, "id" | "name">): string {
   return layer.name || `層 ${layer.id}`;
 }
 
-/* 割り当てを短い言葉にする（3D の札と欄の見出し） */
 export function describeBinding(b: BehaviorBinding, behaviors: readonly Behavior[], keymap: Keymap | null): string {
   const beh = behaviorById(behaviors, b.behaviorId);
   const layerName = (id: number) => layerLabel({ id, name: keymap?.layers.find((l) => l.id === id)?.name ?? "" });

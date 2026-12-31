@@ -1,6 +1,3 @@
-/*
- * 玉スクロールの軸の固定（src/lib/axis_snap.h）。
- */
 #include "axis_snap.h"
 
 #include <stdlib.h>

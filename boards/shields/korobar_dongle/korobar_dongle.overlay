@@ -1,9 +1,3 @@
-/*
- * KOROBAR の USB の受信機。 もう 1 枚の XIAO を PC に挿し、KOROBAR（korobar.uf2）を
- * 分割の中央として Bluetooth で受けて、PC へは USB で出す。 受け方は dts/korobar/central.dtsi
- * （キーマップ config/korobar_dongle.keymap で読む）。 自分のキーは持たない。
- */
-
 #include <dt-bindings/zmk/matrix_transform.h>
 #include <physical_layouts.dtsi>
 
@@ -13,7 +7,7 @@
         zmk,physical-layout = &dongle_layout;
     };
 
-    /* ZMK はキースキャンを 1 つ要るので空のものを置く */
+    /* ZMK はキースキャンが 1 つ要るので空のものを置く */
     no_keys: no_keys {
         compatible = "zmk,kscan-mock";
         events = <0>;

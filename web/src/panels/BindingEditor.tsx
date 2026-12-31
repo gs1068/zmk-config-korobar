@@ -1,7 +1,3 @@
-/*
- * ボタンの割り当て。 KOROBAR のファームが持つ behavior をどれでも選べ、引数は behavior のメタデータ
- * （キー・定数・数の範囲・層）に合わせた欄で決める。 変えるとすぐ KOROBAR に書いて残す。
- */
 import { useMemo, useState } from "react";
 
 import {
@@ -33,7 +29,6 @@ type Desc = Behavior["metadata"][number]["param1"][number];
 
 interface Props {
   binding: BehaviorBinding;
-  /* キーボードの子機の層で「下の層と同じ」のとき、実際に効く割り当て */
   inherited: BehaviorBinding | undefined;
   behaviors: readonly Behavior[];
   keymap: Keymap;
@@ -45,10 +40,8 @@ export function BindingEditor({ binding, inherited, behaviors, keymap, onChange,
   const sorted = useMemo(() => sortBehaviors(behaviors), [behaviors]);
   const beh = behaviorById(behaviors, binding.behaviorId);
   const set = beh ? pickSet(beh, binding.param1) : undefined;
-  /* 「下の層と同じ」はキーボードの子機の層でだけ選べる */
   const choosable = (b: Behavior) => b.displayName !== BEHAVIOR.TRANSPARENT || linked;
 
-  /* behavior を替えたら、引数はその behavior の最初の候補にする */
   const chooseBehavior = (id: number) => {
     const b = behaviorById(behaviors, id);
     if (!b) return;
@@ -121,7 +114,6 @@ export function BindingEditor({ binding, inherited, behaviors, keymap, onChange,
   );
 }
 
-/* param1 が定数のときは、その値を持つ組の param2 を使う */
 function pickSet(b: Behavior, param1: number) {
   return (
     b.metadata.find((m) => m.param1.some((d) => d.constant === param1)) ??
@@ -210,7 +202,6 @@ function Param({
   );
 }
 
-/* behavior のメタデータの引数名を日本語に */
 const PARAM_NAMES: Record<string, string> = {
   Hold: "長押し",
   Tap: "短く押す",
@@ -223,7 +214,6 @@ function paramLabel(name: string): string {
   return PARAM_NAMES[name] ?? (name || "キー");
 }
 
-/* キーを決める。 自分のキーボードで押すか、一覧から選ぶ。 修飾キーは一緒に押すものとして足せる */
 function KeyPicker({
   label,
   value,
@@ -246,7 +236,6 @@ function KeyPicker({
       (!query || k.label.toLowerCase().includes(query.toLowerCase()) || k.group.includes(query)),
   );
   const groups = [...new Set(list.map((k) => k.group))];
-  /* 修飾キーはキーボードのキーにだけ付ける */
   const pick = (k: HidKey) =>
     onChange(encodeUsage({ page: k.page, id: k.id, mods: k.page === PAGE_KEYBOARD ? u.mods : 0 }));
 

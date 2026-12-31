@@ -1,9 +1,6 @@
-/*
- * studio-check.ts を Node で動かすためのフック。 ZMK Studio の ts-client は `import * as _m0 from "protobufjs/minimal"`
- * と書くが、Node の ESM では CommonJS の中身が名前付きで出てこない（ブラウザ版は Vite が橋渡しする）。
- * その読み込みだけを tools/protobuf-minimal.mjs に差し替える。
- */
 import { register } from "node:module";
+
+/* ts-client の `import * as _m0 from "protobufjs/minimal"` は Node の ESM で名前付きにならないので差し替える */
 
 const target = new URL("./protobuf-minimal.mjs", import.meta.url).href;
 register(

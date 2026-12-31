@@ -17,12 +17,10 @@ const MAKERS = { demo: demoHosts, device: deviceHosts };
 /* つながる・切れるは KOROBAR の側で起きるので、開いている間は時々読み直す */
 const POLL_MS = 5000;
 
-/* 接続先の一覧と操作。 ファームに BLE の管理が無ければ null（欄を出さない） */
 export function useHosts(app: StudioApp, mode: Mode): HostsState | null {
   const backend = useBackend(app, mode, MAKERS);
   const load = useMemo(() => backend && (() => backend.list()), [backend]);
   const { value, error, reload } = useResource(load, POLL_MS);
-  /* 操作の失敗。 どの相手での失敗かと一緒に持ち、次の操作ができたら消す */
   const [failed, setFailed] = useState<{ from: HostsBackend; message: string } | null>(null);
 
   const run = useCallback(

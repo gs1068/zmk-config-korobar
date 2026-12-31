@@ -1,6 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// 設定ページの見本（?demo）を本物のブラウザで操作する試験（e2e/）。 開発サーバーを別の番号で立てる
 const PORT = 4174;
 
 export default defineConfig({

@@ -20,7 +20,6 @@ interface Props {
   settings: KorobarSettings;
   set: (key: SettingKey, value: number) => void;
   onClose: () => void;
-  /* 割り当ての欄（キーマップの編集）。 ボタンとつまみだけ */
   binding?: ReactNode;
 }
 
@@ -31,14 +30,12 @@ interface SliderSpec {
   label: string;
   format: (v: number) => string;
   ends: readonly [string, string];
-  /* 加速の曲線を添える */
   curve?: boolean;
 }
 
 const percent = (v: number) => `${v}%`;
 const percentOrNone = (v: number) => (v === 0 ? "なし" : `${v}%`);
 
-/* 操作部ごとの、つなぎ方ごとの設定 */
 const SLIDERS: Partial<Record<PartId, readonly SliderSpec[]>> = {
   ball: [
     { param: "speed", title: "速さ", label: "玉の速さ", format: percent, ends: ["遅い", "速い"] },
@@ -84,7 +81,6 @@ const SLIDERS: Partial<Record<PartId, readonly SliderSpec[]>> = {
 
 export function Inspector({ part, label, profile, host, settings, set, onClose, binding }: Props) {
   const p = PARTS[part];
-  /* いまのつなぎ方の値を読み書きする */
   const val = (k: ProfileParam) => settings[keyOf(profile, host, k)];
 
   return (
@@ -123,10 +119,7 @@ export function Inspector({ part, label, profile, host, settings, set, onClose, 
   );
 }
 
-/*
- * 玉の速さと倍率の関係。 ファームの zip_accel（遅いとき 0.33 倍・速いとき 0.57 倍）に、
- * 速さ（曲線ぜんたい）と加速の強さ（上げ幅・50% でそのまま）を掛けた形（src/input_processor_accel.c）
- */
+/* ファームの zip_accel（0.33〜0.57 倍・src/input_processor_accel.c）に速さと加速の強さを掛けた形 */
 function AccelCurve({ speed, strength }: { speed: number; strength: number }) {
   const MIN = 0.33;
   const SPAN = 0.57 - MIN;

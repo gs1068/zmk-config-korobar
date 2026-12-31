@@ -1,8 +1,8 @@
-# モジュールのルートは config/ なので、board_root が無いと boards/ のシールドが見つからない（Invalid SHIELD）。
 build:
   cmake: .
   kconfig: Kconfig
   settings:
+    # モジュールのルートは config/ なので、無いと boards/ のシールドが見つからない（Invalid SHIELD）
     board_root: .
     dts_root: .
     snippet_root: .

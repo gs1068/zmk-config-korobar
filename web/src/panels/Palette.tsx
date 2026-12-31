@@ -1,7 +1,3 @@
-/*
- * 割り当ての一覧（3D の下の区画）。 タブで分類を切り替え、候補を一度に全部見て選ぶ。
- * キーボードのタブはキーボードの絵からキーを選び、修飾キーを一緒に押すものとして足せる。
- */
 import "./palette.css";
 
 import { type ReactNode, useState } from "react";
@@ -25,13 +21,12 @@ interface Props {
   linked: boolean;
   onPick: (b: BehaviorBinding) => void;
   onClose: () => void;
-  /* 「すべて」のタブ（behavior と引数を直接決める欄） */
   advanced: ReactNode;
 }
 
 export function Palette({ target, binding, behaviors, keymap, linked, onPick, onClose, advanced }: Props) {
   const [tab, setTab] = useState<TabId>("common");
-  /* ショートカットの OS。 つまみの組（Workspace）は OS を自分で決めるので、ここで替えても変わらない */
+  /* つまみの組の OS は Workspace が決めるので、ここで替えても変わらない */
   const [os, setOs] = useState<Os>(detectOs);
   const ctx: Ctx = { behaviors, keymap, os };
   const trans = findBehavior(behaviors, BEHAVIOR.TRANSPARENT);
@@ -113,8 +108,6 @@ function Tile({
     </button>
   );
 }
-
-/* ---- キーボードの絵 ---- */
 
 /* [KeyboardEvent.code, 幅（1 = 1 キー）] 。 幅だけの行は隙間 */
 type Cap = [string, number] | number;

@@ -7,7 +7,6 @@ interface Props {
   onPick: (v: KnobBinding) => void;
 }
 
-/* つまみを回したときの動き。 よく使う組から 1 つ選ぶ */
 export function KnobAssign({ presets, value, onPick }: Props) {
   const current = presetOf(presets, value);
   return (
@@ -18,7 +17,6 @@ export function KnobAssign({ presets, value, onPick }: Props) {
       <RadioGroup
         className="knob-presets"
         label="回したときの動き"
-        /* 組の名前で見分ける（どれにも当たらなければ何も選ばない） */
         value={current?.label ?? ""}
         options={presets.map((p) => ({
           value: p.label,

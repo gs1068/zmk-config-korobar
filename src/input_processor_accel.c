@@ -1,9 +1,3 @@
-/*
- * 玉の速さで移動量に倍率を掛ける（dts/bindings/korobar,input-processor-accel.yaml）。
- *
- * 曲線は devicetree に書き、KOROBAR の設定（いまのつなぎ方）で変える。 速さは曲線ぜんたいに、
- * 加速の強さは上げ幅に掛ける。 引数 KOROBAR_ACCEL_MODE_PRECISION（精密の層）では加速を切る。
- */
 #define DT_DRV_COMPAT korobar_input_processor_accel
 
 #include <zephyr/device.h>
@@ -38,8 +32,6 @@ static int accel_handle_event(const struct device *dev, struct input_event *even
     struct accel_state *data = dev->data;
     const bool is_x = event->code == INPUT_REL_X;
     if (param1 == KOROBAR_ACCEL_MODE_PRECISION) {
-        /* 精密: 加速を切り、ゆっくり動かしたときの倍率（min-factor × 速さ）に精密の割合を掛ける
-           （出荷時 0.33 × 33 % ≒ 0.11 倍）。 端数は持ち越す */
         const int32_t factor = base->min_factor * korobar_profile_get(KOROBAR_P_SPEED) / PERCENT *
                                korobar_profile_get(KOROBAR_P_PRECISION) / PERCENT;
         event->value = fx_scale_rem(event->value, factor, 1, is_x ? &data->rem_x : &data->rem_y);
