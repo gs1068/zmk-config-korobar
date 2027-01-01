@@ -31,7 +31,7 @@ jobs:
         env:
           # ファームの ui_urls（src/korobar_settings.c）と同じ URL にする
           VITE_BASE: /zmk-config-korobar/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
 
