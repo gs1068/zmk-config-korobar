@@ -30,9 +30,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: CI
-      ? `npx vite build && npx vite preview --port ${PORT} --strictPort`
-      : `npx vite --port ${PORT} --strictPort`,
+    command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
     env: { VITE_BASE: "/" },
     port: PORT,
     reuseExistingServer: !CI,

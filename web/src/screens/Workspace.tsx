@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { Korobar3D } from "../device/Korobar3D";
+import { Korobar3D } from "../device/Korobar3DLazy";
 import { type BodyColour, type View, VIEW_OPTIONS, viewOf } from "../device/views";
 import { detectOs } from "../korobar/actions";
 import { assignTarget } from "../korobar/assign";

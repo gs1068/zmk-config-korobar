@@ -2,7 +2,7 @@ import type { UseZMKAppReturn } from "@cormoran/zmk-studio-react-hook";
 import { connect as connectGatt } from "@zmkfirmware/zmk-studio-ts-client/transport/gatt";
 import { connect as connectSerial } from "@zmkfirmware/zmk-studio-ts-client/transport/serial";
 
-import { Korobar3D } from "../device/Korobar3D";
+import { Korobar3D } from "../device/Korobar3DLazy";
 import type { BodyColour } from "../device/views";
 import { SHIPPED_LABELS } from "../korobar/parts";
 
