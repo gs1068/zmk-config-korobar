@@ -11,3 +11,4 @@ updates:
     groups:
       web:
         patterns: ["*"]
+        update-types: [minor, patch]
