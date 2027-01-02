@@ -22,6 +22,7 @@ SIDE_NAMES = {
 }
 MAX_FACES = {"cover": 40000, "plate": 12000, "holder": 8000}
 RAYS_PER_FACE = 24
+RAY_BATCH = 2000
 
 
 def load(name: str) -> trimesh.Trimesh:
@@ -59,9 +60,10 @@ def visible_faces(mesh: trimesh.Trimesh, whole: trimesh.Trimesh) -> np.ndarray:
         idx = np.flatnonzero(facing & ~seen)
         if len(idx) == 0:
             continue
-        origins = centers[idx] + normals[idx] * 0.02
-        hit = whole.ray.intersects_any(origins, np.repeat(d[None, :], len(idx), axis=0))
-        seen[idx[~hit]] = True
+        for part in np.array_split(idx, -(-len(idx) // RAY_BATCH)):
+            origins = centers[part] + normals[part] * 0.02
+            hit = whole.ray.intersects_any(origins, np.repeat(d[None, :], len(part), axis=0))
+            seen[part[~hit]] = True
     return np.flatnonzero(seen)
 
 

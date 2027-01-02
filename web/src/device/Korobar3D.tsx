@@ -21,7 +21,7 @@ import type { BodyColour, View } from "./views";
 const MODEL_URL = `${import.meta.env.BASE_URL}model/korobar.glb`;
 const CX = -11; /* 外形の x の真ん中（−55.55〜33.45） */
 const BALL_Z = 14.1; /* 玉の頂点 26.6 − 半径 12.5 */
-const SIDE_BUTTON_Z = 17.5 * 0.47;
+const SIDE_BUTTON_Z = 9.2;
 
 const ANCHORS: Record<PartId, [number, number, number]> = {
   left_click: [-23.55, 0, 22.5],
